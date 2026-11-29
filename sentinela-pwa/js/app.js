@@ -37,7 +37,7 @@ const FIXED_PALETTE = ['safira', 'vivido', 'grafite'];
 const presetOf = (pr) => { const lay = pr.layout || 'moderno'; return PRESETS.find((x) => x.layout === lay && (FIXED_PALETTE.includes(lay) || x.theme === pr.theme)) || PRESETS[0]; };
 const THEME_BG = { escuro: '#000000', safira: '#050c20', dark: '#050505', obsidiana: '#030304', tatico: '#04070f', ouro: '#050505', oliva: '#070906', night: '#000000', light: '#f4f4f5', psafira: '#050813', pmeia: '#05070D', pgelo: '#050A0F', paco: '#07090D', ppreto: '#000000', pclaro: '#F3F6FC' };
 const VIEWS = { dashboard: ['Início', 'home'], calendar: ['Calendário', 'calendar'], plantao: ['Plantão', 'shield'], quartos: ['Alarmes', 'bell'], finance: ['Finanças', 'wallet'], summary: ['Resumos', 'chat'], report: ['Relatório', 'note'], livro: ['Ocorrências', 'book'], more: ['Mais', 'menu'], settings: ['Ajustes', 'settings'] };
-const PV_KEYS = ['theme', 'layout', 'cellStyle', 'calCard', 'calView', 'calPrevView', 'markStyle', 'markIcons', 'plantaoFill', 'numColor', 'fillExtras', 'holMark'];
+const PV_KEYS = ['theme', 'layout', 'cellStyle', 'calCard', 'calView', 'calPrevView', 'markStyle', 'markIcons', 'plantaoFill', 'numColor', 'fillExtras', 'holMark', 'neon'];
 function pvSet(patch, name) {
   const pr = S.d.prefs;
   if (!S.pv) S.pv = { backup: Object.fromEntries(PV_KEYS.map((k) => [k, pr[k]])), names: [] };
@@ -134,7 +134,7 @@ function applyTheme() {
   const p = S.d?.prefs || { theme: 'dark', accent: '' }; let th = p.theme;
   if (th === 'auto') th = matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
   if (!THEME_BG[th]) th = 'dark';
-  const el = document.documentElement; el.dataset.theme = th; el.dataset.layout = LAYOUT_IDS.includes(p.layout) ? p.layout : 'moderno'; el.dataset.ms = p.markStyle || 'anel'; el.dataset.pf = p.plantaoFill || 'cheio'; el.dataset.nc = p.numColor || 'cor'; el.style.setProperty('--holc', (p.colors && p.colors.feriado) || '#E0A93B');
+  const el = document.documentElement; el.dataset.theme = th; el.dataset.layout = LAYOUT_IDS.includes(p.layout) ? p.layout : 'moderno'; el.dataset.ms = p.markStyle || 'anel'; el.dataset.pf = p.plantaoFill || 'cheio'; el.dataset.nc = p.numColor || 'cor'; el.dataset.neon = p.neon ? '1' : '0'; el.style.setProperty('--holc', (p.colors && p.colors.feriado) || '#E0A93B');
   if (p.accent && th !== 'night') { el.style.setProperty('--accent', p.accent); el.style.setProperty('--on', '#0a0a0a'); } else { el.style.removeProperty('--accent'); el.style.removeProperty('--on'); }
   el.style.zoom = p.zoom && p.zoom !== 1 ? String(p.zoom) : '';
   C.PRIV.on = !!p.discreet;
@@ -581,7 +581,7 @@ function markGroups(mode) {
    <div class="cpl">Ícones</div><div class="cpg c2">${mkBtn(mode, 'markIcons', '0', 'Sem ícones', !pr.markIcons)}${mkBtn(mode, 'markIcons', '1', 'Com ícones', !!pr.markIcons)}</div>
    <div class="cpl">Números</div><div class="cpg c2">${mkBtn(mode, 'numColor', 'cor', 'Coloridos', (pr.numColor || 'cor') === 'cor')}${mkBtn(mode, 'numColor', 'neutro', 'Neutros', pr.numColor === 'neutro')}</div>
    <div class="cpl">Situação do dia e resumo do mês</div><div class="cpg c2">${mkBtn(mode, 'sumIcons', '0', 'Com pontos', !pr.sumIcons)}${mkBtn(mode, 'sumIcons', '1', 'Com ícones', !!pr.sumIcons)}</div>
-   ${mkSwitch(mode, 'fillExtras', 'Pintar o dia com a cor da situação', !!pr.fillExtras)}${mkSwitch(mode, 'holMark', 'Marcar os feriados', pr.holMark !== false)}
+   ${mkSwitch(mode, 'neon', 'Brilho neon', !!pr.neon)}${mkSwitch(mode, 'fillExtras', 'Pintar o dia com a cor da situação', !!pr.fillExtras)}${mkSwitch(mode, 'holMark', 'Marcar os feriados', pr.holMark !== false)}
    <div class="aline"><span>Cor do feriado</span><input type="color" class="cdot" data-color="feriado" value="${holColor()}" aria-label="Cor do feriado"></div>`;
 }
 function calPanel() {

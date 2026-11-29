@@ -1230,3 +1230,14 @@ input[type=color].x,.mkc input[type=color],.mkrow input[type=color]{-webkit-appe
 .tr.tn .pb.t{font-size:13.5px;padding:10px 8px}.tr.tn .pb.t span{white-space:nowrap;overflow:visible;text-overflow:clip}
 .tr.tn .pb.t.e{color:var(--muted);font-weight:600}
 .tr.tn .xb{width:36px}
+
+/* ===== dia de plantão vazado (qualquer formato) ===== */
+:root[data-pf=vazado] .cal[data-cs=circle] .cell[data-st=plantao] .n{background:transparent!important;box-shadow:inset 0 0 0 2.5px var(--sc);color:var(--text)!important}
+:root[data-pf=vazado] .cal[data-cs=circle] .cell[data-st=plantao].today .n{box-shadow:inset 0 0 0 2.5px var(--sc),0 0 0 2px var(--bg),0 0 0 4px var(--text)!important}
+:root[data-pf=vazado] .cal[data-cs=classic] .cell[data-st=plantao],:root[data-pf=vazado] .ccard.bx .cal .cell[data-st=plantao]{background:transparent!important;border:2px solid var(--sc)!important;color:var(--text)!important}
+:root[data-pf=vazado] .cal[data-cs=classic] .cell[data-st=plantao] .n{color:var(--text)!important}
+/* ===== brilho neon (liga ou desliga, em qualquer formato) ===== */
+:root[data-neon="1"] .cal[data-cs=circle] .cell:not([data-st=livre]) .n,:root[data-neon="1"] .cal[data-cs=clean] .cell:not([data-st=livre]) .n{filter:drop-shadow(0 0 6px color-mix(in srgb,var(--sc) 85%,transparent)) drop-shadow(0 0 1px var(--sc))}
+:root[data-neon="1"] .cal[data-cs=classic] .cell:not([data-st=livre]){filter:drop-shadow(0 0 7px color-mix(in srgb,var(--sc) 80%,transparent));border-color:var(--sc)!important}
+:root[data-neon="1"] .cal .cell:not([data-st=livre]) .tg{text-shadow:0 0 6px var(--sc)}
+:root[data-neon="1"][data-nc=cor] .cal[data-cs=clean] .cell:not([data-st=livre]) .n,:root[data-neon="1"][data-nc=cor] .cal[data-cs=classic] .cell:not([data-st=livre]) .n{text-shadow:0 0 8px color-mix(in srgb,var(--sc) 80%,transparent)}
