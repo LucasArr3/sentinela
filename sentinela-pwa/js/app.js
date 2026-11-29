@@ -468,7 +468,7 @@ function monthCard(x) {
   const lines = (k, l, c, icn, items, extra = '') => { if (items.length) G.push({ k, l, c, icn, n: items.length, extra, items }); };
   const plantao = [], exD = [], exN = []; let vD = 0, vN = 0;
   for (const dt of days) { const i = C.dayInfo(dt, d); if (i.status === 'plantao' || (i.scheduled && !['extra', 'permuta_out', 'folga', 'atestado', 'ferias'].includes(i.status))) plantao.push(dt); for (const e of i.events) if (e.type === 'extra') { if (e.turno === 'noturna') { exN.push(dt); vN += Number(e.value) || 0; } else { exD.push(dt); vD += Number(e.value) || 0; } } }
-  inline('plantao', 'Plantões', d.prefs.colors?.plantao || (getComputedStyle(document.documentElement).getPropertyValue('--accent').trim() || '#3b82f6'), 'shield', plantao);
+  inline('plantao', 'Plantões', (C.STATUS.plantao.color.startsWith('#') ? C.STATUS.plantao.color : '') || (getComputedStyle(document.documentElement).getPropertyValue('--accent').trim() || '#3b82f6'), 'shield', plantao);
   inline('diurna', 'Extras diurnas', col('extraD'), C.MARK_ICONS.extraD, exD, vD ? C.brl(vD) : '');
   inline('noturna', 'Extras noturnas', col('extraN'), C.MARK_ICONS.extraN, exN, vN ? C.brl(vN) : '');
   const ev = (type) => d.events.filter((e) => e.type === type && e.date <= last && (e.end || e.date) >= `${key}-01`).sort((a, b) => a.date.localeCompare(b.date));
@@ -979,8 +979,15 @@ function renderView() {
   el.classList.toggle('enter', !!S.anim); S.anim = false;
   const st = $('.strip'); if (st) { const c = $('.sd.sel', st) || $('.sd.today', st); if (c) st.scrollLeft = c.offsetLeft - st.clientWidth / 2 + c.clientWidth / 2; }
 }
+const hexLum = (h) => { const n = parseInt(h.slice(1), 16); const f = (v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }; return 0.2126 * f((n >> 16) & 255) + 0.7152 * f((n >> 8) & 255) + 0.0722 * f(n & 255); };
+const lightTheme = (pr) => ['light', 'pclaro'].includes(pr.theme) && !['grafite', 'safira'].includes(pr.layout);
+function colorsSafe() { // cor do plantão guardada que some no fundo do tema (ex.: branco no tema claro) é ignorada
+  const pr = S.d && S.d.prefs; const cc = { ...((pr && pr.colors) || {}) };
+  if (pr && /^#[0-9a-f]{6}$/i.test(cc.plantao || '')) { const l = hexLum(cc.plantao); if (lightTheme(pr) ? l > 0.55 : l < 0.06) delete cc.plantao; if (['#e8e8ea', '#ededee'].includes(String(cc.plantao).toLowerCase())) delete cc.plantao; }
+  return cc;
+}
 function render() {
-  C.applyColors(S.d && S.d.prefs && S.d.prefs.colors); C.applyIcons(S.d && S.d.prefs && S.d.prefs.icons);
+  C.applyColors(colorsSafe()); C.applyIcons(S.d && S.d.prefs && S.d.prefs.icons);
   applyTheme(); const root = $('#root');
   if (!S.uid) { root.innerHTML = authView(); return; }
   if (!S.d.onboarded) { root.innerHTML = onboardView(); return; }
