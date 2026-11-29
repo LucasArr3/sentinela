@@ -1,7 +1,7 @@
 // Alarmes de quarto (padrão 15 min antes, ajustável por quarto) e Alvorada.
 // - buildAlarms(): lista pura dos próximos alarmes (enviada ao Android, que toca mesmo com o app fechado).
 // - No navegador, dueAlarms()/startReminders() tocam só com o app aberto.
-import { slotDate, addDays, dayInfo, iso, qLabel, alarmMs } from './core.js';
+import { slotDate, addDays, dayInfo, iso, qLabel, alarmMs, holidayName, DEFAULT_COLORS } from './core.js';
 import { SOUND_LIST, soundUrl, DEFAULT_SOUND, isBuiltin } from './sounds.js';
 
 export const SOUNDS = SOUND_LIST;
@@ -98,7 +98,7 @@ export function buildWidget(state, now = new Date()) {
     const st = slotDate(ev.date, q, sc).getTime(); const [eh, em] = q.end.split(':').map(Number); const sd = new Date(st);
     let en = new Date(sd.getFullYear(), sd.getMonth(), sd.getDate(), eh, em).getTime(); if (en <= st) en += 864e5;
     const lead = q.lead ?? state.prefs.lead ?? 15; const on = q.alarm !== false && state.prefs.reminders !== false && !(q.alvorada && !state.prefs.alvorada);
-    if (en > nowMs - 14 * 3600e3) quartos.push({ s: st, e: en, l: qLabel(q), p: posts.join(' + '), a: alarmMs(q, st, state.prefs.lead), on, d: ev.date, i: state.quarters.indexOf(q) });
+    if (en > nowMs - 72 * 3600e3) quartos.push({ s: st, e: en, l: qLabel(q), p: posts.join(' + '), a: alarmMs(q, st, state.prefs.lead), on, d: ev.date, i: state.quarters.indexOf(q) });
   }
   quartos.sort((a, b) => a.s - b.s);
   let last = null;
@@ -108,5 +108,20 @@ export function buildWidget(state, now = new Date()) {
     if (e0 <= nowMs) last = { s: s0, e: e0 };
   }
   const mk = iso(now).slice(0, 7); const extrasMonth = state.events.filter((e) => e.type === 'extra' && String(e.date).startsWith(mk)).length;
-  return { shifts, quartos: quartos.slice(0, 30), last, extrasMonth };
+  const agenda = []; const col = (k) => (state.prefs.colors && state.prefs.colors[k]) || DEFAULT_COLORS[k] || '#8b8b92';
+  for (let d = iso(now), n = 0; n < 21 && agenda.length < 12; d = addDays(d, 1), n++) {
+    const info = dayInfo(d, state); const its = []; const hol = holidayName(d, state.holidays || []);
+    if (info.works) its.push({ c: (state.prefs.colors && state.prefs.colors.plantao) || '#4DA3FF', t: 'Plantão ' + (sc.hours || 24) + 'h', s: sc.start });
+    for (const e of info.events) {
+      if (e.type === 'extra') its.push({ c: col(e.turno === 'noturna' ? 'extraN' : 'extraD'), t: e.turno === 'noturna' ? 'Extra noturna' : 'Extra diurna', s: e.value != null ? 'R$ ' + e.value : '' });
+      else if (e.type === 'permuta') its.push({ c: col('permuta'), t: (e.dir === 'passei' ? 'Permuta · passei p/ ' : 'Permuta · assumi de ') + (e.who || 'colega'), s: '' });
+      else if (e.type === 'folga' || e.type === 'atestado' || e.type === 'ferias') its.push({ c: col(e.type), t: ({ folga: 'Folga', atestado: 'Atestado', ferias: 'Férias' })[e.type] + (e.reason ? ' · ' + e.reason : ''), s: e.cid || '' });
+      else if (e.type === 'marca') { const tg = (state.tags || []).find((x) => x.id === e.tag); if (tg) its.push({ c: tg.color, t: tg.name, s: e.note || '' }); }
+      else if (e.type === 'obs') its.push({ c: '#8b8b92', t: e.note || e.title || 'Anotação', s: e.time || '' });
+    }
+    const qs = quartos.filter((q) => q.d === d && q.e > nowMs - 12 * 3600e3);
+    if (qs.length) its.push({ c: col('quarto'), t: 'Quartos: ' + qs.sort((a, b) => a.s - b.s).map((q) => q.l.replace(/:00/g, '') + (q.p ? ' ' + q.p : '')).join(' · '), s: '' });
+    if (its.length || hol || n === 0) agenda.push({ d, h: hol, i: its });
+  }
+  return { shifts, quartos: quartos.slice(0, 40), last, extrasMonth, agenda };
 }

@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut android:shortcutId="extra" android:enabled="true" android:icon="@mipmap/ic_launcher" android:shortcutShortLabel="@string/sc_extra" android:shortcutLongLabel="@string/sc_extra">
+        <intent android:action="android.intent.action.VIEW" android:targetPackage="br.com.sentinela.tatico" android:targetClass="br.com.sentinela.tatico.MainActivity">
+            <extra android:name="open" android:value="dia" />
+        </intent>
+    </shortcut>
+    <shortcut android:shortcutId="quartos" android:enabled="true" android:icon="@mipmap/ic_launcher" android:shortcutShortLabel="@string/sc_quartos" android:shortcutLongLabel="@string/sc_quartos">
+        <intent android:action="android.intent.action.VIEW" android:targetPackage="br.com.sentinela.tatico" android:targetClass="br.com.sentinela.tatico.MainActivity">
+            <extra android:name="open" android:value="folha" />
+        </intent>
+    </shortcut>
+    <shortcut android:shortcutId="alarmes" android:enabled="true" android:icon="@mipmap/ic_launcher" android:shortcutShortLabel="@string/sc_alarmes" android:shortcutLongLabel="@string/sc_alarmes">
+        <intent android:action="android.intent.action.VIEW" android:targetPackage="br.com.sentinela.tatico" android:targetClass="br.com.sentinela.tatico.MainActivity">
+            <extra android:name="open" android:value="alarmes" />
+        </intent>
+    </shortcut>
+</shortcuts>

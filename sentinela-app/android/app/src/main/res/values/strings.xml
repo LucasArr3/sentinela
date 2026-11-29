@@ -9,4 +9,9 @@
     <string name="widget_desc_proximo">Próximo quarto de hora, posto e contagem regressiva</string>
     <string name="widget_desc_central">Plantão ou folga: tempo, barra e próximo plantão. Muda sozinho (faixa, quadrado ou cartão)</string>
     <string name="widget_desc_alarmes">Próximo alarme e a lista de quartos com horário, posto e interruptor</string>
+    <string name="widget_desc_agenda">Hoje e os próximos dias: plantões, extras, permutas, folgas, feriados e anotações. Rola para baixo.</string>
+    <string name="widget_desc_rapido">Marcar os quartos de hora do plantão com um toque</string>
+    <string name="sc_extra">Marcar extra hoje</string>
+    <string name="sc_quartos">Marcar quartos</string>
+    <string name="sc_alarmes">Alarmes</string>
 </resources>

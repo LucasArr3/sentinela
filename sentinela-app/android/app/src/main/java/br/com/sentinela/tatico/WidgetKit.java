@@ -244,6 +244,8 @@ final class WidgetKit {
         if (n.endsWith("ProximoWidget")) return "proximo";
         if (n.endsWith("AlarmesWidget")) return "alarmes";
         if (n.endsWith("CentralWidget")) return "central";
+        if (n.endsWith("AgendaWidget")) return "agenda";
+        if (n.endsWith("RapidoWidget")) return "rapido";
         return "plantao";
     }
 
@@ -256,7 +258,7 @@ final class WidgetKit {
             h = o.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, 0);
         }
         if (w <= 0) w = "proximo".equals(kind) ? 160 : 300;
-        if (h <= 0) h = "plantao".equals(kind) || "central".equals(kind) ? 120 : ("quartos".equals(kind) || "alarmes".equals(kind) ? 230 : 160);
+        if (h <= 0) h = "agenda".equals(kind) ? 300 : "rapido".equals(kind) ? 150 : "plantao".equals(kind) || "central".equals(kind) ? 120 : ("quartos".equals(kind) || "alarmes".equals(kind) ? 230 : 160);
         return new int[]{w, h};
     }
 
@@ -264,6 +266,8 @@ final class WidgetKit {
         if ("quartos".equals(kind)) return buildQuartos(c, id, g, w, h, sample, false);
         if ("alarmes".equals(kind)) return buildQuartos(c, id, g, w, h, sample, false);
         if ("central".equals(kind)) return buildCentral(c, id, g, w, h, sample);
+        if ("agenda".equals(kind)) return buildAgenda(c, id, g, w, h);
+        if ("rapido".equals(kind)) return buildRapido(c, id, g, w, h, sample);
         if ("proximo".equals(kind)) return buildProximo(c, id, g, w, h, sample);
         return buildPlantao(c, id, g, w, h, sample);
     }
@@ -463,6 +467,112 @@ final class WidgetKit {
         if (fill > 0) bar.setSpan(new android.text.style.ForegroundColorSpan(t.accent), 0, fill, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
         if (fill < total) bar.setSpan(new android.text.style.ForegroundColorSpan((t.muted & 0x00FFFFFF) | 0x55000000), fill, total, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
         return bar;
+    }
+
+    // ---------- Agenda (lista que rola)
+    private static RemoteViews buildAgenda(Context c, int id, Cfg g, int w, int h) {
+        RemoteViews v = new RemoteViews(c.getPackageName(), R.layout.widget_agenda);
+        Th t = th(c, g);
+        style(v, g, t);
+        v.setTextViewText(R.id.w_tag, "AGENDA");
+        v.setTextColor(R.id.w_tag, t.muted);
+        v.setTextViewText(R.id.ag_empty, "Abra o app para carregar a agenda");
+        v.setTextColor(R.id.ag_empty, t.muted);
+        Intent svc = new Intent(c, AgendaService.class);
+        svc.putExtra(android.appwidget.AppWidgetManager.EXTRA_APPWIDGET_ID, id);
+        svc.setData(android.net.Uri.parse(svc.toUri(Intent.URI_INTENT_SCHEME)));
+        v.setRemoteAdapter(R.id.ag_list, svc);
+        v.setEmptyView(R.id.ag_list, R.id.ag_empty);
+        Intent in = new Intent(c, MainActivity.class);
+        in.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        int fl = PendingIntent.FLAG_UPDATE_CURRENT | (Build.VERSION.SDK_INT >= 31 ? PendingIntent.FLAG_MUTABLE : 0);
+        v.setPendingIntentTemplate(R.id.ag_list, PendingIntent.getActivity(c, 900 + id, in, fl));
+        v.setOnClickPendingIntent(R.id.w_tag, act(c, id, 7, "dia", null));
+        return v;
+    }
+
+    // ---------- Quartos rápido: um toque abre a folha para marcar os quartos do plantão
+    private static RemoteViews buildRapido(Context c, int id, Cfg g, int w, int h, boolean sample) {
+        RemoteViews v = new RemoteViews(c.getPackageName(), R.layout.widget_rapido);
+        Th t = th(c, g);
+        style(v, g, t);
+        float f = tx(g) * clamp(Math.min(w / 270f, h / 140f), 0.8f, 1.5f);
+        long now = System.currentTimeMillis();
+        long[] ss = shiftState(c, now);
+        long[] li = lastInfo(c);
+        SimpleDateFormat iso = new SimpleDateFormat("yyyy-MM-dd", Locale.US);
+        SimpleDateFormat lab = new SimpleDateFormat("EEE dd/MM", new Locale("pt", "BR"));
+        boolean serving = ss[0] > 0;
+        long nextS = ss[1];
+        boolean soon = nextS > 0 && nextS - now < 24 * 3600000L;
+        String date, tag, note, btn;
+        long ref;
+        boolean past = false;
+        if (serving || soon) {
+            ref = serving ? li[0] : nextS;
+            if (serving) {
+                long st = 0;
+                try {
+                    JSONArray sh = new JSONObject(AlarmStore.widgetJson(c)).optJSONArray("shifts");
+                    if (sh != null) for (int i = 0; i < sh.length(); i++) { JSONObject o = sh.optJSONObject(i); if (o != null && o.optLong("s") <= now && now < o.optLong("e")) st = o.optLong("s"); }
+                } catch (Exception ignored) { /* sem dados */ }
+                ref = st > 0 ? st : now;
+            }
+            date = iso.format(new Date(ref));
+            tag = "QUARTOS DO PLANTÃO DE " + lab.format(new Date(ref)).toUpperCase();
+            note = serving ? "Em serviço agora" : "Entrada " + hhmm(nextS) + " · em " + dur(nextS - now);
+            btn = "＋ Marcar quartos de hoje";
+        } else {
+            past = true;
+            date = nextS > 0 ? iso.format(new Date(nextS)) : iso.format(new Date(now));
+            ref = li[0] > 0 ? li[0] : now;
+            tag = "ÚLTIMO PLANTÃO · " + lab.format(new Date(ref)).toUpperCase();
+            note = nextS > 0 ? "Próximo plantão: " + lab.format(new Date(nextS)) + " · em " + dur(nextS - now) : "";
+            btn = "Marcar quartos do próximo plantão";
+        }
+        String want = past ? iso.format(new Date(ref)) : date;
+        List<Row> rs = new ArrayList<>();
+        for (Row r : all(c, now)) if (want.equals(r.d)) rs.add(r);
+        if (sample && rs.isEmpty()) rs = sampleRows(now, 3);
+        v.setTextViewText(R.id.w_tag, tag);
+        v.setTextColor(R.id.w_tag, t.muted);
+        v.setTextViewText(R.id.r_note, note);
+        v.setTextColor(R.id.r_note, t.muted);
+        int[] ids = {R.id.r1, R.id.r2, R.id.r3};
+        int shown = h >= 135 ? 3 : 2;
+        for (int i = 0; i < 3; i++) {
+            if (i >= shown) { v.setViewVisibility(ids[i], View.GONE); continue; }
+            if (i < rs.size()) {
+                Row r = rs.get(i);
+                String txt = r.l.replace(":00", "") + "   " + r.p;
+                v.setTextViewText(ids[i], r.past && past ? strike(txt) : txt);
+                v.setTextColor(ids[i], past ? (t.muted & 0x00FFFFFF) | 0x99000000 : t.text);
+                v.setViewVisibility(ids[i], View.VISIBLE);
+            } else if (i == 0) {
+                v.setTextViewText(ids[i], past ? "Nenhum quarto registrado" : "Ainda não marcados");
+                v.setTextColor(ids[i], t.muted);
+                v.setViewVisibility(ids[i], View.VISIBLE);
+            } else v.setViewVisibility(ids[i], View.GONE);
+            size(v, ids[i], 15, f);
+        }
+        size(v, R.id.w_tag, 10, Math.min(f, 1.3f));
+        size(v, R.id.r_note, 12, f);
+        v.setInt(R.id.r_btn_bg, "setColorFilter", t.accent);
+        v.setInt(R.id.r_btn_bg, "setImageAlpha", 255);
+        v.setTextViewText(R.id.r_btn_t, btn);
+        v.setTextColor(R.id.r_btn_t, t.bg == 0 ? 0xFF000000 : (isLight(t.accent) ? 0xFF06101F : 0xFFFFFFFF));
+        Row target = new Row();
+        target.d = date;
+        target.qi = -1;
+        PendingIntent open = act(c, id, 8, "folha", target);
+        v.setOnClickPendingIntent(R.id.widget_root, open);
+        v.setOnClickPendingIntent(R.id.r_btn, open);
+        return v;
+    }
+
+    private static boolean isLight(int color) {
+        double l = (0.299 * Color.red(color) + 0.587 * Color.green(color) + 0.114 * Color.blue(color)) / 255.0;
+        return l > 0.55;
     }
 
     // ---------- Central do plantão
@@ -752,12 +862,13 @@ final class WidgetKit {
         String kind = kindOf(c, id);
         int[] s = size(c, id, kind);
         m.updateAppWidget(id, build(c, id, kind, cfg(c, id), s[0], s[1], false));
+        if ("agenda".equals(kind)) m.notifyAppWidgetViewDataChanged(id, R.id.ag_list);
         scheduleTick(c);
     }
 
     static void refreshAll(Context c) {
         AppWidgetManager m = AppWidgetManager.getInstance(c);
-        Class<?>[] kinds = {PlantaoWidget.class, QuartosWidget.class, ProximoWidget.class, AlarmesWidget.class, CentralWidget.class};
+        Class<?>[] kinds = {PlantaoWidget.class, QuartosWidget.class, ProximoWidget.class, AlarmesWidget.class, CentralWidget.class, AgendaWidget.class, RapidoWidget.class};
         for (Class<?> k : kinds) {
             int[] ids = m.getAppWidgetIds(new ComponentName(c, k));
             for (int id : ids) updateOne(c, id);

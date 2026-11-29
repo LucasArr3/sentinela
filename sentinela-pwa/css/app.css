@@ -1241,3 +1241,9 @@ input[type=color].x,.mkc input[type=color],.mkrow input[type=color]{-webkit-appe
 :root[data-neon="1"] .cal[data-cs=classic] .cell:not([data-st=livre]){filter:drop-shadow(0 0 7px color-mix(in srgb,var(--sc) 80%,transparent));border-color:var(--sc)!important}
 :root[data-neon="1"] .cal .cell:not([data-st=livre]) .tg{text-shadow:0 0 6px var(--sc)}
 :root[data-neon="1"][data-nc=cor] .cal[data-cs=clean] .cell:not([data-st=livre]) .n,:root[data-neon="1"][data-nc=cor] .cal[data-cs=classic] .cell:not([data-st=livre]) .n{text-shadow:0 0 8px color-mix(in srgb,var(--sc) 80%,transparent)}
+
+/* contraste: número escuro sobre os azuis claros do dia de plantão */
+:root[data-theme=psafira],:root[data-theme=ppreto],:root[data-theme=escuro],:root[data-layout=safira],:root[data-layout=aurora][data-theme=dark]{--on:#06101F}
+:root[data-theme=light]:not([data-layout=aurora]):not([data-layout=vivido]){--on:#04121F}
+
+.bkb{display:flex;align-items:center;gap:8px;padding:12px 14px}.bkb .sp{min-width:0}

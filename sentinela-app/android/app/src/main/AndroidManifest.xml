@@ -21,6 +21,7 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
 
         </activity>
 
@@ -66,7 +67,7 @@
             </intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_info_quartos" />
         </receiver>
-        <receiver android:name=".ProximoWidget" android:label="Próximo quarto" android:exported="true">
+        <receiver android:name=".ProximoWidget" android:label="Próximo quarto" android:enabled="false" android:exported="true">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
             </intent-filter>
@@ -84,6 +85,19 @@
             </intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_info_central" />
         </receiver>
+        <receiver android:name=".AgendaWidget" android:label="Agenda" android:exported="true">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_info_agenda" />
+        </receiver>
+        <receiver android:name=".RapidoWidget" android:label="Quartos rápido" android:exported="true">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_info_rapido" />
+        </receiver>
+        <service android:name=".AgendaService" android:permission="android.permission.BIND_REMOTEVIEWS" android:exported="false" />
         <activity
             android:name=".WidgetConfigActivity"
             android:exported="true"
