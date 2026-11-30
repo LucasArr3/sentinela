@@ -45,7 +45,7 @@ final class WidgetKit {
         boolean head = true;
         String after = "proximo";
         boolean agq = true;
-        String hs = "direita";
+        String hs = "dirbarra";
         String ctl = "bell";
     }
 
@@ -83,7 +83,7 @@ final class WidgetKit {
         g.head = p.getBoolean("h_" + id, true);
         g.after = p.getString("o_" + id, "proximo");
         g.agq = p.getBoolean("g_" + id, true);
-        g.hs = p.getString("s_" + id, "direita");
+        g.hs = p.getString("s_" + id, "dirbarra");
         g.ctl = p.getString("k_" + id, "alarmes".equals(kindOf(c, id)) ? "switch" : "bell");
         return g;
     }
@@ -466,6 +466,10 @@ final class WidgetKit {
                     v.setTextViewText(R.id.w_hr, nx != null ? "TOCA EM" : "");
                     v.setTextViewText(R.id.w_hv, cd);
                     v.setViewVisibility(R.id.w_foot, View.VISIBLE);
+                    if ("dirbarra".equals(g.hs) && nx != null) {
+                        v.setViewVisibility(R.id.w_hbar, View.VISIBLE);
+                        v.setTextViewText(R.id.w_hbar, barText(t, frac, 40));
+                    }
                     topMode = 3;
                 }
             }
