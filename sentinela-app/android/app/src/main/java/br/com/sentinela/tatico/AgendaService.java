@@ -92,6 +92,7 @@ public class AgendaService extends RemoteViewsService {
             RemoteViews v = new RemoteViews(c.getPackageName(), R.layout.widget_agenda_item);
             if (pos < 0 || pos >= rows.size()) return v;
             String[] r = rows.get(pos);
+            boolean isQ = "q".equals(r[5]);
             WidgetKit.Th t = WidgetKit.th(c, WidgetKit.cfg(c, id));
             boolean today = r[0].startsWith("Hoje");
             v.setTextViewText(R.id.ai_day, r[0]);
@@ -100,7 +101,6 @@ public class AgendaService extends RemoteViewsService {
             v.setTextColor(R.id.ai_text, isQ ? t.text : (r[1].isEmpty() ? t.muted : t.text));
             v.setTextViewText(R.id.ai_sub, isQ ? "" : r[3]);
             v.setTextColor(R.id.ai_sub, t.muted);
-            boolean isQ = "q".equals(r[5]);
             v.setTextViewText(R.id.ai_dot, isQ ? r[3] : (r[1].isEmpty() ? "" : "●"));
             try {
                 v.setTextColor(R.id.ai_dot, isQ ? t.muted : android.graphics.Color.parseColor(r[1].isEmpty() ? "#00000000" : r[1]));
