@@ -1248,9 +1248,4 @@ input[type=color].x,.mkc input[type=color],.mkrow input[type=color]{-webkit-appe
 
 .bkb{display:flex;align-items:center;gap:8px;padding:12px 14px}.bkb .sp{min-width:0}
 
-/* quartos do mês: uma linha por dia */
-.qrh{display:flex;align-items:center;gap:6px;margin-bottom:4px}.qrh b{text-align:center;font-size:14px}
-.qrr{display:grid;grid-template-columns:52px minmax(0,1fr);column-gap:8px;align-items:baseline;width:100%;text-align:left;padding:9px 2px;border:0;border-top:1px solid var(--line);background:none;color:var(--text);font-size:13.5px}
-.qrr .qrd b{font-size:15px;font-variant-numeric:tabular-nums}.qrr .qrd small{color:var(--muted);margin-left:5px;font-size:11px}
-.qrr .qt{color:var(--muted);line-height:1.5}.qrr .qt b{color:var(--text);font-weight:700}.qrr .qt i{font-style:normal;margin:0 6px;opacity:.5}
-.qrr .qt b{margin-left:4px}
+

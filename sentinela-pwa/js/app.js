@@ -354,21 +354,7 @@ function alarmesTop() {
   const aset = (id, title, sub, body) => `<details class="aset" data-sec="${id}" ${S.open.has(id) ? 'open' : ''}><summary><b>${title}</b><span>${sub}</span><i>⌄</i></summary><div class="ain">${body}</div></details>`;
   return `${banner}${head}${list}
   ${aset('alwake', 'Ajustes do alarme', wakeSub, wakeBody)}
-  ${aset('alqm', 'Quartos do mês', qrSub(), quartosResumo())}
   ${aset('alcal', 'Calendário de quartos', 'Marcar outros dias', '<div id="qmonth"></div>')}`;
-}
-const qrMes = () => (S.qr || (S.qr = { y: new Date().getFullYear(), m: new Date().getMonth() }));
-function qrData() {
-  const { y, m } = qrMes(); const key = C.ymKey(y, m); const by = new Map(); const ord = slotOrder();
-  for (const e of S.d.events) if (e.type === 'quarto' && e.date.startsWith(key)) { if (!by.has(e.date)) by.set(e.date, []); by.get(e.date).push(e); }
-  const dates = [...by.keys()].sort(); dates.forEach((d) => by.get(d).sort((a, b) => ord[a.slot] - ord[b.slot]));
-  return { y, m, by, dates, total: dates.reduce((n, d) => n + by.get(d).length, 0) };
-}
-const qrSub = () => { const q = qrData(); return q.total ? `${q.total} quarto${q.total > 1 ? 's' : ''} em ${q.dates.length} dia${q.dates.length > 1 ? 's' : ''}` : 'Nenhum neste mês'; };
-function quartosResumo() {
-  const q = qrData(); const short = (id) => slotTxt(id).replace(/:00/g, '');
-  const rows = q.dates.map((dt) => `<button type="button" class="qrr" data-act="q-open" data-tab="noite" data-date="${dt}"><span class="qrd"><b>${+dt.slice(8)}</b><small>${C.WD3[C.weekday(dt)].toLowerCase()}</small></span><span class="qt">${q.by.get(dt).map((e) => `${short(e.slot)} <b>${esc(e.post || '—')}</b>`).join('<i>·</i>')}</span></button>`).join('');
-  return `<div class="qrh"><button class="ibtn" data-act="qr-prev" aria-label="Mês anterior">${ic('chevL')}</button><b class="sp">${C.MONTHS[q.m]} ${q.y}</b><button class="ibtn" data-act="qr-next" aria-label="Próximo mês">${ic('chevR')}</button></div>${rows || '<div class="muted sm" style="padding:8px 4px">Nenhum quarto marcado neste mês.</div>'}`;
 }
 function quartosView() {
   return alarmesTop().replace('<div id="qmonth"></div>', quartosMonth());
@@ -485,8 +471,6 @@ function monthCard(x) {
   inline('plantao', 'Plantões', (C.STATUS.plantao.color.startsWith('#') ? C.STATUS.plantao.color : '') || (getComputedStyle(document.documentElement).getPropertyValue('--accent').trim() || '#3b82f6'), 'shield', plantao);
   inline('diurna', 'Extras diurnas', col('extraD'), C.MARK_ICONS.extraD, exD, vD ? C.brl(vD) : '');
   inline('noturna', 'Extras noturnas', col('extraN'), C.MARK_ICONS.extraN, exN, vN ? C.brl(vN) : '');
-  { const key2 = key; const by2 = new Map(); const ord2 = slotOrder(); for (const e of d.events) if (e.type === 'quarto' && e.date.startsWith(key2)) { if (!by2.has(e.date)) by2.set(e.date, []); by2.get(e.date).push(e); }
-    lines('quarto', 'Quartos de hora', col('quarto'), 'clock', [...by2.keys()].sort().map((dt) => ({ a: dt, b: dt, detail: by2.get(dt).sort((x, y2) => ord2[x.slot] - ord2[y2.slot]).map((e) => slotTxt(e.slot).replace(/:00/g, '') + ' ' + (e.post || '—')).join(' · ') }))); }
   const ev = (type) => d.events.filter((e) => e.type === type && e.date <= last && (e.end || e.date) >= `${key}-01`).sort((a, b) => a.date.localeCompare(b.date));
   const clip = (e) => [e.date < `${key}-01` ? `${key}-01` : e.date, (e.end || e.date) > last ? last : (e.end || e.date)];
   const item = (e, detail) => { const [a, b] = clip(e); return { a, b, detail }; };
@@ -1090,8 +1074,6 @@ const A = {
   'mk-quick': (el) => { S.d.prefs.markStyle = el.dataset.v; save(); render(); },
   'ap-default': () => pvSet((pr) => { pr.theme = 'dark'; pr.layout = 'moderno'; applyCalMode(pr, 'circulos'); pr.markStyle = 'anel'; pr.markIcons = false; pr.plantaoFill = 'cheio'; pr.numColor = 'cor'; pr.fillExtras = false; pr.holMark = true; }, 'Padrão do app'),
   'mk-set': (el) => { const k = el.dataset.k; let v = el.dataset.v; if (k === 'markIcons' || k === 'sumIcons') v = v === '1'; if (el.dataset.pv) pvSet((pr) => { pr[k] = v; }, ({ none: 'Sem marcação', anel: 'Anel', risco: 'Risco', bolinha: 'Bolinha', cheio: 'Plantão cheio', vazado: 'Plantão vazado', cor: 'Números coloridos', neutro: 'Números neutros', true: 'Com ícones', false: 'Sem ícones' })[String(v)] || 'Marcação'); else { S.d.prefs[k] = v; save(); render(); } },
-  'qr-prev': () => { const q = qrMes(); shiftMonth(q, -1); renderView(); },
-  'qr-next': () => { const q = qrMes(); shiftMonth(q, 1); renderView(); },
   'themes-more': () => { S.themesMore = !S.themesMore; renderView(); },
   'cal-more': () => { S.calMore = !S.calMore; renderView(); },
   'cal-sum': (el) => { S.calSum = el.dataset.v; renderView(); },
