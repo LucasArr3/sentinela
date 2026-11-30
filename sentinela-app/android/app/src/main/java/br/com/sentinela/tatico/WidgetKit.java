@@ -316,6 +316,24 @@ final class WidgetKit {
         return r;
     }
 
+    /** Data (aaaa-mm-dd) do plantão a que o botão de editar se refere: o atual, ou o próximo. */
+    static String shiftDate(Context c, long now) {
+        long st = 0;
+        try {
+            JSONArray sh = new JSONObject(AlarmStore.widgetJson(c)).optJSONArray("shifts");
+            if (sh != null) for (int i = 0; i < sh.length(); i++) {
+                JSONObject o = sh.optJSONObject(i);
+                if (o == null) continue;
+                long s = o.optLong("s"), e = o.optLong("e");
+                if (s <= now && now < e) { st = s; break; }
+                if (s > now && st == 0) st = s;
+            }
+        } catch (Exception ignored) {
+            // sem dados
+        }
+        return new SimpleDateFormat("yyyy-MM-dd", Locale.US).format(new Date(st > 0 ? st : now));
+    }
+
     /** Agenda a próxima atualização do widget para o próximo quarto/plantão que começa ou termina. */
     static void scheduleTick(Context c) {
         long now = System.currentTimeMillis();
@@ -413,6 +431,13 @@ final class WidgetKit {
         }
         if (ended) all = new ArrayList<>();
         if (keep) empty = "";
+        if (all.isEmpty() && !ended && !sample) empty = "＋ Toque em ✎ para marcar os quartos do plantão";
+        v.setViewVisibility(R.id.w_edit, head ? View.VISIBLE : View.GONE);
+        v.setTextColor(R.id.w_edit, t.accent);
+        Row er = new Row();
+        er.d = shiftDate(c, now);
+        er.qi = -1;
+        v.setOnClickPendingIntent(R.id.w_edit, act(c, id, 9, "folha", er));
         v.setTextViewText(R.id.w_vazio, empty);
         v.setTextColor(R.id.w_vazio, t.muted);
         v.setViewVisibility(R.id.w_vazio, all.isEmpty() && !empty.isEmpty() ? View.VISIBLE : View.GONE);
