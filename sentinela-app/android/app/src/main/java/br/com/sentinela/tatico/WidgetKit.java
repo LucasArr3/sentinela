@@ -45,6 +45,7 @@ final class WidgetKit {
         boolean head = true;
         String after = "proximo";
         boolean agq = true;
+        String hs = "direita";
         String ctl = "bell";
     }
 
@@ -82,17 +83,18 @@ final class WidgetKit {
         g.head = p.getBoolean("h_" + id, true);
         g.after = p.getString("o_" + id, "proximo");
         g.agq = p.getBoolean("g_" + id, true);
+        g.hs = p.getString("s_" + id, "direita");
         g.ctl = p.getString("k_" + id, "alarmes".equals(kindOf(c, id)) ? "switch" : "bell");
         return g;
     }
 
     static void save(Context c, int id, Cfg g) {
         sp(c).edit().putInt("a_" + id, g.alpha).putString("t_" + id, g.theme).putString("c_" + id, g.accent)
-                .putInt("x_" + id, g.text).putInt("r_" + id, g.corner).putBoolean("l_" + id, g.alarm).putBoolean("h_" + id, g.head).putString("k_" + id, g.ctl).putString("o_" + id, g.after).putBoolean("g_" + id, g.agq).apply();
+                .putInt("x_" + id, g.text).putInt("r_" + id, g.corner).putBoolean("l_" + id, g.alarm).putBoolean("h_" + id, g.head).putString("k_" + id, g.ctl).putString("o_" + id, g.after).putBoolean("g_" + id, g.agq).putString("s_" + id, g.hs).apply();
     }
 
     static void forget(Context c, int id) {
-        sp(c).edit().remove("a_" + id).remove("t_" + id).remove("c_" + id).remove("x_" + id).remove("r_" + id).remove("l_" + id).remove("h_" + id).remove("k_" + id).remove("o_" + id).remove("g_" + id).apply();
+        sp(c).edit().remove("a_" + id).remove("t_" + id).remove("c_" + id).remove("x_" + id).remove("r_" + id).remove("l_" + id).remove("h_" + id).remove("k_" + id).remove("o_" + id).remove("g_" + id).remove("s_" + id).apply();
     }
 
     static Th th(Context c, Cfg g) {
@@ -403,6 +405,7 @@ final class WidgetKit {
         String dia = ss[1] > 0 ? new SimpleDateFormat("EEE dd/MM", new Locale("pt", "BR")).format(new Date(ss[1])) : "";
         String empty = "Nenhum quarto marcado";
         if (ended && ss[1] > 0) empty = "Plantão " + dia + " " + hhmm(ss[1]);
+        int topMode = 0;
         if (head) {
             Row nx = null;
             for (Row r : all) if (!r.past && r.on && r.a > now) { nx = r; break; }
@@ -426,27 +429,64 @@ final class WidgetKit {
                 } catch (Exception ignored) {
                     // sem data
                 }
-                v.setTextViewText(R.id.w_hl, "QUARTOS DE HORA" + dl);
-                v.setTextViewText(R.id.w_ht, nx != null ? hhmm(nx.a) : "--:--");
-                v.setTextViewText(R.id.w_hv, nx != null ? dur(nx.a - now) : (all.isEmpty() ? "sem quartos" : "nenhum ligado"));
-                v.setTextViewText(R.id.w_hr, nx != null ? "TOCA EM" : "");
+                String dshort = dl.isEmpty() ? "" : dl.substring(3);
+                String cd = nx != null ? dur(nx.a - now) : (all.isEmpty() ? "sem quartos" : "nenhum ligado");
+                long prevA = 0;
+                for (Row r : all) if (r.on && r.a <= now && r.a > prevA) prevA = r.a;
+                if (prevA == 0) prevA = now - 6 * 3600000L;
+                double frac = nx != null && nx.a > prevA ? Math.max(0, Math.min(1, (now - prevA) / (double) (nx.a - prevA))) : 0;
+                v.setViewVisibility(R.id.w_hbar, View.GONE);
+                v.setViewVisibility(R.id.w_ringf, View.GONE);
+                v.setViewVisibility(R.id.w_hv, View.VISIBLE);
+                v.setViewVisibility(R.id.w_hr, View.VISIBLE);
+                v.setViewVisibility(R.id.w_foot, View.GONE);
+                if ("barra".equals(g.hs)) {
+                    v.setTextViewText(R.id.w_hl, "QUARTOS DE HORA");
+                    v.setTextViewText(R.id.w_ht, nx != null ? "Toca em " + cd : cd);
+                    v.setTextViewText(R.id.w_hr, dshort);
+                    v.setViewVisibility(R.id.w_hv, View.GONE);
+                    v.setViewVisibility(R.id.w_hbar, nx != null ? View.VISIBLE : View.GONE);
+                    v.setTextViewText(R.id.w_hbar, barText(t, frac, 40));
+                    topMode = 1;
+                } else if ("anel".equals(g.hs)) {
+                    v.setViewVisibility(R.id.w_ringf, View.VISIBLE);
+                    v.setProgressBar(R.id.w_ring, 100, (int) Math.round(frac * 100), false);
+                    if (Build.VERSION.SDK_INT >= 31) v.setColorStateList(R.id.w_ring, "setProgressTintList", android.content.res.ColorStateList.valueOf(t.accent));
+                    long mins = nx != null ? Math.max(0, (nx.a - now) / 60000) : 0;
+                    v.setTextViewText(R.id.w_ringt, nx == null ? "--" : (mins >= 60 ? (mins / 60) + "h" + String.format(Locale.getDefault(), "%02d", mins % 60) : mins + "m"));
+                    v.setTextColor(R.id.w_ringt, t.text);
+                    v.setTextViewText(R.id.w_hl, "QUARTOS DE HORA");
+                    v.setTextViewText(R.id.w_ht, (dshort.isEmpty() ? "" : dshort.toLowerCase() + " · ") + (nx != null ? "toca em " + cd : cd));
+                    v.setViewVisibility(R.id.w_hr, View.GONE);
+                    v.setViewVisibility(R.id.w_hv, View.GONE);
+                    topMode = 2;
+                } else {
+                    v.setTextViewText(R.id.w_hl, "QUARTOS DE HORA");
+                    v.setTextViewText(R.id.w_ht, dshort.toLowerCase());
+                    v.setTextViewText(R.id.w_hr, nx != null ? "TOCA EM" : "");
+                    v.setTextViewText(R.id.w_hv, cd);
+                    v.setViewVisibility(R.id.w_foot, View.VISIBLE);
+                    topMode = 3;
+                }
             }
             v.setTextColor(R.id.w_hl, t.muted);
             v.setTextColor(R.id.w_hr, t.muted);
-            v.setTextColor(R.id.w_ht, t.accent);
+            v.setTextColor(R.id.w_ht, topMode == 0 ? t.accent : (topMode == 3 ? t.muted : t.text));
             v.setTextColor(R.id.w_hv, t.text);
-            size(v, R.id.w_ht, 34, Math.min(f, 1.2f));
-            size(v, R.id.w_hv, 17, Math.min(f, 1.2f));
+            v.setTextColor(R.id.w_foot, t.accent);
+            size(v, R.id.w_ht, topMode == 0 ? 34 : (topMode == 1 ? 16 : 13), Math.min(f, 1.2f));
+            size(v, R.id.w_hv, topMode == 3 ? 24 : 17, Math.min(f, 1.2f));
         }
         if (ended) all = new ArrayList<>();
         if (keep) empty = "";
-        if (all.isEmpty() && !ended && !sample) empty = "＋ Toque em ··· para marcar os quartos do plantão";
-        v.setViewVisibility(R.id.w_edit, head ? View.VISIBLE : View.GONE);
+        if (all.isEmpty() && !ended && !sample) empty = "＋ Toque em ＋ para marcar os quartos do plantão";
+        v.setViewVisibility(R.id.w_edit, head && topMode != 3 ? View.VISIBLE : View.GONE);
         v.setTextColor(R.id.w_edit, t.accent);
         Row er = new Row();
         er.d = shiftDate(c, now);
         er.qi = -1;
         v.setOnClickPendingIntent(R.id.w_edit, act(c, id, 9, "folha", er));
+        v.setOnClickPendingIntent(R.id.w_foot, act(c, id, 9, "folha", er));
         v.setTextViewText(R.id.w_vazio, empty);
         v.setTextColor(R.id.w_vazio, t.muted);
         v.setViewVisibility(R.id.w_vazio, all.isEmpty() && !empty.isEmpty() ? View.VISIBLE : View.GONE);

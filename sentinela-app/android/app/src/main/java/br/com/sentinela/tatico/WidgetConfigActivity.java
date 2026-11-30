@@ -143,6 +143,16 @@ public class WidgetConfigActivity extends Activity {
                 }
             }));
         } else {
+        if ("quartos".equals(kind)) {
+            panel.addView(label("Estilo do topo"));
+            panel.addView(seg(new String[]{"Barra", "À direita", "Anel"}, "barra".equals(cfg.hs) ? 0 : ("anel".equals(cfg.hs) ? 2 : 1), new Pick() {
+                @Override
+                public void on(int i) {
+                    cfg.hs = i == 0 ? "barra" : (i == 2 ? "anel" : "direita");
+                    redraw();
+                }
+            }));
+        }
         {
             Switch hs = new Switch(this);
             hs.setText("Mostrar “Próximo alarme” no topo");
