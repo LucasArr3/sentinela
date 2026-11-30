@@ -419,7 +419,14 @@ final class WidgetKit {
                 boolean today = li[0] > 0 && cs.get(java.util.Calendar.DAY_OF_YEAR) == cl.get(java.util.Calendar.DAY_OF_YEAR) && cs.get(java.util.Calendar.YEAR) == cl.get(java.util.Calendar.YEAR);
                 empty = (today ? "Plantão encerrado" : "Folga hoje") + (li[2] > 0 ? " · " + li[2] + (li[2] == 1 ? " extra" : " extras") + " no mês" : "");
             } else {
-                v.setTextViewText(R.id.w_hl, "PRÓXIMO ALARME");
+                String sd = shiftDate(c, now);
+                String dl = "";
+                try {
+                    dl = " · " + new SimpleDateFormat("EEE dd/MM", new Locale("pt", "BR")).format(new SimpleDateFormat("yyyy-MM-dd", Locale.US).parse(sd)).toUpperCase();
+                } catch (Exception ignored) {
+                    // sem data
+                }
+                v.setTextViewText(R.id.w_hl, "QUARTOS DE HORA" + dl);
                 v.setTextViewText(R.id.w_ht, nx != null ? hhmm(nx.a) : "--:--");
                 v.setTextViewText(R.id.w_hv, nx != null ? dur(nx.a - now) : (all.isEmpty() ? "sem quartos" : "nenhum ligado"));
                 v.setTextViewText(R.id.w_hr, nx != null ? "TOCA EM" : "");
@@ -433,7 +440,7 @@ final class WidgetKit {
         }
         if (ended) all = new ArrayList<>();
         if (keep) empty = "";
-        if (all.isEmpty() && !ended && !sample) empty = "＋ Toque em ✎ para marcar os quartos do plantão";
+        if (all.isEmpty() && !ended && !sample) empty = "＋ Toque em ··· para marcar os quartos do plantão";
         v.setViewVisibility(R.id.w_edit, head ? View.VISIBLE : View.GONE);
         v.setTextColor(R.id.w_edit, t.accent);
         Row er = new Row();
