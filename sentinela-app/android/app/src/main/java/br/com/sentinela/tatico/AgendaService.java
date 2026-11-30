@@ -22,7 +22,7 @@ public class AgendaService extends RemoteViewsService {
     static final class Factory implements RemoteViewsFactory {
         private final Context c;
         private final int id;
-        private final List<String[]> rows = new ArrayList<>(); // dia, cor, texto, detalhe, data
+        private final List<String[]> rows = new ArrayList<>(); // dia, cor, texto, detalhe, data, tipo
 
         Factory(Context c, int id) {
             this.c = c;
@@ -39,6 +39,7 @@ public class AgendaService extends RemoteViewsService {
             try {
                 JSONArray ag = new JSONObject(AlarmStore.widgetJson(c)).optJSONArray("agenda");
                 if (ag == null) return;
+                boolean showQ = WidgetKit.cfg(c, id).agq;
                 SimpleDateFormat in = new SimpleDateFormat("yyyy-MM-dd", Locale.US);
                 SimpleDateFormat out = new SimpleDateFormat("EEE dd", new Locale("pt", "BR"));
                 String today = in.format(new Date());
@@ -50,15 +51,26 @@ public class AgendaService extends RemoteViewsService {
                     label = label.substring(0, 1).toUpperCase() + label.substring(1);
                     boolean first = true;
                     String hol = d.optString("h", "");
-                    if (!hol.isEmpty()) { rows.add(new String[]{label, "#E0A93B", hol, "feriado", date}); first = false; }
+                    if (!hol.isEmpty()) { rows.add(new String[]{label, "#E0A93B", hol, "feriado", date, ""}); first = false; }
                     JSONArray its = d.optJSONArray("i");
                     if (its != null) for (int k = 0; k < its.length(); k++) {
                         JSONObject o = its.optJSONObject(k);
                         if (o == null) continue;
-                        rows.add(new String[]{first ? label : "", o.optString("c", "#8b8b92"), o.optString("t"), o.optString("s"), date});
+                        rows.add(new String[]{first ? label : "", o.optString("c", "#8b8b92"), o.optString("t"), o.optString("s"), date, ""});
                         first = false;
                     }
-                    if (first) rows.add(new String[]{label, "", "Sem registros", "", date});
+                    JSONArray qs = d.optJSONArray("q");
+                    if (showQ && qs != null && qs.length() > 0) {
+                        int n = qs.length();
+                        for (int k = 0; k < n; k++) {
+                            JSONObject o = qs.optJSONObject(k);
+                            if (o == null) continue;
+                            String br = n == 1 ? "─" : (k == 0 ? "╭" : (k == n - 1 ? "╰" : "├"));
+                            rows.add(new String[]{first ? label : "", "", o.optString("l") + "   " + o.optString("p"), br, date, "q"});
+                            first = false;
+                        }
+                    }
+                    if (first) rows.add(new String[]{label, "", "Sem registros", "", date, ""});
                 }
             } catch (Exception ignored) {
                 // sem dados
@@ -85,12 +97,13 @@ public class AgendaService extends RemoteViewsService {
             v.setTextViewText(R.id.ai_day, r[0]);
             v.setTextColor(R.id.ai_day, today ? t.accent : t.text);
             v.setTextViewText(R.id.ai_text, r[2]);
-            v.setTextColor(R.id.ai_text, r[1].isEmpty() ? t.muted : t.text);
-            v.setTextViewText(R.id.ai_sub, r[3]);
+            v.setTextColor(R.id.ai_text, isQ ? t.text : (r[1].isEmpty() ? t.muted : t.text));
+            v.setTextViewText(R.id.ai_sub, isQ ? "" : r[3]);
             v.setTextColor(R.id.ai_sub, t.muted);
-            v.setTextViewText(R.id.ai_dot, r[1].isEmpty() ? "" : "●");
+            boolean isQ = "q".equals(r[5]);
+            v.setTextViewText(R.id.ai_dot, isQ ? r[3] : (r[1].isEmpty() ? "" : "●"));
             try {
-                v.setTextColor(R.id.ai_dot, android.graphics.Color.parseColor(r[1].isEmpty() ? "#00000000" : r[1]));
+                v.setTextColor(R.id.ai_dot, isQ ? t.muted : android.graphics.Color.parseColor(r[1].isEmpty() ? "#00000000" : r[1]));
             } catch (Exception ignored) {
                 v.setTextColor(R.id.ai_dot, t.accent);
             }

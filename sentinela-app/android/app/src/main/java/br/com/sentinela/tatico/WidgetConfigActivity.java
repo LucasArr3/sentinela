@@ -133,6 +133,16 @@ public class WidgetConfigActivity extends Activity {
         });
         panel.addView(cornerRow);
 
+        if ("agenda".equals(kind)) {
+            panel.addView(label("Na agenda"));
+            panel.addView(seg(new String[]{"Plantão e quartos", "Só o plantão"}, cfg.agq ? 0 : 1, new Pick() {
+                @Override
+                public void on(int i) {
+                    cfg.agq = i == 0;
+                    redraw();
+                }
+            }));
+        } else {
         {
             Switch hs = new Switch(this);
             hs.setText("Mostrar “Próximo alarme” no topo");
@@ -182,6 +192,7 @@ public class WidgetConfigActivity extends Activity {
             LinearLayout.LayoutParams sl = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, (int) (52 * d));
             sl.topMargin = (int) (14 * d);
             panel.addView(sw, sl);
+        }
         }
 
         LinearLayout bar = new LinearLayout(this);

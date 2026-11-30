@@ -44,6 +44,7 @@ final class WidgetKit {
         boolean alarm = true;
         boolean head = true;
         String after = "proximo";
+        boolean agq = true;
         String ctl = "bell";
     }
 
@@ -80,17 +81,18 @@ final class WidgetKit {
         g.alarm = p.getBoolean("l_" + id, true);
         g.head = p.getBoolean("h_" + id, true);
         g.after = p.getString("o_" + id, "proximo");
+        g.agq = p.getBoolean("g_" + id, true);
         g.ctl = p.getString("k_" + id, "alarmes".equals(kindOf(c, id)) ? "switch" : "bell");
         return g;
     }
 
     static void save(Context c, int id, Cfg g) {
         sp(c).edit().putInt("a_" + id, g.alpha).putString("t_" + id, g.theme).putString("c_" + id, g.accent)
-                .putInt("x_" + id, g.text).putInt("r_" + id, g.corner).putBoolean("l_" + id, g.alarm).putBoolean("h_" + id, g.head).putString("k_" + id, g.ctl).putString("o_" + id, g.after).apply();
+                .putInt("x_" + id, g.text).putInt("r_" + id, g.corner).putBoolean("l_" + id, g.alarm).putBoolean("h_" + id, g.head).putString("k_" + id, g.ctl).putString("o_" + id, g.after).putBoolean("g_" + id, g.agq).apply();
     }
 
     static void forget(Context c, int id) {
-        sp(c).edit().remove("a_" + id).remove("t_" + id).remove("c_" + id).remove("x_" + id).remove("r_" + id).remove("l_" + id).remove("h_" + id).remove("k_" + id).remove("o_" + id).apply();
+        sp(c).edit().remove("a_" + id).remove("t_" + id).remove("c_" + id).remove("x_" + id).remove("r_" + id).remove("l_" + id).remove("h_" + id).remove("k_" + id).remove("o_" + id).remove("g_" + id).apply();
     }
 
     static Th th(Context c, Cfg g) {

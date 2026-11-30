@@ -120,8 +120,8 @@ export function buildWidget(state, now = new Date()) {
       else if (e.type === 'obs') its.push({ c: '#8b8b92', t: e.note || e.title || 'Anotação', s: e.time || '' });
     }
     const qs = quartos.filter((q) => q.d === d && q.e > nowMs - 12 * 3600e3);
-    if (qs.length) its.push({ c: col('quarto'), t: 'Quartos: ' + qs.sort((a, b) => a.s - b.s).map((q) => q.l.replace(/:00/g, '') + (q.p ? ' ' + q.p : '')).join(' · '), s: '' });
-    if (its.length || hol || n === 0) agenda.push({ d, h: hol, i: its });
+    const qq = qs.sort((a, b) => a.s - b.s).map((q) => ({ l: q.l.replace(/:00/g, ''), p: q.p || '—' }));
+    if (its.length || hol || qq.length || n === 0) agenda.push({ d, h: hol, i: its, q: qq });
   }
   return { shifts, quartos: quartos.slice(0, 40), last, extrasMonth, agenda };
 }
