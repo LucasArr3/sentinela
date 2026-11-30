@@ -862,7 +862,8 @@ function postPickSheet() {
   const k = S.pk; const roles = k.kind === 'dia' ? (S.d.dayPosts || []) : nightPosts(); const wh = whereOpts();
   const chip = (on, act, v, label) => `<button type="button" class="chip ${on ? 'on' : ''}" data-act="${act}" data-v="${esc(v)}">${esc(label)}</button>`;
   return `<div class="grab"></div><div class="row"><div class="sp"><div class="muted sm">${C.dateLong(k.date)}</div><h3>Escolher posto</h3></div><button class="ibtn" data-act="pk-cancel" aria-label="Fechar">${ic('x')}</button></div>
-  <div class="muted sm" style="margin:8px 0 12px">Os postos fixos da sua unidade</div><div class="pgrid3">${roles.map((r) => chip(k.post === r, 'pk-role', r, r)).join('')}${k.kind === 'noite' ? chip(k.post === '', 'pk-role', '', 'Sem posto') : ''}</div>
+  <div class="muted sm" style="margin:8px 0 12px">Os postos fixos da sua unidade</div><div class="pgrid3">${roles.map((r) => chip(k.post === r, 'pk-role', r, r)).join('')}${k.kind === 'noite' ? chip(k.post === '', 'pk-role', '', 'Sem posto') : ''}<button type="button" class="chip add" data-act="pk-new">${ic('plus')}Novo</button></div>
+  ${k.adding ? `<div class="row" style="margin-top:12px;gap:8px"><input id="pkNew" placeholder="${k.kind === 'dia' ? 'Novo posto do dia (ex.: Vídeo monitoramento)' : 'Novo posto (ex.: G3, Muralha)'}" maxlength="28" autocomplete="off"><button class="btn sm pri" data-act="pk-newok">Adicionar</button></div>` : ''}
   ${k.kind === 'dia' && k.post && needsWhere(k.post) ? `<div class="b" style="margin:16px 0 8px">Em qual bloco?</div><div class="pgrid3">${wh.map((w) => chip(k.where === w, 'pk-where', w, w)).join('')}</div>` : ''}
   <button type="button" class="bigok" data-act="pk-ok">${k.kind === 'noite' && !k.old && k.old !== '' ? 'Continuar' : 'Concluir'}</button>`;
 }
@@ -1147,6 +1148,13 @@ const A = {
   'tn-dup': (el) => { const date = el.dataset.date || S.sheet.date; S.ps = { date, post: el.dataset.post || '', row: C.uid(), slots: [] }; swapSheet('qslots', { date }); },
   'tn-del': (el) => { const date = S.sheet.date; const rkv = el.dataset.rk; const gone = S.d.events.filter((x) => x.type === 'quarto' && x.date === date && rkOf(x) === rkv); S.d.events = S.d.events.filter((x) => !gone.includes(x)); save(); render(); renderSheet(); toast('Quartos removidos', '', () => { S.d.events.push(...gone); save(); render(); renderSheet(); }); },
   // ---- escolher posto
+  'pk-new': () => { S.pk.adding = !S.pk.adding; renderSheet(); setTimeout(() => { const i = $('#pkNew'); if (i) i.focus(); }, 60); },
+  'pk-newok': () => {
+    const v = ($('#pkNew')?.value || '').trim(); if (!v) return toast('Digite o nome do posto', 'err');
+    const list = S.pk.kind === 'dia' ? (S.d.dayPosts = S.d.dayPosts || []) : S.d.posts;
+    if (!list.some((x) => x.toLowerCase() === v.toLowerCase())) { list.push(v); save(); }
+    S.pk.post = list.find((x) => x.toLowerCase() === v.toLowerCase()); S.pk.adding = false; renderSheet(); toast('Posto adicionado ✅');
+  },
   'pk-role': (el) => { S.pk.post = el.dataset.v; if (!needsWhere(el.dataset.v)) S.pk.where = ''; renderSheet(); },
   'pk-where': (el) => { S.pk.where = el.dataset.v; renderSheet(); },
   'pk-cancel': () => { swapSheet('quartos', { date: S.pk.date, back: S.qctx && S.qctx.back }); },

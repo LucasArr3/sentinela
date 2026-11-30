@@ -1249,3 +1249,6 @@ input[type=color].x,.mkc input[type=color],.mkrow input[type=color]{-webkit-appe
 .bkb{display:flex;align-items:center;gap:8px;padding:12px 14px}.bkb .sp{min-width:0}
 
 
+
+.chip.add{display:inline-flex;align-items:center;justify-content:center;gap:5px;border-style:dashed}.chip.add svg{width:14px;height:14px}
+.pgrid3 .chip.add{display:flex;flex-direction:row;gap:6px;align-items:center;justify-content:center;white-space:nowrap}
