@@ -51,6 +51,11 @@ export const Store = {
       d.prefs.markV = 4;
     }
     if (!Array.isArray(d.alarmGroups)) d.alarmGroups = [];
+    if (!d.prefs.alvMig) { // Alvorada vira um alarme comum (desligado), no grupo "Alarme geral"; o usuário edita ou exclui
+      const al = (d.quarters || []).find((q) => q.alvorada); d.prefs.alvMig = true; d.prefs.alvorada = false;
+      let g = d.alarmGroups.find((x) => x.id === 'geral'); if (!g) { g = { id: 'geral', name: 'Alarme geral', on: true, alarms: [] }; d.alarmGroups.unshift(g); }
+      g.alarms.push({ id: 'alvorada', name: 'Alvorada', time: al ? al.start : '06:00', rep: 'apos', days: [1, 2, 3, 4, 5], on: false, sound: (al && al.sound) || 'clarim' });
+    }
     { const VM = /^v[ií]deo monitoramento$/i; // nome curto em todo o app
       const fix = (x) => (typeof x === 'string' && VM.test(x.trim()) ? 'CFTV' : x);
       for (const k of ['posts', 'dayPosts', 'dayNeedWhere']) if (Array.isArray(d[k])) d[k] = d[k].map(fix).filter((v, i, a2) => a2.indexOf(v) === i);
