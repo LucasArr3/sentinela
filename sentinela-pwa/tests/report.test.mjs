@@ -46,3 +46,9 @@ test('Alvorada vira alarme solto, desligado e editável', async () => {
   const o = defaultData('y'); o.prefs.alvMig = true; o.alarmGroups = [{ id: 'geral', name: 'Alarme geral', on: true, alarms: [{ id: 'alvorada', name: 'Alvorada', time: '05:40', rep: 'apos', on: false }] }]; Store.save('u2', o);
   const m = Store.load('u2'); assert.equal(m.alarmGroups.length, 0); assert.equal(m.alarms[0].time, '05:40');
 });
+test('alarme comum leva vibração e soneca próprias para o Android', async () => {
+  const { alarmsBetween } = await import('../js/reminders.js'); const { defaultData } = await import('../js/store.js');
+  const d = defaultData('z'); d.prefs.reminders = true; d.alarms = [{ id: 'a1', name: 'X', time: '10:00', rep: 'todos', on: true, vib: false, snooze: 0 }, { id: 'a2', name: 'Y', time: '11:00', rep: 'todos', on: true }];
+  const l = alarmsBetween(d, new Date(2026, 11, 1, 0, 0), new Date(2026, 11, 1, 23, 59)).filter((x) => x.kind === 'custom');
+  const x = l.find((a) => a.title === 'X'), y = l.find((a) => a.title === 'Y'); assert.equal(x.vib, 0); assert.equal(x.snooze, 0); assert.equal(y.vib, -1); assert.equal(y.snooze, -1);
+});

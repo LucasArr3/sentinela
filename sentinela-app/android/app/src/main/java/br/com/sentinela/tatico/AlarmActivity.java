@@ -11,6 +11,7 @@ import android.graphics.drawable.GradientDrawable;
 import android.os.Build;
 import android.os.Bundle;
 import android.view.Gravity;
+import android.view.View;
 import android.view.WindowManager;
 import android.widget.Button;
 import android.widget.LinearLayout;
@@ -22,6 +23,7 @@ import androidx.core.content.ContextCompat;
 public class AlarmActivity extends Activity {
     private BroadcastReceiver stopped;
     private TextView titleView;
+    private Button snoozeBtn;
     private TextView bodyView;
 
     @Override
@@ -74,12 +76,12 @@ public class AlarmActivity extends Activity {
         // parte de baixo (alcance do polegar): desligar e soneca
         Button stop = button("Desligar", Color.parseColor("#F5A524"), Color.parseColor("#0A0A0A"), true);
         stop.setOnClickListener(v -> send(AlarmService.ACTION_STOP));
-        Button snooze = button("Soneca " + AlarmStore.snoozeMin(this) + " min", Color.TRANSPARENT, Color.parseColor("#E8E8EA"), false);
-        snooze.setOnClickListener(v -> send(AlarmService.ACTION_SNOOZE));
+        snoozeBtn = button("Soneca " + AlarmStore.snoozeMin(this) + " min", Color.TRANSPARENT, Color.parseColor("#E8E8EA"), false);
+        snoozeBtn.setOnClickListener(v -> send(AlarmService.ACTION_SNOOZE));
         root.addView(stop, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(84)));
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(56));
         lp.topMargin = dp(12);
-        root.addView(snooze, lp);
+        root.addView(snoozeBtn, lp);
         setContentView(root);
         fill(getIntent());
 
@@ -104,6 +106,10 @@ public class AlarmActivity extends Activity {
         String b = i != null ? i.getStringExtra(AlarmScheduler.EXTRA_BODY) : null;
         titleView.setText(t == null ? "Alarme" : t);
         bodyView.setText(b == null ? "" : b);
+        int sm = i != null ? i.getIntExtra(AlarmScheduler.EXTRA_SNOOZE, -1) : -1;
+        if (sm < 0) sm = AlarmStore.snoozeMin(this);
+        snoozeBtn.setVisibility(sm > 0 ? View.VISIBLE : View.GONE);
+        snoozeBtn.setText("Soneca " + sm + " min");
     }
 
     private void send(String action) {

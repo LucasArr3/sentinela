@@ -16,6 +16,8 @@ final class AlarmScheduler {
     static final String EXTRA_TITLE = "title";
     static final String EXTRA_BODY = "body";
     static final String EXTRA_SOUND = "sound";
+    static final String EXTRA_VIB = "vib";       // -1 padrão do app, 0 sem vibração
+    static final String EXTRA_SNOOZE = "snooze"; // -1 padrão do app, 0 sem soneca, N minutos
 
     private AlarmScheduler() {}
 
@@ -24,10 +26,14 @@ final class AlarmScheduler {
     }
 
     static void scheduleOne(Context c, int id, long at, String title, String body, String sound) {
+        scheduleOne(c, id, at, title, body, sound, -1, -1);
+    }
+
+    static void scheduleOne(Context c, int id, long at, String title, String body, String sound, int vib, int snooze) {
         AlarmManager am = (AlarmManager) c.getSystemService(Context.ALARM_SERVICE);
         if (am == null) return;
         Intent fire = fireIntent(c, id)
-                .putExtra(EXTRA_ID, id).putExtra(EXTRA_TITLE, title).putExtra(EXTRA_BODY, body).putExtra(EXTRA_SOUND, sound);
+                .putExtra(EXTRA_ID, id).putExtra(EXTRA_TITLE, title).putExtra(EXTRA_BODY, body).putExtra(EXTRA_SOUND, sound).putExtra(EXTRA_VIB, vib).putExtra(EXTRA_SNOOZE, snooze);
         PendingIntent firePi = PendingIntent.getBroadcast(c, id, fire, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
         PendingIntent showPi = PendingIntent.getActivity(c, 0, new Intent(c, MainActivity.class), PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
         try {
@@ -62,7 +68,7 @@ final class AlarmScheduler {
             long at = a.optLong("at", 0);
             int id = a.optInt("id", 0);
             if (id == 0 || at <= now) continue;
-            scheduleOne(c, id, at, a.optString("title", "Alarme"), a.optString("body", ""), a.optString("sound", "sirene_lamento"));
+            scheduleOne(c, id, at, a.optString("title", "Alarme"), a.optString("body", ""), a.optString("sound", "sirene_lamento"), a.optInt("vib", -1), a.optInt("snooze", -1));
             ids.put(id);
             n++;
         }

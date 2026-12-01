@@ -415,9 +415,11 @@ function alFormSheet() {
   <div class="card alcard"><div class="alrep">${esc(alRepText(f))}</div><div class="dbubs">${dayBtns}</div><div class="chips" style="margin-top:12px">${chip('plantao', 'Dias de plantão')}${chip('apos', 'Manhã após o plantão')}</div>
   <label class="f" style="margin-top:14px">Nome<input data-alf="name" placeholder="Ex.: Acordar" maxlength="28" value="${esc(f.name || '')}"></label></div>
   <div class="card alcard alopts"><label class="orow"><span><b>Som</b><small>Toca ao disparar</small></span><select data-alf="sound"><option value="">Padrão do app</option>${sndOpts(f.sound)}</select></label>
+  <div class="orow"><span><b>Vibração</b><small>${f.vib === false ? 'Só toca o som' : 'Vibra ao disparar'}</small></span><input type="checkbox" class="sw2" data-alfv ${f.vib === false ? '' : 'checked'} aria-label="Vibração"></div>
+  <label class="orow"><span><b>Adiar</b><small>Soneca deste alarme</small></span><select data-alf="snooze"><option value="" ${f.snooze === '' ? 'selected' : ''}>Padrão do app (${S.d.prefs.snooze || 5} min)</option><option value="0" ${f.snooze === '0' ? 'selected' : ''}>Desativado</option>${[3, 5, 10, 15, 30].map((m) => `<option value="${m}" ${f.snooze === String(m) ? 'selected' : ''}>${m} min</option>`).join('')}</select></label>
   <label class="orow"><span><b>Grupo</b><small>Onde o alarme aparece</small></span><select data-alf="ngid"><option value="" ${(f.ngid ?? f.gid) === '' ? 'selected' : ''}>Sem grupo</option>${grp}</select></label></div>
   ${f.id ? `<button type="button" class="btn dng blk" data-act="al-del">${ic('trash')}Excluir alarme</button>` : ''}
-  <div class="albar"><button type="button" data-act="close">Cancelar</button><button type="button" class="ok" data-act="al-save">Salvar</button></div></div>`;
+  <div class="albarw"><div class="albar"><button type="button" data-act="close">Cancelar</button><button type="button" class="ok" data-act="al-save">Salvar</button></div></div></div>`;
 }
 function initWheel(el) {
   const f = S.alf; if (!f || !el.querySelector('.wheel')) return; const [hh, mm] = (f.time || '06:00').split(':').map(Number);
@@ -1313,15 +1315,15 @@ const A = {
   'ag-ren': (el) => { const g = grpOf(el.dataset.g); if (!g) return; S.agf = { id: g.id, name: g.name }; openSheet('agnew'); },
   'ag-ok': () => { const n = (S.agf.name || $('#agName')?.value || '').trim(); if (!n) return toast('Dê um nome ao grupo', 'err'); if (S.agf.id) { const g = grpOf(S.agf.id); if (g) g.name = n; } else { const g = { id: C.uid(), name: n, on: true, alarms: [] }; (S.d.alarmGroups = S.d.alarmGroups || []).push(g); S.alView = 'g:' + g.id; } save(); closeSheet(); renderView(); },
   'ag-del': async (el) => { const g = grpOf(el.dataset.g); if (!g) return; if (!(await ask(`Excluir o grupo “${g.name}” e os alarmes dele?`, 'Excluir'))) return; S.d.alarmGroups = S.d.alarmGroups.filter((x) => x.id !== g.id); S.alView = 'home'; save(); if (S.sheet) closeSheet(); renderView(); },
-  'al-add': (el) => { const n = new Date(); S.alf = { gid: el.dataset.g, ngid: el.dataset.g, id: '', name: '', time: `${String((n.getHours() + 1) % 24).padStart(2, '0')}:00`, rep: 'todos', days: [...DAYS7], sound: '' }; openSheet('alform'); },
-  'al-edit': (el) => { const g = grpOf(el.dataset.g); const a = g && g.alarms.find((x) => x.id === el.dataset.id); if (!a) return; const rep = a.rep || 'todos'; const days = rep === 'todos' ? [...DAYS7] : rep === 'uteis' ? [1, 2, 3, 4, 5] : rep === 'dias' ? [...(a.days || [])] : []; S.alf = { gid: g.id, ngid: g.id, id: a.id, name: a.name || '', time: a.time, rep, days, sound: a.sound || '' }; openSheet('alform'); },
+  'al-add': (el) => { const n = new Date(); S.alf = { gid: el.dataset.g, ngid: el.dataset.g, id: '', name: '', time: `${String((n.getHours() + 1) % 24).padStart(2, '0')}:00`, rep: 'todos', days: [...DAYS7], sound: '', vib: true, snooze: '' }; openSheet('alform'); },
+  'al-edit': (el) => { const g = grpOf(el.dataset.g); const a = g && g.alarms.find((x) => x.id === el.dataset.id); if (!a) return; const rep = a.rep || 'todos'; const days = rep === 'todos' ? [...DAYS7] : rep === 'uteis' ? [1, 2, 3, 4, 5] : rep === 'dias' ? [...(a.days || [])] : []; S.alf = { gid: g.id, ngid: g.id, id: a.id, name: a.name || '', time: a.time, rep, days, sound: a.sound || '', vib: a.vib !== false, snooze: Number.isInteger(a.snooze) ? String(a.snooze) : '' }; openSheet('alform'); },
   'alf-rep': (el) => { S.alf.rep = S.alf.rep === el.dataset.v ? 'dias' : el.dataset.v; if (S.alf.rep === 'dias' && !S.alf.days.length) S.alf.days = [...DAYS7]; renderSheet(); },
   'alf-day': (el) => { const n = +el.dataset.v; const f = S.alf; if (f.rep === 'plantao' || f.rep === 'apos') f.days = []; f.rep = 'dias'; const i = f.days.indexOf(n); if (i >= 0) f.days.splice(i, 1); else f.days.push(n); renderSheet(); },
   'al-save': () => { const f = S.alf; if (!/^\d{2}:\d{2}$/.test(f.time || '')) return toast('Escolha o horário', 'err'); let rep = f.rep, days = [];
     if (rep !== 'plantao' && rep !== 'apos') { const d = [...f.days].sort(); if (!d.length) return toast('Marque ao menos um dia', 'err'); rep = d.length === 7 ? 'todos' : d.join() === '1,2,3,4,5' ? 'uteis' : 'dias'; days = rep === 'dias' ? d : []; }
     const src = grpOf(f.gid), dst = grpOf(f.ngid ?? f.gid); if (!src || !dst) return; const o = { name: (f.name || '').trim() || 'Alarme', time: f.time, rep, days, on: true };
-    if (f.id) { const a = src.alarms.find((x) => x.id === f.id); if (a) { Object.assign(a, o, { on: a.on !== false }); if (f.sound) a.sound = f.sound; else delete a.sound; if (dst !== src) { src.alarms.splice(src.alarms.indexOf(a), 1); dst.alarms.push(a); } } }
-    else dst.alarms.push({ id: C.uid(), ...o, ...(f.sound ? { sound: f.sound } : {}) });
+    if (f.id) { const a = src.alarms.find((x) => x.id === f.id); if (a) { Object.assign(a, o, { on: a.on !== false }); if (f.sound) a.sound = f.sound; else delete a.sound; if (f.vib === false) a.vib = false; else delete a.vib; if (f.snooze !== '') a.snooze = Number(f.snooze); else delete a.snooze; if (dst !== src) { src.alarms.splice(src.alarms.indexOf(a), 1); dst.alarms.push(a); } } }
+    else dst.alarms.push({ id: C.uid(), ...o, ...(f.sound ? { sound: f.sound } : {}), ...(f.vib === false ? { vib: false } : {}), ...(f.snooze !== '' ? { snooze: Number(f.snooze) } : {}) });
     save(); closeSheet(); renderView(); toast('Alarme salvo'); },
   'al-del': () => { const f = S.alf; const g = grpOf(f.gid); if (!g) return; { const i = g.alarms.findIndex((x) => x.id === f.id); if (i >= 0) g.alarms.splice(i, 1); } save(); closeSheet(); renderView(); toast('Alarme excluído'); },
   'al-set': () => { renderView(); openSheet('alset'); },
@@ -1500,6 +1502,7 @@ document.addEventListener('input', (ev) => {
 function renderHint() { /* atualização leve do texto "Até dd/mm" ao digitar */ const h = $('#sheetRoot .muted.xs[style*="-6px"]'); if (h) h.textContent = (+S.draft._days || 1) > 1 && S.draft.date ? `Até ${C.fmtBR(C.addDays(S.draft.date, (+S.draft._days || 1) - 1))}` : ''; }
 document.addEventListener('change', async (ev) => {
   const t = ev.target;
+  if (t.dataset.alfv !== undefined) { if (S.alf) { S.alf.vib = t.checked; renderSheet(); } return; }
   if (t.dataset.alf) { if (S.alf) S.alf[t.dataset.alf] = t.value; return; }
   if (t.dataset.agname !== undefined) { if (S.agf) S.agf.name = t.value; return; }
   if (t.dataset.qhon !== undefined) { S.d.prefs.qhOn = t.checked; save(); renderView(); return; }

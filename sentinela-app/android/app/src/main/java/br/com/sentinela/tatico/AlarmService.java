@@ -112,7 +112,7 @@ public class AlarmService extends Service {
             int imm = PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT;
             PendingIntent stop = PendingIntent.getService(c, 12, new Intent(c, AlarmService.class).setAction(ACTION_STOP), imm);
             PendingIntent snooze = PendingIntent.getService(c, 13, new Intent(c, AlarmService.class).setAction(ACTION_SNOOZE), imm);
-            Notification n = new NotificationCompat.Builder(c, WATCH_CHANNEL)
+            NotificationCompat.Builder nb = new NotificationCompat.Builder(c, WATCH_CHANNEL)
                     .setSmallIcon(android.R.drawable.ic_lock_idle_alarm)
                     .setContentTitle(title)
                     .setContentText(body)
@@ -125,9 +125,9 @@ public class AlarmService extends Service {
                     .setLocalOnly(false)
                     .extend(new NotificationCompat.WearableExtender().setHintContentIntentLaunchesActivity(false))
                     .setTimeoutAfter(AlarmStore.autostopMin(c) * 60_000L)
-                    .addAction(0, "Desligar", stop)
-                    .addAction(0, "Soneca", snooze)
-                    .build();
+                    .addAction(0, "Desligar", stop);
+            if (snoozeMinFor(c, b) > 0) nb.addAction(0, "Soneca", snooze);
+            Notification n = nb.build();
             NotificationManagerCompat.from(c).notify(notifId, n);
         } catch (SecurityException ignored) {
             // sem permissão de notificação
@@ -143,7 +143,7 @@ public class AlarmService extends Service {
         PendingIntent full = PendingIntent.getActivity(c, 1, act, imm);
         PendingIntent stop = PendingIntent.getService(c, 2, new Intent(c, AlarmService.class).setAction(ACTION_STOP), imm);
         PendingIntent snooze = PendingIntent.getService(c, 3, new Intent(c, AlarmService.class).setAction(ACTION_SNOOZE), imm);
-        return new NotificationCompat.Builder(c, CHANNEL)
+        NotificationCompat.Builder nb = new NotificationCompat.Builder(c, CHANNEL)
                 .setSmallIcon(android.R.drawable.ic_lock_idle_alarm)
                 .setContentTitle(title)
                 .setContentText(body)
@@ -154,9 +154,9 @@ public class AlarmService extends Service {
                 .setAutoCancel(false)
                 .setFullScreenIntent(full, true)
                 .setContentIntent(full)
-                .addAction(0, "Soneca", snooze)
-                .addAction(0, "Desligar", stop)
-                .build();
+                .addAction(0, "Desligar", stop);
+        if (snoozeMinFor(c, b) > 0) nb.addAction(0, "Soneca", snooze);
+        return nb.build();
     }
 
     /** Plano B se o sistema recusar iniciar o serviço: pelo menos mostra a notificação em tela cheia. */
@@ -214,7 +214,9 @@ public class AlarmService extends Service {
         ringingExtras = b;
         final String sound = b != null ? b.getString(AlarmScheduler.EXTRA_SOUND, "sirene_lamento") : "sirene_lamento";
         String mode = AlarmStore.vibMode(this);
-        if ("vib".equals(mode)) {
+        if (b != null && b.getInt(AlarmScheduler.EXTRA_VIB, -1) == 0) {
+            startSound(sound); // este alarme está sem vibração
+        } else if ("vib".equals(mode)) {
             startVibration();
         } else if ("som".equals(mode)) {
             startSound(sound);
@@ -348,15 +350,24 @@ public class AlarmService extends Service {
     private void snooze() {
         if (current != null) {
             int id = current.getInt(AlarmScheduler.EXTRA_ID, 0);
-            long at = System.currentTimeMillis() + AlarmStore.snoozeMin(this) * 60_000L;
+            int mins = snoozeMinFor(this, current);
+            if (mins <= 0) { stopAlarm(); return; }
+            long at = System.currentTimeMillis() + mins * 60_000L;
             int snoozeId = (id ^ 0x5A5A5A5A) & 0x7FFFFFFF;
             if (snoozeId == 0) snoozeId = 1;
             String title = current.getString(AlarmScheduler.EXTRA_TITLE, "Alarme");
             if (!title.endsWith("(soneca)")) title = title + " (soneca)";
             AlarmScheduler.scheduleOne(this, snoozeId, at, title, current.getString(AlarmScheduler.EXTRA_BODY, ""),
-                    current.getString(AlarmScheduler.EXTRA_SOUND, "sirene_lamento"));
+                    current.getString(AlarmScheduler.EXTRA_SOUND, "sirene_lamento"),
+                    current.getInt(AlarmScheduler.EXTRA_VIB, -1), current.getInt(AlarmScheduler.EXTRA_SNOOZE, -1));
         }
         stopAlarm();
+    }
+
+    /** Minutos de soneca deste alarme: o dele, ou o padrão do app (0 = sem soneca). */
+    static int snoozeMinFor(Context c, Bundle b) {
+        int s = b != null ? b.getInt(AlarmScheduler.EXTRA_SNOOZE, -1) : -1;
+        return s < 0 ? AlarmStore.snoozeMin(c) : s;
     }
 
     @Override

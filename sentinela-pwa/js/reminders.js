@@ -51,7 +51,7 @@ export function alarmsBetween(state, from, to) {
         const ok = rep === 'todos' || (rep === 'uteis' && wd >= 1 && wd <= 5) || (rep === 'plantao' && dayInfo(d, state).works) || (rep === 'apos' && dayInfo(addDays(d, -1), state).works) || (rep === 'dias' && Array.isArray(a.days) && a.days.includes(wd));
         if (!ok) continue;
         const at = new Date(y, m - 1, dd, hh, mm).getTime();
-        if (at >= f && at <= t) out.push({ id: hashId(`ca:${a.id}:${d}`), at, kind: 'custom', title: a.name || g.name || 'Alarme', body: g.name || '', sound: a.sound || p.sound || DEFAULT_SOUND });
+        if (at >= f && at <= t) out.push({ id: hashId(`ca:${a.id}:${d}`), at, kind: 'custom', title: a.name || g.name || 'Alarme', body: g.name || '', sound: a.sound || p.sound || DEFAULT_SOUND, vib: a.vib === false ? 0 : -1, snooze: Number.isInteger(a.snooze) ? a.snooze : -1 });
       }
     }
   }
