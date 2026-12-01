@@ -436,6 +436,7 @@ final class WidgetKit {
                 if (prevA == 0) prevA = now - 6 * 3600000L;
                 double frac = nx != null && nx.a > prevA ? Math.max(0, Math.min(1, (now - prevA) / (double) (nx.a - prevA))) : 0;
                 v.setViewVisibility(R.id.w_hbar, View.GONE);
+                v.setViewVisibility(R.id.w_gauge, View.GONE);
                 v.setViewVisibility(R.id.w_ringf, View.GONE);
                 v.setViewVisibility(R.id.w_hv, View.VISIBLE);
                 v.setViewVisibility(R.id.w_hr, View.VISIBLE);
@@ -460,6 +461,27 @@ final class WidgetKit {
                     v.setViewVisibility(R.id.w_hr, View.GONE);
                     v.setViewVisibility(R.id.w_hv, View.GONE);
                     topMode = 2;
+                } else if ("anelA".equals(g.hs) || "meio".equals(g.hs)) {
+                    boolean half = "meio".equals(g.hs);
+                    long mins2 = nx != null ? Math.max(0, (nx.a - now) / 60000) : 0;
+                    String cmp = nx == null ? "--" : (mins2 >= 60 ? (mins2 / 60) + "h" + String.format(Locale.getDefault(), "%02d", mins2 % 60) : mins2 + "m");
+                    v.setTextViewText(R.id.w_hl, "QUARTOS DE HORA");
+                    v.setTextViewText(R.id.w_ht, dshort.toLowerCase());
+                    v.setTextViewText(R.id.w_hr, "TOCA EM");
+                    v.setViewVisibility(R.id.w_foot, View.VISIBLE);
+                    if (half) {
+                        v.setViewVisibility(R.id.w_hv, View.GONE);
+                        v.setViewVisibility(R.id.w_gauge, View.VISIBLE);
+                        v.setImageViewBitmap(R.id.w_gauge, gaugeBitmap(c, t, frac, cmp));
+                    } else {
+                        v.setViewVisibility(R.id.w_ringf, View.VISIBLE);
+                        v.setProgressBar(R.id.w_ring, 100, (int) Math.round(frac * 100), false);
+                        if (Build.VERSION.SDK_INT >= 31) v.setColorStateList(R.id.w_ring, "setProgressTintList", android.content.res.ColorStateList.valueOf(t.accent));
+                        v.setTextViewText(R.id.w_ringt, Math.round(frac * 100) + "%");
+                        v.setTextColor(R.id.w_ringt, t.text);
+                        v.setTextViewText(R.id.w_hv, cd);
+                    }
+                    topMode = 3;
                 } else {
                     v.setTextViewText(R.id.w_hl, "QUARTOS DE HORA");
                     v.setTextViewText(R.id.w_ht, dshort.toLowerCase());
@@ -651,6 +673,31 @@ final class WidgetKit {
     private static boolean isLight(int color) {
         double l = (0.299 * Color.red(color) + 0.587 * Color.green(color) + 0.114 * Color.blue(color)) / 255.0;
         return l > 0.55;
+    }
+
+    /** Medidor em meia-lua com o tempo dentro (estilo "Meio anel"). */
+    private static android.graphics.Bitmap gaugeBitmap(Context c, Th t, double frac, String label) {
+        float d = c.getResources().getDisplayMetrics().density;
+        int w = (int) (92 * d), h = (int) (50 * d);
+        android.graphics.Bitmap bm = android.graphics.Bitmap.createBitmap(w, h, android.graphics.Bitmap.Config.ARGB_8888);
+        android.graphics.Canvas cv = new android.graphics.Canvas(bm);
+        float sw = 9 * d;
+        android.graphics.RectF rf = new android.graphics.RectF(sw / 2, sw / 2, w - sw / 2, 2 * h - sw / 2);
+        android.graphics.Paint p = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+        p.setStyle(android.graphics.Paint.Style.STROKE);
+        p.setStrokeWidth(sw);
+        p.setStrokeCap(android.graphics.Paint.Cap.ROUND);
+        p.setColor((t.muted & 0x00FFFFFF) | 0x44000000);
+        cv.drawArc(rf, 180, 180, false, p);
+        p.setColor(t.accent);
+        if (frac > 0.01) cv.drawArc(rf, 180, (float) (180 * Math.min(1, frac)), false, p);
+        android.graphics.Paint tp = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+        tp.setColor(t.text);
+        tp.setTextSize(15 * d);
+        tp.setFakeBoldText(true);
+        tp.setTextAlign(android.graphics.Paint.Align.CENTER);
+        cv.drawText(label, w / 2f, h - 3 * d, tp);
+        return bm;
     }
 
     // ---------- Central do plantão

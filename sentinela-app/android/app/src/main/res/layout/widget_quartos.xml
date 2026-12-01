@@ -85,6 +85,12 @@
                 android:layout_height="wrap_content"
                 android:orientation="vertical"
                 android:gravity="end">
+                <ImageView
+                    android:id="@+id/w_gauge"
+                    android:layout_width="92dp"
+                    android:layout_height="50dp"
+                    android:scaleType="fitXY"
+                    android:visibility="gone" />
                 <TextView
                     android:id="@+id/w_hr"
                     android:layout_width="wrap_content"

@@ -145,13 +145,34 @@ public class WidgetConfigActivity extends Activity {
         } else {
         if ("quartos".equals(kind)) {
             panel.addView(label("Estilo do topo"));
-            panel.addView(seg(new String[]{"Barra", "À direita", "Dir. + barra", "Anel"}, "barra".equals(cfg.hs) ? 0 : ("direita".equals(cfg.hs) ? 1 : ("anel".equals(cfg.hs) ? 3 : 2)), new Pick() {
+            final LinearLayout[] rows = new LinearLayout[2];
+            final String[] k1 = {"barra", "direita", "dirbarra"};
+            final String[] k2 = {"anel", "anelA", "meio"};
+            int s1 = -1, s2 = -1;
+            for (int q = 0; q < 3; q++) {
+                if (k1[q].equals(cfg.hs)) s1 = q;
+                if (k2[q].equals(cfg.hs)) s2 = q;
+            }
+            rows[0] = seg(new String[]{"Barra", "À direita", "Dir. + barra"}, s1, new Pick() {
                 @Override
                 public void on(int i) {
-                    cfg.hs = i == 0 ? "barra" : (i == 1 ? "direita" : (i == 3 ? "anel" : "dirbarra"));
+                    cfg.hs = k1[i];
+                    mark(rows[1], -1);
                     redraw();
                 }
-            }));
+            });
+            rows[1] = seg(new String[]{"Anel", "Anel + dir.", "Meio anel"}, s2, new Pick() {
+                @Override
+                public void on(int i) {
+                    cfg.hs = k2[i];
+                    mark(rows[0], -1);
+                    redraw();
+                }
+            });
+            panel.addView(rows[0]);
+            LinearLayout.LayoutParams rp = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+            rp.topMargin = (int) (6 * d);
+            panel.addView(rows[1], rp);
         }
         {
             Switch hs = new Switch(this);
