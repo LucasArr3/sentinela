@@ -1257,3 +1257,12 @@ input[type=color].x,.mkc input[type=color],.mkrow input[type=color]{-webkit-appe
 .alset{display:flex;align-items:center;gap:10px;width:100%;margin-top:14px;padding:13px 16px;border-radius:18px;border:1px solid var(--line);background:var(--surface);color:var(--text);text-align:left}
 .alset span{font-weight:700;font-size:14px}.alset small{flex:1;color:var(--muted);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.alset svg{flex:none;color:var(--muted);width:18px;height:18px}
 .alist .addrow{margin-top:6px}
+
+/* alarmes em grupos */
+.agrp{display:flex;flex-direction:column;gap:10px;margin-top:12px}
+.gcard{display:flex;align-items:center;gap:10px;padding:14px 16px;border-radius:20px;border:1px solid var(--line);background:var(--surface)}
+.gcard .gbtn{flex:1;min-width:0;text-align:left;background:none;border:0;color:inherit;display:flex;flex-direction:column;gap:3px}
+.gcard .gbtn b{font-size:16px}.gcard .gbtn small{color:var(--muted);font-size:12.5px}
+.addrow.out{margin-top:12px}
+.arow.dflt .ah{color:var(--muted)}
+.chips{display:flex;flex-wrap:wrap;gap:7px}

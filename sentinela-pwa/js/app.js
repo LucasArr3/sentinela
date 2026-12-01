@@ -329,21 +329,24 @@ function quartosSheet(date) {
   return `<div class="grab"></div><div class="row">${back ? `<button class="ibtn" data-act="q-back" aria-label="Voltar">${ic('chevL')}</button>` : ''}<div class="sp"><h3>${qTab() === 'dia' ? 'Posto de serviço' : 'Quartos de hora'}</h3><div class="muted sm" style="margin-top:2px">${C.dateLong(date)}</div></div><button class="ibtn" data-act="close">${ic('x')}</button></div><div class="col" style="margin-top:14px">${qTables(date)}<button class="btn blk" data-act="roster-open" data-date="${date}">${ic('camera')}Ler de uma foto da escala</button></div>`;
 }
 const WAKE = [['vibsom', 'Vibrar e depois tocar'], ['vib', 'Só vibrar'], ['som', 'Só tocar']];
-function alarmesTop() {
+function alarmesBuild() {
   const d = S.d, pr = d.prefs, nat = isNative(); const now = new Date(); const nm = now.getTime();
   const W = buildWidget(d, now).quartos; let an = W.findIndex((x) => x.e > nm); if (an < 0) an = W.length - 1;
   let grp = []; if (W.length && !(W[an].e <= nm && nm - W[an].e > 12 * 3600e3)) { let lo = an, hi = an; while (lo > 0 && W[lo].s - W[lo - 1].e < 9 * 3600e3) lo--; while (hi < W.length - 1 && W[hi + 1].s - W[hi].e < 9 * 3600e3) hi++; grp = W.slice(lo, hi + 1); }
   const cur = W[an] && W[an].e > nm ? W[an] : null; const vm = pr.vibMode || 'vibsom'; const vl = pr.vibLead || 15; const st = S.alarmStatus; const bad = nat && st && (!st.fullScreen || !st.notifications || !st.battery);
-  const nxt = grp.find((x) => x.e > nm && x.on && x.a > nm);
-  const head = `<div class="ahd1"><div><div class="lb">PRÓXIMO ALARME</div><div class="tm">${nxt ? hmOf(new Date(nxt.a)) : '--:--'}</div></div><div class="rt"><div class="lb">${nxt ? 'TOCA EM' : ''}</div><div class="in">${nxt ? fmtDur(nxt.a - nm) : (grp.length ? 'nenhum ligado' : 'sem quartos')}</div></div></div>`;
+  const nxt = grp.find((x) => x.e > nm && x.on && x.a > nm); const nAny = buildAlarms(d, now, 3).find((x) => x.at > nm); const runR = grp.find((x) => x.s <= nm && nm < x.e);
+  const hs = nAny ? { t: hmOf(new Date(nAny.at)), l: 'TOCA EM', v: fmtDur(nAny.at - nm), n: nAny.kind === 'custom' ? nAny.title : '' } : runR ? { t: '--:--', l: 'EM ANDAMENTO', v: 'até ' + hmOf(new Date(runR.e)), n: '' } : grp.length ? (grp.every((x) => x.e <= nm) ? { t: '--:--', l: '', v: 'concluídos ✓', n: '' } : { t: '--:--', l: '', v: 'alarmes desligados', n: '' }) : { t: '--:--', l: '', v: 'sem alarmes', n: '' };
+  const head = `<div class="ahd1"><div><div class="lb">PRÓXIMO ALARME${hs.n ? ' · ' + esc(hs.n).toUpperCase() : ''}</div><div class="tm">${hs.t}</div></div><div class="rt"><div class="lb">${hs.l}</div><div class="in">${hs.v}</div></div></div>`;
   const off = pr.reminders === false ? `<label class="card tgl abanner"><span><div class="b">Alarmes de quarto desligados</div><div class="muted xs">Ligue para os quartos tocarem de novo.</div></span><input type="checkbox" data-bind="prefs.reminders"></label>` : '';
   const banner = off + (bad ? `<div class="card col abanner"><b>${ic('alert')} Falta uma permissão para o alarme aparecer na tela bloqueada</b>${natChecks()}</div>` : '');
   const sndName = (id) => { const x = SOUNDS.find((v) => v.id === id) || d.customSounds.find((v) => v.id === id); return x ? (x.label || x.name) : 'Padrão'; };
   const editor = (qi) => { const q = d.quarters[qi]; if (!q) return ''; const lead = q.lead ?? pr.lead ?? 15; return `<div class="aed"><div class="achips">${[0, 5, 10, 15, 20, 30].map((m) => `<button type="button" class="chip ${lead === m && !q.at ? 'on' : ''}" data-act="qa-lead" data-qi="${qi}" data-v="${m}">${m ? m + ' min' : 'na hora'}</button>`).join('')}</div><div class="acustom"><label class="f">Minutos antes<input type="number" min="0" max="720" inputmode="numeric" data-qlead="${qi}" value="${q.at ? '' : lead}" placeholder="${lead}"></label><label class="f">Ou horário exato<span class="row" style="gap:6px"><input type="time" class="sp" data-qat="${qi}" value="${q.at || ''}">${q.at ? `<button class="ibtn" data-act="qa-at-clear" data-qi="${qi}" aria-label="Limpar horário exato">${ic('x')}</button>` : ''}</span></label></div><div class="asnd"><label class="aline asel"><span>Som<small>${q.sound ? esc(sndName(q.sound)) : 'Padrão · ' + esc(sndName(pr.sound))}</small></span><i>⌄</i><select data-bind="quarters.${qi}.sound" aria-label="Som"><option value="">Padrão</option>${sndOpts(q.sound)}</select></label><button class="ibtn" data-act="snd-test" data-qi="${qi}" aria-label="Ouvir som">${ic('volume')}</button></div></div>`; };
   const rows = grp.map((x) => { const past = x.e <= nm; const open = S.qaOpen === x.i; const q = d.quarters[x.i]; return `<div class="arow ${past ? 'past' : ''} ${x === cur ? 'cur' : ''}" ${open ? 'id="qaopen"' : ''}><div class="ahd"><button type="button" class="abtn" data-act="qa-tog" data-qi="${x.i}"><span class="ah">${x.on ? hmOf(new Date(x.a)) : '--:--'}</span><span class="abody"><span class="pp">${esc(x.p || 'Sem posto')}</span><span class="as2">${esc(x.l)}</span></span></button><input type="checkbox" class="sw2" data-bind="quarters.${x.i}.alarm" ${q && q.alarm !== false ? 'checked' : ''} aria-label="Alarme das ${esc(x.l)}"></div>${open ? editor(x.i) : ''}</div>`; }).join('');
   const duty = C.dutyNow(d, now); const nsh = C.nextShift(d, now); const qdate = duty.on ? C.iso(duty.start) : (nsh ? nsh.info.date : C.today());
-  const addQ = `<button type="button" class="addrow" data-act="q-open" data-tab="noite" data-date="${qdate}">${ic('plus')}Incluir quarto de hora</button>`;
-  const list = `<div class="card alist">${rows || '<div class="muted sm" style="padding:8px 2px 4px">Nenhum quarto marcado ainda.</div>'}${addQ}</div>`;
+  const addQ = `<button type="button" class="addrow out" data-act="q-open" data-tab="noite" data-date="${qdate}">${ic('plus')}Incluir quarto de hora</button>`;
+  const np = nightPosts(); const defs = (['G1', 'G2'].filter((x) => np.includes(x)).length ? ['G1', 'G2'].filter((x) => np.includes(x)) : np).slice(0, 2);
+  const dRows = defs.map((x) => `<div class="arow dflt"><div class="ahd"><button type="button" class="abtn" data-act="q-open" data-tab="noite" data-date="${qdate}"><span class="ah">--:--</span><span class="abody"><span class="pp">${esc(x)}</span><span class="as2">Escolher o horário…</span></span></button></div></div>`).join('');
+  const list = `<div class="card alist">${rows || dRows}</div>`;
   const seg = `<div class="seg">${WAKE.map(([v, l]) => `<button class="${vm === v ? 'on' : ''}" data-act="almode" data-v="${v}">${l}</button>`).join('')}</div>`;
   const vib = vm === 'vibsom' ? `<div class="achips">${[5, 10, 15, 30, 60].map((n) => `<button type="button" class="chip ${vl === n ? 'on' : ''}" data-act="alvib" data-v="${n}">${n} s</button>`).join('')}</div>` : '';
   const more = `<details class="sub alsub" data-sec="alwake2" ${S.open.has('alwake2') ? 'open' : ''}><summary>Anotação e ocorrência</summary><div class="col" style="margin-top:10px;gap:12px">
@@ -355,8 +358,37 @@ function alarmesTop() {
   S.alWake = wakeBody;
   const wakeSub = ({ vibsom: `Vibra ${vl} s, depois toca`, vib: 'Só vibra', som: 'Só toca' })[vm] + (pr.watch !== false ? ' · relógio' : '') + (bad ? ' · ajustar permissão' : '');
   const aset = (id, title, sub, body) => `<details class="aset" data-sec="${id}" ${S.open.has(id) ? 'open' : ''}><summary><b>${title}</b><span>${sub}</span><i>⌄</i></summary><div class="ain">${body}</div></details>`;
-  return `${banner}${head}${list}
-  <button type="button" class="alset" data-act="al-set"><span>Ajustes do alarme</span><small>${wakeSub}</small>${ic('settings')}</button>`;
+  const alsetBtn = `<button type="button" class="alset" data-act="al-set"><span>Ajustes do alarme</span><small>${wakeSub}</small>${ic('settings')}</button>`;
+  const qhSub = `${grp.filter((x) => x.e > nm).length || 0} ${grp.filter((x) => x.e > nm).length === 1 ? 'quarto' : 'quartos'} · plantão ${C.fmtShort(qdate)}`;
+  return { banner, head, list, addQ, alsetBtn, qhSub, qdate, hs };
+}
+const REP = { todos: 'Todos os dias', uteis: 'Seg a sex', plantao: 'Dias de plantão', dias: 'Escolher dias' };
+const WD2 = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'];
+const repTxt = (a) => (a.rep === 'dias' ? ((a.days || []).map((x) => WD2[x]).join(', ') || 'Nenhum dia') : (REP[a.rep] || REP.todos));
+const grpOf = (id) => (S.d.alarmGroups || []).find((g) => g.id === id);
+function alarmesTop() {
+  const B = alarmesBuild(); const d = S.d; const v = S.alView || 'home';
+  const back = (t) => `<div class="row" style="margin:2px 0 12px"><button class="ibtn" data-act="ag-back" aria-label="Voltar">${ic('chevL')}</button><h2 class="sp" style="margin:0">${esc(t)}</h2></div>`;
+  if (v === 'qh') return `${B.banner}${back('Quartos de hora')}${B.head}${B.list}${B.addQ}${B.alsetBtn}`;
+  if (v.startsWith('g:')) {
+    const g = grpOf(v.slice(2)); if (!g) { S.alView = 'home'; return alarmesTop(); }
+    const rows = (g.alarms || []).map((a) => `<div class="arow"><div class="ahd"><button type="button" class="abtn" data-act="al-edit" data-g="${g.id}" data-id="${a.id}"><span class="ah">${esc(a.time)}</span><span class="abody"><span class="pp">${esc(a.name || 'Alarme')}</span><span class="as2">${esc(repTxt(a))}</span></span></button><input type="checkbox" class="sw2" data-aon="${g.id}|${a.id}" ${a.on !== false ? 'checked' : ''} aria-label="Ligar ${esc(a.name || 'alarme')}"></div></div>`).join('');
+    return `${back(g.name)}<div class="card alist">${rows || '<div class="muted sm" style="padding:8px 2px">Nenhum alarme neste grupo.</div>'}</div><button type="button" class="addrow out" data-act="al-add" data-g="${g.id}">${ic('plus')}Novo alarme</button><div class="grid2" style="margin-top:12px"><button class="btn sm" data-act="ag-ren" data-g="${g.id}">Renomear grupo</button><button class="btn sm dng" data-act="ag-del" data-g="${g.id}">Excluir grupo</button></div>${B.alsetBtn}`;
+  }
+  const gc = (id, name, sub, on, att) => `<div class="gcard"><button type="button" class="gbtn" data-act="ag-open" data-g="${id}"><b>${esc(name)}</b><small>${esc(sub)}</small></button><input type="checkbox" class="sw2" ${att} ${on ? 'checked' : ''} aria-label="Ligar ${esc(name)}"></div>`;
+  const cards = gc('qh', 'Quartos de hora', B.qhSub, d.prefs.qhOn !== false, 'data-qhon') + (d.alarmGroups || []).map((g) => gc('g:' + g.id, g.name, `${(g.alarms || []).length} ${(g.alarms || []).length === 1 ? 'alarme' : 'alarmes'}`, g.on !== false, `data-gon="${g.id}"`)).join('');
+  return `${B.banner}${B.head}<div class="agrp">${cards}</div><button type="button" class="addrow out" data-act="ag-new">${ic('plus')}Novo grupo de alarmes</button>${B.alsetBtn}`;
+}
+function agSheet() {
+  const f = S.agf; return `<div class="grab"></div><div class="row"><h3 class="sp">${f.id ? 'Renomear grupo' : 'Novo grupo'}</h3><button class="ibtn" data-act="close" aria-label="Fechar">${ic('x')}</button></div><div class="col" style="margin-top:14px"><label class="f">Nome do grupo<input id="agName" data-agname placeholder="Ex.: Rotina, Remédios, Curso" maxlength="28" value="${esc(f.name || '')}"></label><button class="btn pri blk" data-act="ag-ok">${ic('check')}Salvar</button></div>`;
+}
+function alFormSheet() {
+  const f = S.alf; const chip = (on, act, val, l) => `<button type="button" class="chip ${on ? 'on' : ''}" data-act="${act}" data-v="${val}">${l}</button>`;
+  return `<div class="grab"></div><div class="row"><h3 class="sp">${f.id ? 'Editar alarme' : 'Novo alarme'}</h3><button class="ibtn" data-act="close" aria-label="Fechar">${ic('x')}</button></div>
+  <div class="col" style="margin-top:14px;gap:14px"><div class="grid2"><label class="f">Horário<input type="time" data-alf="time" value="${esc(f.time || '')}"></label><label class="f">Nome<input data-alf="name" placeholder="Ex.: Acordar" maxlength="28" value="${esc(f.name || '')}"></label></div>
+  <div><div class="b" style="margin-bottom:8px">Repetir</div><div class="chips">${Object.entries(REP).map(([k, l]) => chip(f.rep === k, 'alf-rep', k, l)).join('')}</div></div>
+  ${f.rep === 'dias' ? `<div class="chips">${WD2.map((w, i) => chip((f.days || []).includes(i), 'alf-day', i, w)).join('')}</div>` : ''}
+  <div class="grid2"><button class="btn pri" data-act="al-save">${ic('check')}Salvar</button>${f.id ? `<button class="btn dng" data-act="al-del">${ic('trash')}Excluir</button>` : '<span></span>'}</div></div>`;
 }
 function alSetSheet() {
   return `<div class="grab"></div><div class="row"><h3 class="sp">Ajustes do alarme</h3><button class="ibtn" data-act="close" aria-label="Fechar">${ic('x')}</button></div><div class="col" style="margin-top:14px;gap:14px">${S.alWake || ''}</div>`;
@@ -860,7 +892,7 @@ function qTables(date) {
   const nightRowsH = nr.length ? nr.map((r) => nrow(r.post, r.slots.map(slotTxt).join(' · ').replace(/:00/g, ''), false, `data-rk="${esc(r.key)}" data-post="${esc(r.post)}" data-date="${date}"`, 'tn-slots', 'tn-post', 'tn-del')).join('') : defs.map((p) => nrow(p, 'Escolher…', true, `data-post="${esc(p)}" data-date="${date}"`, 'tn-new', 'tn-add', 'tn-none')).join('');
   const body = tab === 'dia'
     ? `<div class="tbl"><div class="th"><span>Posto</span><span>Horário</span><span></span></div>${dayRows || '<div class="muted sm" style="padding:8px 4px">Nenhum posto registrado durante o dia.</div>'}<button type="button" class="addrow" data-act="tp-add" data-date="${date}">${ic('plus')}Adicionar posto</button></div><div class="hint">Toque no posto para trocar e no horário para editar. O horário padrão é ${DAY_DEF.from} às ${DAY_DEF.to}. Ao adicionar outro posto, o anterior termina na hora de agora.</div>`
-    : `<div class="tbl"><div class="th tn"><span>Posto</span><span>Quarto</span><span></span></div>${nightRowsH}<button type="button" class="addrow" data-act="tn-add" data-date="${date}">${ic('plus')}Adicionar posto</button></div><div class="hint">Toque no posto para trocar e em “Quarto” para marcar os horários — cada quarto vira uma linha. ⧉ repete o posto numa nova linha; a lixeira tira a linha.</div>`;
+    : `<div class="tbl"><div class="th tn"><span>Posto</span><span style="white-space:nowrap;overflow:visible">Quarto de hora</span><span></span></div>${nightRowsH}<button type="button" class="addrow" data-act="tn-add" data-date="${date}">${ic('plus')}Adicionar quarto de hora</button></div><div class="hint">Toque no posto para trocar e em “Quarto” para marcar os horários — cada quarto vira uma linha. ⧉ repete o posto numa nova linha; a lixeira tira a linha.</div>`;
   return body;
 }
 function postPickSheet() {
@@ -963,7 +995,7 @@ function renderSheet() {
   if (!root.firstChild || (root.dataset.kind === 'ai') !== (sh.kind === 'ai')) { root.dataset.kind = sh.kind; root.innerHTML = `<div class="overlay" data-act="overlay"><div class="sheet" role="dialog" aria-modal="true"></div></div>`; }
   root.dataset.kind = sh.kind; const el = $('.sheet', root); const top = el.scrollTop;
   if (sh.kind === 'ai') assistant.mount(el);
-  else { el.innerHTML = { day: () => daySheet(sh.date), quartos: () => quartosSheet(sh.date), rpfilt: rpFilterSheet, qalarm: qAlarmSheet, alset: alSetSheet, ppick: postPickSheet, qslots: slotsSheet, ptime: timeSheet, pform: postoForm, form: formSheet, pw: pwSheet, pinset: pinSheet, roster: rosterSheet }[sh.kind](); el.scrollTop = top; }
+  else { el.innerHTML = { day: () => daySheet(sh.date), quartos: () => quartosSheet(sh.date), rpfilt: rpFilterSheet, qalarm: qAlarmSheet, alset: alSetSheet, agnew: agSheet, alform: alFormSheet, ppick: postPickSheet, qslots: slotsSheet, ptime: timeSheet, pform: postoForm, form: formSheet, pw: pwSheet, pinset: pinSheet, roster: rosterSheet }[sh.kind](); el.scrollTop = top; }
 }
 function openForm(base) {
   const T = C.TYPES[base.type]; const e = { turno: 'diurna', dir: 'passei', ...base };
@@ -1248,6 +1280,18 @@ const A = {
   'widget-add': async (el) => { try { await NativeAlarm.pinWidget(el.dataset.v); toast('Confirme na tela inicial do celular'); } catch (e) { toast((e && e.message) || 'Adicione pelo menu de widgets da tela inicial', 'err'); } },
   'qa-open': (el) => { S.qa = +el.dataset.qi; S.qaOpen = S.qa; go('quartos'); },
   'qa-tog': (el) => { const i = +el.dataset.qi; S.qa = i; S.qaOpen = S.qaOpen === i ? null : i; renderView(); },
+  'ag-open': (el) => { S.alView = el.dataset.g; renderView(); },
+  'ag-back': () => { S.alView = 'home'; renderView(); },
+  'ag-new': () => { S.agf = { id: '', name: '' }; openSheet('agnew'); },
+  'ag-ren': (el) => { const g = grpOf(el.dataset.g); if (!g) return; S.agf = { id: g.id, name: g.name }; openSheet('agnew'); },
+  'ag-ok': () => { const n = (S.agf.name || $('#agName')?.value || '').trim(); if (!n) return toast('Dê um nome ao grupo', 'err'); if (S.agf.id) { const g = grpOf(S.agf.id); if (g) g.name = n; } else { const g = { id: C.uid(), name: n, on: true, alarms: [] }; (S.d.alarmGroups = S.d.alarmGroups || []).push(g); S.alView = 'g:' + g.id; } save(); closeSheet(); renderView(); },
+  'ag-del': async (el) => { const g = grpOf(el.dataset.g); if (!g) return; if (!(await ask(`Excluir o grupo “${g.name}” e os alarmes dele?`, 'Excluir'))) return; S.d.alarmGroups = S.d.alarmGroups.filter((x) => x.id !== g.id); S.alView = 'home'; save(); renderView(); },
+  'al-add': (el) => { S.alf = { gid: el.dataset.g, id: '', name: '', time: '', rep: 'todos', days: [1, 2, 3, 4, 5] }; openSheet('alform'); },
+  'al-edit': (el) => { const g = grpOf(el.dataset.g); const a = g && g.alarms.find((x) => x.id === el.dataset.id); if (!a) return; S.alf = { gid: g.id, id: a.id, name: a.name || '', time: a.time, rep: a.rep || 'todos', days: [...(a.days || [])] }; openSheet('alform'); },
+  'alf-rep': (el) => { S.alf.rep = el.dataset.v; renderSheet(); },
+  'alf-day': (el) => { const n = +el.dataset.v; const a = S.alf.days; const i = a.indexOf(n); if (i >= 0) a.splice(i, 1); else a.push(n); renderSheet(); },
+  'al-save': () => { const f = S.alf; if (!/^\d{2}:\d{2}$/.test(f.time || '')) return toast('Escolha o horário', 'err'); const g = grpOf(f.gid); if (!g) return; const o = { name: (f.name || '').trim() || 'Alarme', time: f.time, rep: f.rep, days: f.rep === 'dias' ? f.days.sort() : [], on: true }; if (f.id) { const a = g.alarms.find((x) => x.id === f.id); if (a) Object.assign(a, o, { on: a.on !== false }); } else g.alarms.push({ id: C.uid(), ...o }); save(); closeSheet(); renderView(); toast('Alarme salvo ✅'); },
+  'al-del': () => { const f = S.alf; const g = grpOf(f.gid); if (!g) return; g.alarms = g.alarms.filter((x) => x.id !== f.id); save(); closeSheet(); renderView(); toast('Alarme excluído'); },
   'al-set': () => { renderView(); openSheet('alset'); },
   'al-more': () => { closeSheet(); S.open.add('alarmes'); go('settings'); },
   'almode': (el) => { S.d.prefs.vibMode = el.dataset.v; save(); renderView(); renderSheet(); },
@@ -1424,6 +1468,11 @@ document.addEventListener('input', (ev) => {
 function renderHint() { /* atualização leve do texto "Até dd/mm" ao digitar */ const h = $('#sheetRoot .muted.xs[style*="-6px"]'); if (h) h.textContent = (+S.draft._days || 1) > 1 && S.draft.date ? `Até ${C.fmtBR(C.addDays(S.draft.date, (+S.draft._days || 1) - 1))}` : ''; }
 document.addEventListener('change', async (ev) => {
   const t = ev.target;
+  if (t.dataset.alf) { if (S.alf) S.alf[t.dataset.alf] = t.value; return; }
+  if (t.dataset.agname !== undefined) { if (S.agf) S.agf.name = t.value; return; }
+  if (t.dataset.qhon !== undefined) { S.d.prefs.qhOn = t.checked; save(); renderView(); return; }
+  if (t.dataset.gon !== undefined) { const g = grpOf(t.dataset.gon); if (g) { g.on = t.checked; save(); renderView(); } return; }
+  if (t.dataset.aon !== undefined) { const [gid, aid] = t.dataset.aon.split('|'); const g = grpOf(gid); const a = g && g.alarms.find((x) => x.id === aid); if (a) { a.on = t.checked; save(); renderView(); } return; }
   if (t.dataset.alwatch !== undefined) { S.d.prefs.watch = t.checked; save(); renderView(); renderSheet(); return; }
   if (t.dataset.mkset) { const k = t.dataset.mkset; const v = t.checked; if (t.dataset.pv) pvSet((pr) => { pr[k] = v; }, 'Ajuste da marcação'); else { S.d.prefs[k] = v; save(); render(); } return; }
   if (t.dataset.rpk) { const o = reportOpts(S.d.prefs); S.d.prefs.report = { ...o, [t.dataset.rpk]: t.checked }; save(); renderView(); renderSheet(); return; }
@@ -1484,7 +1533,7 @@ async function openFromWidget() {
     const r = await NativeAlarm.takeOpen(); if (!r || !r.open) return;
     S.sheet = null;
     if (r.open === 'folha' || r.open === 'dia') { const dt = r.date || C.today(); if (r.open === 'folha') { S.qtab = 'noite'; S.qctx = { date: dt, back: null }; S.tadd = false; S.qsel = null; go('calendar'); openSheet('quartos', { date: dt, back: null }); } else { go('calendar'); S.calSel = dt; openSheet('day', { date: dt }); } return; }
-    if (r.open === 'alarme' && S.d.quarters[+r.qi]) { S.qa = +r.qi; S.qaOpen = S.qa; } else S.qaOpen = null; go('quartos');
+    if (r.open === 'alarme' && S.d.quarters[+r.qi]) { S.qa = +r.qi; S.qaOpen = S.qa; } else S.qaOpen = null; S.alView = 'qh'; go('quartos');
   } catch { /* sem pedido pendente */ }
 }
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') setTimeout(openFromWidget, 250); });

@@ -24,7 +24,7 @@ async function hashPw(pw, salt, iter) {
 export const defaultData = (name = '') => ({
   v: 1, onboarded: false,
   profile: { name, rank: '', matricula: '', unit: '', phone: '', alias: '' },
-  quarters: DEFAULT_QUARTERS.map((q) => ({ ...q })), posts: [...DEFAULT_POSTS], dayPosts: [...DEFAULT_DAY_POSTS], dayNeedWhere: [...DEFAULT_NEED_WHERE], holidays: [], customSounds: [], tags: [],
+  quarters: DEFAULT_QUARTERS.map((q) => ({ ...q })), posts: [...DEFAULT_POSTS], dayPosts: [...DEFAULT_DAY_POSTS], dayNeedWhere: [...DEFAULT_NEED_WHERE], holidays: [], customSounds: [], tags: [], alarmGroups: [],
   scale: defaultScale(today()),
   money: { diurna: 219, noturna: 219 },
   prefs: { theme: 'light', accent: '', speak: false, waPhone: '', waKind: 'completo', lastPost: '', reminders: true, lead: 15, sound: DEFAULT_SOUND, shiftReminder: 0, shiftSound: 'carrilhao', snooze: 5, ramp: true, autostop: 5, markStyle: 'anel', markIcons: false, sumIcons: false, plantaoFill: 'cheio', numColor: 'cor', holMark: true, fillExtras: false, markV: 4, watchRate: 'c', icons: {}, vibMode: 'vibsom', vibLead: 15, watch: true, alvorada: true, wake: false, cellStyle: 'circle', colors: {}, layout: 'moderno', infoStyle: 'cartoes', calCard: true, ai: { provider: 'gemini', key: '', model: '' } },
@@ -50,6 +50,7 @@ export const Store = {
       if (d.prefs.calView === 'postos' || d.prefs.calView === 'cheio') d.prefs.calView = '';
       d.prefs.markV = 4;
     }
+    if (!Array.isArray(d.alarmGroups)) d.alarmGroups = [];
     if (d.prefs && d.prefs.sound) d.prefs.sound = migrateSound(d.prefs.sound); if (Array.isArray(d.quarters)) d.quarters.forEach((q) => { if (q.sound) q.sound = migrateSound(q.sound); }); return { ...b, ...d, profile: { ...b.profile, ...d.profile }, scale: { ...b.scale, ...d.scale }, money: { ...b.money, ...d.money }, prefs: { ...b.prefs, ...d.prefs, accent: (d.prefs || {}).accent && !['#3b82f6', '#e8e8ea'].includes(d.prefs.accent) ? d.prefs.accent : '', ai: { ...b.prefs.ai, ...(d.prefs || {}).ai } }, quarters: Array.isArray(d.quarters) && d.quarters.length ? d.quarters : b.quarters, posts: Array.isArray(d.posts) ? d.posts : b.posts, holidays: Array.isArray(d.holidays) ? d.holidays : [], customSounds: Array.isArray(d.customSounds) ? d.customSounds : [], tags: Array.isArray(d.tags) ? d.tags : [] }; },
   save(id, data) { return wr(`${K}:data:${id}`, data); },
   async register({ name, email, password, guest = false }) {

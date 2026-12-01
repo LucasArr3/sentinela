@@ -36,10 +36,24 @@ export function alarmsBetween(state, from, to) {
   const f = from.getTime(), t = to.getTime();
   const groups = new Map();
   for (const e of state.events) { if (e.type !== 'quarto') continue; const k = `${e.date}|${e.slot}`; if (!groups.has(k)) groups.set(k, { e, posts: [] }); if (e.post) groups.get(k).posts.push(e.post); }
-  for (const { e, posts } of groups.values()) {
+  for (const { e, posts } of (p.qhOn === false ? [] : groups.values())) {
     const q = state.quarters.find((x) => x.id === e.slot); if (!q || q.alvorada || q.alarm === false) continue;
     const lead = q.lead ?? p.lead ?? 15; const st = slotDate(e.date, q, state.scale); const at = alarmMs(q, st.getTime(), p.lead);
     if (at >= f && at <= t) out.push({ id: hashId(`q:${e.date}:${e.slot}`), at, kind: 'quarto', title: `Quarto ${q.start.replace(':00', 'h')}${lead ? ` em ${lead} min` : ' agora'}`, body: posts.length ? `Posto: ${posts.join(' + ')}` : 'Prepare-se para assumir o quarto', sound: q.sound || p.sound || DEFAULT_SOUND });
+  }
+  for (const g of state.alarmGroups || []) { // alarmes comuns, agrupados (acordar, remédio…)
+    if (g.on === false) continue;
+    for (const a of g.alarms || []) {
+      if (a.on === false || !/^\d{2}:\d{2}$/.test(a.time || '')) continue;
+      const [hh, mm] = a.time.split(':').map(Number);
+      for (let d = addDays(iso(from), -1); d <= iso(to); d = addDays(d, 1)) {
+        const [y, m, dd] = d.split('-').map(Number); const wd = new Date(y, m - 1, dd).getDay(); const rep = a.rep || 'todos';
+        const ok = rep === 'todos' || (rep === 'uteis' && wd >= 1 && wd <= 5) || (rep === 'plantao' && dayInfo(d, state).works) || (rep === 'dias' && Array.isArray(a.days) && a.days.includes(wd));
+        if (!ok) continue;
+        const at = new Date(y, m - 1, dd, hh, mm).getTime();
+        if (at >= f && at <= t) out.push({ id: hashId(`ca:${a.id}:${d}`), at, kind: 'custom', title: a.name || g.name || 'Alarme', body: g.name || '', sound: a.sound || p.sound || DEFAULT_SOUND });
+      }
+    }
   }
   if (p.alvorada) {
     const al = state.quarters.find((q) => q.alvorada);

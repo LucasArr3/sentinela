@@ -430,11 +430,16 @@ final class WidgetKit {
                     // sem data
                 }
                 String dshort = dl.isEmpty() ? "" : dl.substring(3);
-                String cd = nx != null ? dur(nx.a - now) : (all.isEmpty() ? "sem quartos" : "nenhum ligado");
+                Row run = null;
+                for (Row r : all) if (r.s <= now && now < r.e) { run = r; break; }
+                boolean running = nx == null && run != null;
+                boolean doneAll = nx == null && run == null && !all.isEmpty() && allPast;
+                String lbl = nx != null ? "TOCA EM" : (running ? "EM ANDAMENTO" : "");
+                String cd = nx != null ? dur(nx.a - now) : (running ? "até " + hhmm(run.e) : (doneAll ? "concluídos ✓" : (all.isEmpty() ? "sem quartos" : "alarmes desligados")));
                 long prevA = 0;
                 for (Row r : all) if (r.on && r.a <= now && r.a > prevA) prevA = r.a;
                 if (prevA == 0) prevA = now - 6 * 3600000L;
-                double frac = nx != null && nx.a > prevA ? Math.max(0, Math.min(1, (now - prevA) / (double) (nx.a - prevA))) : 0;
+                double frac = nx != null && nx.a > prevA ? Math.max(0, Math.min(1, (now - prevA) / (double) (nx.a - prevA))) : (running && run.e > run.s ? Math.max(0, Math.min(1, (now - run.s) / (double) (run.e - run.s))) : 0);
                 v.setViewVisibility(R.id.w_hbar, View.GONE);
                 v.setViewVisibility(R.id.w_gauge, View.GONE);
                 v.setViewVisibility(R.id.w_ringf, View.GONE);
@@ -443,10 +448,10 @@ final class WidgetKit {
                 v.setViewVisibility(R.id.w_foot, View.GONE);
                 if ("barra".equals(g.hs)) {
                     v.setTextViewText(R.id.w_hl, "QUARTOS DE HORA");
-                    v.setTextViewText(R.id.w_ht, nx != null ? "Toca em " + cd : cd);
+                    v.setTextViewText(R.id.w_ht, nx != null ? "Toca em " + cd : (running ? "Em andamento · " + cd : cd));
                     v.setTextViewText(R.id.w_hr, dshort);
                     v.setViewVisibility(R.id.w_hv, View.GONE);
-                    v.setViewVisibility(R.id.w_hbar, nx != null ? View.VISIBLE : View.GONE);
+                    v.setViewVisibility(R.id.w_hbar, nx != null || running ? View.VISIBLE : View.GONE);
                     v.setTextViewText(R.id.w_hbar, barText(t, frac, 40));
                     topMode = 1;
                 } else if ("anel".equals(g.hs)) {
@@ -454,20 +459,20 @@ final class WidgetKit {
                     v.setProgressBar(R.id.w_ring, 100, (int) Math.round(frac * 100), false);
                     if (Build.VERSION.SDK_INT >= 31) v.setColorStateList(R.id.w_ring, "setProgressTintList", android.content.res.ColorStateList.valueOf(t.accent));
                     long mins = nx != null ? Math.max(0, (nx.a - now) / 60000) : 0;
-                    v.setTextViewText(R.id.w_ringt, nx == null ? "--" : (mins >= 60 ? (mins / 60) + "h" + String.format(Locale.getDefault(), "%02d", mins % 60) : mins + "m"));
+                    v.setTextViewText(R.id.w_ringt, nx == null ? (running ? "agora" : "--") : (mins >= 60 ? (mins / 60) + "h" + String.format(Locale.getDefault(), "%02d", mins % 60) : mins + "m"));
                     v.setTextColor(R.id.w_ringt, t.text);
                     v.setTextViewText(R.id.w_hl, "QUARTOS DE HORA");
-                    v.setTextViewText(R.id.w_ht, (dshort.isEmpty() ? "" : dshort.toLowerCase() + " · ") + (nx != null ? "toca em " + cd : cd));
+                    v.setTextViewText(R.id.w_ht, (dshort.isEmpty() ? "" : dshort.toLowerCase() + " · ") + (nx != null ? "toca em " + cd : (running ? "em andamento · " + cd : cd)));
                     v.setViewVisibility(R.id.w_hr, View.GONE);
                     v.setViewVisibility(R.id.w_hv, View.GONE);
                     topMode = 2;
                 } else if ("anelA".equals(g.hs) || "meio".equals(g.hs)) {
                     boolean half = "meio".equals(g.hs);
                     long mins2 = nx != null ? Math.max(0, (nx.a - now) / 60000) : 0;
-                    String cmp = nx == null ? "--" : (mins2 >= 60 ? (mins2 / 60) + "h" + String.format(Locale.getDefault(), "%02d", mins2 % 60) : mins2 + "m");
+                    String cmp = nx == null ? (running ? "agora" : "--") : (mins2 >= 60 ? (mins2 / 60) + "h" + String.format(Locale.getDefault(), "%02d", mins2 % 60) : mins2 + "m");
                     v.setTextViewText(R.id.w_hl, "QUARTOS DE HORA");
                     v.setTextViewText(R.id.w_ht, dshort.toLowerCase());
-                    v.setTextViewText(R.id.w_hr, "TOCA EM");
+                    v.setTextViewText(R.id.w_hr, lbl);
                     v.setViewVisibility(R.id.w_foot, View.VISIBLE);
                     if (half) {
                         v.setViewVisibility(R.id.w_hv, View.GONE);
@@ -477,7 +482,7 @@ final class WidgetKit {
                         v.setViewVisibility(R.id.w_ringf, View.VISIBLE);
                         v.setProgressBar(R.id.w_ring, 100, (int) Math.round(frac * 100), false);
                         if (Build.VERSION.SDK_INT >= 31) v.setColorStateList(R.id.w_ring, "setProgressTintList", android.content.res.ColorStateList.valueOf(t.accent));
-                        v.setTextViewText(R.id.w_ringt, nx != null ? hhmm(nx.a) : "--:--");
+                        v.setTextViewText(R.id.w_ringt, nx != null ? hhmm(nx.a) : (running ? "agora" : "--:--"));
                         v.setTextColor(R.id.w_ringt, t.text);
                         v.setTextViewText(R.id.w_hv, cd);
                     }
@@ -485,10 +490,10 @@ final class WidgetKit {
                 } else {
                     v.setTextViewText(R.id.w_hl, "QUARTOS DE HORA");
                     v.setTextViewText(R.id.w_ht, dshort.toLowerCase());
-                    v.setTextViewText(R.id.w_hr, nx != null ? "TOCA EM" : "");
+                    v.setTextViewText(R.id.w_hr, lbl);
                     v.setTextViewText(R.id.w_hv, cd);
                     v.setViewVisibility(R.id.w_foot, View.VISIBLE);
-                    if ("dirbarra".equals(g.hs) && nx != null) {
+                    if ("dirbarra".equals(g.hs) && (nx != null || running)) {
                         v.setViewVisibility(R.id.w_hbar, View.VISIBLE);
                         v.setTextViewText(R.id.w_hbar, barText(t, frac, 40));
                     }
