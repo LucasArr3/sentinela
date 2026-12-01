@@ -1280,3 +1280,6 @@ input[type=color].x,.mkc input[type=color],.mkrow input[type=color]{-webkit-appe
 .rti{width:20px;height:20px;border-radius:50%;border:1.5px solid var(--accent);color:var(--accent);background:none;font:800 12px/1 inherit;display:inline-grid;place-items:center;padding:0}
 .mgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}.mgrid button{height:46px;border-radius:13px;border:1px solid var(--line);background:var(--surface);color:var(--text);font-weight:700;font-size:14px}.mgrid button.on{background:var(--text);color:var(--bg);border-color:var(--text)}
 .box{border:1px solid var(--line);border-radius:14px;padding:10px 12px;font-size:13.5px}.box .k{display:block;font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin-bottom:4px}
+
+/* alarmes: ícones + e ⋮ no topo */
+.atools{display:flex;align-items:center;gap:4px;margin-left:auto}.atools .ibtn{background:transparent;border-color:transparent;width:40px;height:40px}.atools .ibtn svg{width:22px;height:22px}
