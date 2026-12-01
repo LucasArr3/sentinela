@@ -411,20 +411,20 @@ function alFormSheet() {
   const chip = (k, l) => `<button type="button" class="chip ${f.rep === k ? 'on' : ''}" data-act="alf-rep" data-v="${k}">${l}</button>`;
   const grp = (S.d.alarmGroups || []).map((g) => `<option value="${g.id}" ${(f.ngid ?? f.gid) === g.id ? 'selected' : ''}>${esc(g.name)}</option>`).join('');
   return `<div class="alfull"><div class="grab"></div><div class="row" style="margin-bottom:2px"><h3 class="sp">${f.id ? 'Editar alarme' : 'Novo alarme'}</h3></div>
-  <div class="wheel"><div class="wsel"></div>${col(24, 'h')}<span class="wsep">:</span>${col(60, 'm')}</div>
+  <div class="wheel">${col(24, 'h')}<span class="wsep">:</span>${col(60, 'm')}</div>
   <div class="card alcard"><div class="alrep">${esc(alRepText(f))}</div><div class="dbubs">${dayBtns}</div><div class="chips" style="margin-top:12px">${chip('plantao', 'Dias de plantão')}${chip('apos', 'Manhã após o plantão')}</div>
-  <label class="f" style="margin-top:14px">Nome<input data-alf="name" placeholder="Ex.: Acordar" maxlength="28" value="${esc(f.name || '')}"></label></div>
-  <div class="card alcard alopts"><label class="orow"><span><b>Som</b><small>Toca ao disparar</small></span><select data-alf="sound"><option value="">Padrão do app</option>${sndOpts(f.sound)}</select></label>
-  <div class="orow"><span><b>Vibração</b><small>${f.vib === false ? 'Só toca o som' : 'Vibra ao disparar'}</small></span><input type="checkbox" class="sw2" data-alfv ${f.vib === false ? '' : 'checked'} aria-label="Vibração"></div>
-  <label class="orow"><span><b>Adiar</b><small>Soneca deste alarme</small></span><select data-alf="snooze"><option value="" ${f.snooze === '' ? 'selected' : ''}>Padrão do app (${S.d.prefs.snooze || 5} min)</option><option value="0" ${f.snooze === '0' ? 'selected' : ''}>Desativado</option>${[3, 5, 10, 15, 30].map((m) => `<option value="${m}" ${f.snooze === String(m) ? 'selected' : ''}>${m} min</option>`).join('')}</select></label>
-  <label class="orow"><span><b>Grupo</b><small>Onde o alarme aparece</small></span><select data-alf="ngid"><option value="" ${(f.ngid ?? f.gid) === '' ? 'selected' : ''}>Sem grupo</option>${grp}</select></label></div>
+  <label class="alname"><small>Nome</small><input data-alf="name" placeholder="Ex.: Acordar" maxlength="28" value="${esc(f.name || '')}"></label></div>
+  <div class="card alcard alopts"><label class="orow pick"><span><b>Som</b><small>${(() => { const x = SOUNDS.find((v) => v.id === f.sound) || (S.d.customSounds || []).find((v) => v.id === f.sound); return x ? (x.label || x.name) : 'Padrão do app'; })()}</small></span><select data-alf="sound" aria-label="Som"><option value="">Padrão do app</option>${sndOpts(f.sound)}</select></label>
+  <div class="orow"><span><b>Vibração</b><small>${f.vib === false ? 'Desativada' : 'Vibra ao disparar'}</small></span><input type="checkbox" class="sw2" data-alfv ${f.vib === false ? '' : 'checked'} aria-label="Vibração"></div>
+  <div class="orow pick"><span><b>Adiar</b><small>${f.snooze === '0' ? 'Desativado' : f.snooze === '' ? `Padrão do app (${S.d.prefs.snooze || 5} min)` : f.snooze + ' min'}</small></span><select data-alf="snooze" aria-label="Tempo de soneca" ${f.snooze === '0' ? 'disabled' : ''}><option value="" ${f.snooze === '' ? 'selected' : ''}>Padrão do app (${S.d.prefs.snooze || 5} min)</option>${[3, 5, 10, 15, 30].map((m) => `<option value="${m}" ${f.snooze === String(m) ? 'selected' : ''}>${m} min</option>`).join('')}</select><input type="checkbox" class="sw2 up" data-alfs ${f.snooze === '0' ? '' : 'checked'} aria-label="Adiar"></div>
+  <label class="orow pick"><span><b>Grupo</b><small>${(() => { const id = f.ngid ?? f.gid; const g = (S.d.alarmGroups || []).find((x) => x.id === id); return id && g ? esc(g.name) : 'Não atribuído'; })()}</small></span><select data-alf="ngid" aria-label="Grupo"><option value="" ${(f.ngid ?? f.gid) === '' ? 'selected' : ''}>Sem grupo</option>${grp}</select><i class="chv">›</i></label></div>
   ${f.id ? `<button type="button" class="btn dng blk" data-act="al-del">${ic('trash')}Excluir alarme</button>` : ''}
   <div class="albarw"><div class="albar"><button type="button" data-act="close">Cancelar</button><button type="button" class="ok" data-act="al-save">Salvar</button></div></div></div>`;
 }
 function initWheel(el) {
   const f = S.alf; if (!f || !el.querySelector('.wheel')) return; const [hh, mm] = (f.time || '06:00').split(':').map(Number);
   el.querySelectorAll('[data-wheel]').forEach((c) => {
-    const IH = 52; const isH = c.dataset.wheel === 'h'; c.scrollTop = (isH ? hh : mm) * IH; let tm;
+    const IH = 58; const isH = c.dataset.wheel === 'h'; c.scrollTop = (isH ? hh : mm) * IH; let tm;
     c.addEventListener('scroll', () => { clearTimeout(tm); tm = setTimeout(() => { const i = Math.max(0, Math.min(isH ? 23 : 59, Math.round(c.scrollTop / IH))); const [h0, m0] = (S.alf.time || '06:00').split(':'); S.alf.time = isH ? `${String(i).padStart(2, '0')}:${m0}` : `${h0}:${String(i).padStart(2, '0')}`; c.querySelectorAll('.wit').forEach((n, k) => n.classList.toggle('on', k === i)); }, 90); }, { passive: true });
     c.querySelectorAll('.wit').forEach((n, k) => { n.classList.toggle('on', k === (isH ? hh : mm)); n.addEventListener('click', () => c.scrollTo({ top: k * IH, behavior: 'smooth' })); });
   });
@@ -1502,8 +1502,9 @@ document.addEventListener('input', (ev) => {
 function renderHint() { /* atualização leve do texto "Até dd/mm" ao digitar */ const h = $('#sheetRoot .muted.xs[style*="-6px"]'); if (h) h.textContent = (+S.draft._days || 1) > 1 && S.draft.date ? `Até ${C.fmtBR(C.addDays(S.draft.date, (+S.draft._days || 1) - 1))}` : ''; }
 document.addEventListener('change', async (ev) => {
   const t = ev.target;
+  if (t.dataset.alfs !== undefined) { if (S.alf) { S.alf.snooze = t.checked ? '' : '0'; renderSheet(); } return; }
   if (t.dataset.alfv !== undefined) { if (S.alf) { S.alf.vib = t.checked; renderSheet(); } return; }
-  if (t.dataset.alf) { if (S.alf) S.alf[t.dataset.alf] = t.value; return; }
+  if (t.dataset.alf) { if (S.alf) S.alf[t.dataset.alf] = t.value; if (['sound', 'snooze', 'ngid'].includes(t.dataset.alf)) renderSheet(); return; }
   if (t.dataset.agname !== undefined) { if (S.agf) S.agf.name = t.value; return; }
   if (t.dataset.qhon !== undefined) { S.d.prefs.qhOn = t.checked; save(); renderView(); return; }
   if (t.dataset.gon !== undefined) { const g = grpOf(t.dataset.gon); if (g) { g.on = t.checked; save(); renderView(); } return; }
