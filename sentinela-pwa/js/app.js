@@ -1013,9 +1013,13 @@ function openSheet(kind, extra = {}) {
 }
 function closeSheet(fromPop = false) {
   if (S.sheet?.kind === 'ai') assistant.unmount(); S.sheet = null; renderSheet();
-  if (!fromPop && S.histN > 0) { const n = S.histN; S.histN = 0; try { history.go(-n); } catch { /* ok */ } }
+  if (!fromPop && S.histN > 0) { const n = S.histN; S.histN = 0; S.skipPop = (S.skipPop || 0) + 1; try { history.go(-n); } catch { S.skipPop--; } }
 }
-window.addEventListener('popstate', () => { if (S.sheet) { S.histN = Math.max(0, (S.histN || 0) - 1); closeSheet(true); } });
+window.addEventListener('popstate', () => {
+  if (S.skipPop > 0) { S.skipPop--; return; }
+  if (S.sheet) { S.histN = Math.max(0, (S.histN || 0) - 1); closeSheet(true); return; }
+  const fn = (S.navStack || []).pop(); if (fn) fn(); // Voltar do Android: passo anterior, e só sai do app na tela inicial
+});
 function renderSheet() {
   const root = $('#sheetRoot'); const sh = S.sheet; if (!sh) { root.innerHTML = ''; root.dataset.kind = ''; document.body.style.overflow = ''; return; }
   document.body.style.overflow = 'hidden';
@@ -1059,7 +1063,11 @@ function render() {
   const keep = window.scrollY;
   root.innerHTML = shell(); renderView(); window.scrollTo(0, keep);
 }
-function go(v) { S.view = v; S.anim = true; S.sheet && closeSheet(); render(); window.scrollTo(0, 0); if (v === 'quartos') { loadAlarmStatus(); if (S.qaOpen != null) setTimeout(() => $('#qaopen')?.scrollIntoView({ block: 'center' }), 80); } }
+function navPush(fn, kind = '') { try { history.pushState({ nav: 1 }, ''); fn.kind = kind; (S.navStack = S.navStack || []).push(fn); } catch { /* sem histórico */ } }
+function navClear() { const n = (S.navStack || []).length; if (!n) return; S.navStack.length = 0; S.skipPop = (S.skipPop || 0) + 1; try { history.go(-n); } catch { S.skipPop--; } }
+function go(v) { const prev = S.view, had = !!S.sheet; S.view = v; S.anim = true; S.sheet && closeSheet();
+  if (!had) { if (v === 'dashboard') navClear(); else if (prev === 'dashboard') navPush(() => { S.view = 'dashboard'; S.alView = 'home'; S.anim = true; render(); window.scrollTo(0, 0); }, 'home'); }
+  render(); window.scrollTo(0, 0); if (v === 'quartos') { loadAlarmStatus(); if (S.qaOpen != null) setTimeout(() => $('#qaopen')?.scrollIntoView({ block: 'center' }), 80); } }
 
 // ---------- TRAVA POR PIN ----------
 function renderLock() {
@@ -1309,8 +1317,8 @@ const A = {
   'qa-open': (el) => { S.qa = +el.dataset.qi; S.qaOpen = S.qa; go('quartos'); },
   'qa-tog': (el) => { const i = +el.dataset.qi; S.qa = i; S.qaOpen = S.qaOpen === i ? null : i; renderView(); },
   'al-menu': () => openSheet('almenu'),
-  'ag-open': (el) => { S.alView = el.dataset.g; renderView(); },
-  'ag-back': () => { S.alView = 'home'; renderView(); },
+  'ag-open': (el) => { S.alView = el.dataset.g; navPush(() => { S.alView = 'home'; renderView(); window.scrollTo(0, 0); }, 'al'); renderView(); },
+  'ag-back': () => { const t = (S.navStack || [])[(S.navStack || []).length - 1]; if (t && t.kind === 'al') history.back(); else { S.alView = 'home'; renderView(); } },
   'ag-new': () => { S.agf = { id: '', name: '' }; openSheet('agnew'); },
   'ag-ren': (el) => { const g = grpOf(el.dataset.g); if (!g) return; S.agf = { id: g.id, name: g.name }; openSheet('agnew'); },
   'ag-ok': () => { const n = (S.agf.name || $('#agName')?.value || '').trim(); if (!n) return toast('Dê um nome ao grupo', 'err'); if (S.agf.id) { const g = grpOf(S.agf.id); if (g) g.name = n; } else { const g = { id: C.uid(), name: n, on: true, alarms: [] }; (S.d.alarmGroups = S.d.alarmGroups || []).push(g); S.alView = 'g:' + g.id; } save(); closeSheet(); renderView(); },
