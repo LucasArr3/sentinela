@@ -362,7 +362,7 @@ function alarmesBuild() {
   const aset = (id, title, sub, body) => `<details class="aset" data-sec="${id}" ${S.open.has(id) ? 'open' : ''}><summary><b>${title}</b><span>${sub}</span><i>⌄</i></summary><div class="ain">${body}</div></details>`;
   const alsetBtn = `<button type="button" class="alset" data-act="al-set"><span>Ajustes do alarme</span><small>${wakeSub}</small>${ic('settings')}</button>`;
   const qhSub = `${grp.filter((x) => x.e > nm).length || 0} ${grp.filter((x) => x.e > nm).length === 1 ? 'quarto' : 'quartos'} · plantão ${C.fmtShort(qdate)}`;
-  const heroAll = ahero(nAny ? nAny.at : 0, 'Nenhum alarme ativo'); const heroQ = runR && !nQ ? ahero(0, 'Quarto em andamento · até ' + hmOf(new Date(runR.e))) : ahero(nQ ? nQ.at : 0, 'Nenhum quarto programado');
+  const heroAll = nAny ? head : ''; const heroQ = nQ || runR ? headQ : ''; // sem alarme pela frente, o cartão some
   return { banner, head, headQ, heroAll, heroQ, list, addQ, alsetBtn: '', qhSub, qdate, hs };
 }
 const REP = { todos: 'Todos os dias', uteis: 'Seg a sex', plantao: 'Dias de plantão', apos: 'Manhã após o plantão', dias: 'Escolher dias' };
