@@ -37,10 +37,12 @@ test('modelo do relatório: função e local separados, noturno com horário e p
 test('PDF válido a partir de JPEGs', () => {
   const jpg = new Uint8Array([0xff, 0xd8, 0xff, 0xd9]); const pdf = makePdf([{ bytes: jpg, w: 10, h: 10 }]); const s = Buffer.from(pdf).toString('latin1'); assert.ok(s.startsWith('%PDF-1.4')); assert.ok(s.trimEnd().endsWith('%%EOF')); assert.match(s, /\/Count 1/);
 });
-test('Alvorada migra para o grupo "Alarme geral", desligada e editável', async () => {
+test('Alvorada vira alarme solto, desligado e editável', async () => {
   const { Store, defaultData } = await import('../js/store.js');
   const d = defaultData('x'); Store.save('u1', d); const l = Store.load('u1');
-  const g = l.alarmGroups.find((x) => x.id === 'geral'); assert.ok(g); const a = g.alarms.find((x) => x.id === 'alvorada');
+  assert.equal(l.alarmGroups.length, 0); const a = l.alarms.find((x) => x.id === 'alvorada');
   assert.equal(a.on, false); assert.equal(a.time, '06:00'); assert.equal(l.prefs.alvorada, false);
-  g.alarms = []; Store.save('u1', l); assert.equal(Store.load('u1').alarmGroups.find((x) => x.id === 'geral').alarms.length, 0); // excluído não volta
+  l.alarms = []; Store.save('u1', l); assert.equal(Store.load('u1').alarms.length, 0); // excluído não volta
+  const o = defaultData('y'); o.prefs.alvMig = true; o.alarmGroups = [{ id: 'geral', name: 'Alarme geral', on: true, alarms: [{ id: 'alvorada', name: 'Alvorada', time: '05:40', rep: 'apos', on: false }] }]; Store.save('u2', o);
+  const m = Store.load('u2'); assert.equal(m.alarmGroups.length, 0); assert.equal(m.alarms[0].time, '05:40');
 });

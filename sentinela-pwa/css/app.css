@@ -1283,3 +1283,9 @@ input[type=color].x,.mkc input[type=color],.mkrow input[type=color]{-webkit-appe
 
 /* alarmes: ícones + e ⋮ no topo */
 .atools{display:flex;align-items:center;gap:4px;margin-left:auto}.atools .ibtn{background:transparent;border-color:transparent;width:40px;height:40px}.atools .ibtn svg{width:22px;height:22px}
+/* alarmes: texto do próximo alarme e alarmes soltos (estilo Samsung) */
+.ahero{text-align:center;padding:26px 8px 20px}.ahero .t1{font-size:26px;font-weight:700;line-height:1.25;letter-spacing:-.01em}.ahero .t2{margin-top:8px;font-size:14px;color:var(--muted);font-weight:600}
+.sal{display:flex;align-items:center;gap:10px;padding:14px 18px;border-radius:24px;border:1px solid var(--line);background:var(--surface)}
+.sal .sbtn{flex:1;min-width:0;text-align:left;background:none;border:0;color:inherit;display:flex;flex-direction:column;gap:2px}
+.sal .sbtn b{font-size:40px;font-weight:300;letter-spacing:-.02em;font-variant-numeric:tabular-nums;line-height:1.1}.sal .sbtn small{color:var(--muted);font-size:13px;font-weight:600}
+.sal.off .sbtn b{color:var(--muted)}

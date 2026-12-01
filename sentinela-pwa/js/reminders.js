@@ -41,7 +41,7 @@ export function alarmsBetween(state, from, to) {
     const lead = q.lead ?? p.lead ?? 15; const st = slotDate(e.date, q, state.scale); const at = alarmMs(q, st.getTime(), p.lead);
     if (at >= f && at <= t) out.push({ id: hashId(`q:${e.date}:${e.slot}`), at, kind: 'quarto', title: `Quarto ${q.start.replace(':00', 'h')}${lead ? ` em ${lead} min` : ' agora'}`, body: posts.length ? `Posto: ${posts.join(' + ')}` : 'Prepare-se para assumir o quarto', sound: q.sound || p.sound || DEFAULT_SOUND });
   }
-  for (const g of state.alarmGroups || []) { // alarmes comuns, agrupados (acordar, remédio…)
+  for (const g of [...(state.alarmGroups || []), { on: true, name: '', alarms: state.alarms || [] }]) { // alarmes comuns, agrupados (acordar, remédio…)
     if (g.on === false) continue;
     for (const a of g.alarms || []) {
       if (a.on === false || !/^\d{2}:\d{2}$/.test(a.time || '')) continue;
