@@ -1307,3 +1307,8 @@ input[type=color].x,.mkc input[type=color],.mkrow input[type=color]{-webkit-appe
 .alname{display:block;margin-top:18px}.alname small{display:block;font:800 9.5px/1 inherit;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin-bottom:6px}.alname input{width:100%;background:transparent;border:0;border-bottom:1.5px solid var(--accent);border-radius:0;padding:4px 0 9px;font-size:17px;font-weight:700;color:var(--text);outline:0}
 .orow{position:relative}.orow small{color:var(--accent);font-weight:600}.orow.pick select{position:absolute;inset:0;width:100%;max-width:none;opacity:0;font-size:16px}.orow.pick .sw2.up{position:relative;z-index:2}.orow .chv{font-style:normal;color:var(--muted);font-size:22px}
 .alopts input.sw2:checked::after{background:#fff}
+/* editor de alarme em tela cheia; nome só com a linha azul */
+#sheetRoot[data-kind=alform] .overlay{background:var(--bg2);backdrop-filter:none;align-items:stretch;justify-content:stretch}
+#sheetRoot[data-kind=alform] .sheet{width:100%;max-width:none;height:100dvh;max-height:none;border:0;border-radius:0;box-shadow:none;padding-top:calc(14px + env(safe-area-inset-top))}
+.alfull{min-height:calc(100dvh - 36px - env(safe-area-inset-top) - env(safe-area-inset-bottom))}.alfull .grab{display:none}
+.alname input,.alname input:focus{background:transparent;box-shadow:none;border-top:0;border-left:0;border-right:0;border-radius:0}
