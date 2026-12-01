@@ -477,7 +477,7 @@ final class WidgetKit {
                         v.setViewVisibility(R.id.w_ringf, View.VISIBLE);
                         v.setProgressBar(R.id.w_ring, 100, (int) Math.round(frac * 100), false);
                         if (Build.VERSION.SDK_INT >= 31) v.setColorStateList(R.id.w_ring, "setProgressTintList", android.content.res.ColorStateList.valueOf(t.accent));
-                        v.setTextViewText(R.id.w_ringt, Math.round(frac * 100) + "%");
+                        v.setTextViewText(R.id.w_ringt, nx != null ? hhmm(nx.a) : "--:--");
                         v.setTextColor(R.id.w_ringt, t.text);
                         v.setTextViewText(R.id.w_hv, cd);
                     }
