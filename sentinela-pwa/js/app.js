@@ -397,13 +397,35 @@ function alMenuSheet() {
 function agSheet() {
   const f = S.agf; return `<div class="grab"></div><div class="row"><h3 class="sp">${f.id ? 'Renomear grupo' : 'Novo grupo'}</h3><button class="ibtn" data-act="close" aria-label="Fechar">${ic('x')}</button></div><div class="col" style="margin-top:14px"><label class="f">Nome do grupo<input id="agName" data-agname placeholder="Ex.: Rotina, Remédios, Curso" maxlength="28" value="${esc(f.name || '')}"></label><button class="btn pri blk" data-act="ag-ok">${ic('check')}Salvar</button></div>`;
 }
+const DAYS7 = [0, 1, 2, 3, 4, 5, 6];
+const WDL = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'];
+function alRepText(f) {
+  if (f.rep === 'plantao') return 'Dias de plantão'; if (f.rep === 'apos') return 'Manhã após o plantão';
+  const d = [...f.days].sort(); if (d.length === 7) return 'Todos os dias'; if (!d.length) return 'Nenhum dia'; if (d.join() === '1,2,3,4,5') return 'Seg a sex';
+  const t = d.map((x) => WDL[x]).join(', '); return t[0].toUpperCase() + t.slice(1);
+}
 function alFormSheet() {
-  const f = S.alf; const chip = (on, act, val, l) => `<button type="button" class="chip ${on ? 'on' : ''}" data-act="${act}" data-v="${val}">${l}</button>`;
-  return `<div class="grab"></div><div class="row"><h3 class="sp">${f.id ? 'Editar alarme' : 'Novo alarme'}</h3><button class="ibtn" data-act="close" aria-label="Fechar">${ic('x')}</button></div>
-  <div class="col" style="margin-top:14px;gap:14px"><div class="grid2"><label class="f">Horário<input type="time" data-alf="time" value="${esc(f.time || '')}"></label><label class="f">Nome<input data-alf="name" placeholder="Ex.: Acordar" maxlength="28" value="${esc(f.name || '')}"></label></div>
-  <div><div class="b" style="margin-bottom:8px">Repetir</div><div class="chips">${Object.entries(REP).map(([k, l]) => chip(f.rep === k, 'alf-rep', k, l)).join('')}</div></div>
-  ${f.rep === 'dias' ? `<div class="chips">${WD2.map((w, i) => chip((f.days || []).includes(i), 'alf-day', i, w)).join('')}</div>` : ''}
-  <div class="grid2"><button class="btn pri" data-act="al-save">${ic('check')}Salvar</button>${f.id ? `<button class="btn dng" data-act="al-del">${ic('trash')}Excluir</button>` : '<span></span>'}</div></div>`;
+  const f = S.alf;
+  const col = (n, key) => `<div class="wcol" data-wheel="${key}" tabindex="0" aria-label="${key === 'h' ? 'Hora' : 'Minuto'}"><i class="wpad"></i>${Array.from({ length: n }, (_, i) => `<div class="wit">${String(i).padStart(2, '0')}</div>`).join('')}<i class="wpad"></i></div>`;
+  const dayBtns = DAYS7.map((i) => `<button type="button" class="dbub ${f.rep !== 'plantao' && f.rep !== 'apos' && f.days.includes(i) ? 'on' : ''}" data-act="alf-day" data-v="${i}" aria-label="${WDL[i]}" aria-pressed="${f.days.includes(i)}">${'DSTQQSS'[i]}</button>`).join('');
+  const chip = (k, l) => `<button type="button" class="chip ${f.rep === k ? 'on' : ''}" data-act="alf-rep" data-v="${k}">${l}</button>`;
+  const grp = (S.d.alarmGroups || []).map((g) => `<option value="${g.id}" ${(f.ngid ?? f.gid) === g.id ? 'selected' : ''}>${esc(g.name)}</option>`).join('');
+  return `<div class="alfull"><div class="grab"></div><div class="row" style="margin-bottom:2px"><h3 class="sp">${f.id ? 'Editar alarme' : 'Novo alarme'}</h3></div>
+  <div class="wheel"><div class="wsel"></div>${col(24, 'h')}<span class="wsep">:</span>${col(60, 'm')}</div>
+  <div class="card alcard"><div class="alrep">${esc(alRepText(f))}</div><div class="dbubs">${dayBtns}</div><div class="chips" style="margin-top:12px">${chip('plantao', 'Dias de plantão')}${chip('apos', 'Manhã após o plantão')}</div>
+  <label class="f" style="margin-top:14px">Nome<input data-alf="name" placeholder="Ex.: Acordar" maxlength="28" value="${esc(f.name || '')}"></label></div>
+  <div class="card alcard alopts"><label class="orow"><span><b>Som</b><small>Toca ao disparar</small></span><select data-alf="sound"><option value="">Padrão do app</option>${sndOpts(f.sound)}</select></label>
+  <label class="orow"><span><b>Grupo</b><small>Onde o alarme aparece</small></span><select data-alf="ngid"><option value="" ${(f.ngid ?? f.gid) === '' ? 'selected' : ''}>Sem grupo</option>${grp}</select></label></div>
+  ${f.id ? `<button type="button" class="btn dng blk" data-act="al-del">${ic('trash')}Excluir alarme</button>` : ''}
+  <div class="albar"><button type="button" data-act="close">Cancelar</button><button type="button" class="ok" data-act="al-save">Salvar</button></div></div>`;
+}
+function initWheel(el) {
+  const f = S.alf; if (!f || !el.querySelector('.wheel')) return; const [hh, mm] = (f.time || '06:00').split(':').map(Number);
+  el.querySelectorAll('[data-wheel]').forEach((c) => {
+    const IH = 52; const isH = c.dataset.wheel === 'h'; c.scrollTop = (isH ? hh : mm) * IH; let tm;
+    c.addEventListener('scroll', () => { clearTimeout(tm); tm = setTimeout(() => { const i = Math.max(0, Math.min(isH ? 23 : 59, Math.round(c.scrollTop / IH))); const [h0, m0] = (S.alf.time || '06:00').split(':'); S.alf.time = isH ? `${String(i).padStart(2, '0')}:${m0}` : `${h0}:${String(i).padStart(2, '0')}`; c.querySelectorAll('.wit').forEach((n, k) => n.classList.toggle('on', k === i)); }, 90); }, { passive: true });
+    c.querySelectorAll('.wit').forEach((n, k) => { n.classList.toggle('on', k === (isH ? hh : mm)); n.addEventListener('click', () => c.scrollTo({ top: k * IH, behavior: 'smooth' })); });
+  });
 }
 function alSetSheet() {
   return `<div class="grab"></div><div class="row"><h3 class="sp">Ajustes do alarme</h3><button class="ibtn" data-act="close" aria-label="Fechar">${ic('x')}</button></div><div class="col" style="margin-top:14px;gap:14px">${S.alWake || ''}</div>`;
@@ -998,7 +1020,7 @@ function renderSheet() {
   if (!root.firstChild || (root.dataset.kind === 'ai') !== (sh.kind === 'ai')) { root.dataset.kind = sh.kind; root.innerHTML = `<div class="overlay" data-act="overlay"><div class="sheet" role="dialog" aria-modal="true"></div></div>`; }
   root.dataset.kind = sh.kind; const el = $('.sheet', root); const top = el.scrollTop;
   if (sh.kind === 'ai') assistant.mount(el);
-  else { el.innerHTML = { day: () => daySheet(sh.date), quartos: () => quartosSheet(sh.date), rpmonth: rpMonthSheet, almenu: alMenuSheet, rpobs: rpObsSheet, qalarm: qAlarmSheet, alset: alSetSheet, agnew: agSheet, alform: alFormSheet, ppick: postPickSheet, qslots: slotsSheet, ptime: timeSheet, pform: postoForm, form: formSheet, pw: pwSheet, pinset: pinSheet, roster: rosterSheet }[sh.kind](); el.scrollTop = top; }
+  else { el.innerHTML = { day: () => daySheet(sh.date), quartos: () => quartosSheet(sh.date), rpmonth: rpMonthSheet, almenu: alMenuSheet, rpobs: rpObsSheet, qalarm: qAlarmSheet, alset: alSetSheet, agnew: agSheet, alform: alFormSheet, ppick: postPickSheet, qslots: slotsSheet, ptime: timeSheet, pform: postoForm, form: formSheet, pw: pwSheet, pinset: pinSheet, roster: rosterSheet }[sh.kind](); el.scrollTop = top; if (sh.kind === 'alform') initWheel(el); }
 }
 function openForm(base) {
   const T = C.TYPES[base.type]; const e = { turno: 'diurna', dir: 'passei', ...base };
@@ -1291,12 +1313,17 @@ const A = {
   'ag-ren': (el) => { const g = grpOf(el.dataset.g); if (!g) return; S.agf = { id: g.id, name: g.name }; openSheet('agnew'); },
   'ag-ok': () => { const n = (S.agf.name || $('#agName')?.value || '').trim(); if (!n) return toast('Dê um nome ao grupo', 'err'); if (S.agf.id) { const g = grpOf(S.agf.id); if (g) g.name = n; } else { const g = { id: C.uid(), name: n, on: true, alarms: [] }; (S.d.alarmGroups = S.d.alarmGroups || []).push(g); S.alView = 'g:' + g.id; } save(); closeSheet(); renderView(); },
   'ag-del': async (el) => { const g = grpOf(el.dataset.g); if (!g) return; if (!(await ask(`Excluir o grupo “${g.name}” e os alarmes dele?`, 'Excluir'))) return; S.d.alarmGroups = S.d.alarmGroups.filter((x) => x.id !== g.id); S.alView = 'home'; save(); if (S.sheet) closeSheet(); renderView(); },
-  'al-add': (el) => { S.alf = { gid: el.dataset.g, id: '', name: '', time: '', rep: 'todos', days: [1, 2, 3, 4, 5] }; openSheet('alform'); },
-  'al-edit': (el) => { const g = grpOf(el.dataset.g); const a = g && g.alarms.find((x) => x.id === el.dataset.id); if (!a) return; S.alf = { gid: g.id, id: a.id, name: a.name || '', time: a.time, rep: a.rep || 'todos', days: [...(a.days || [])] }; openSheet('alform'); },
-  'alf-rep': (el) => { S.alf.rep = el.dataset.v; renderSheet(); },
-  'alf-day': (el) => { const n = +el.dataset.v; const a = S.alf.days; const i = a.indexOf(n); if (i >= 0) a.splice(i, 1); else a.push(n); renderSheet(); },
-  'al-save': () => { const f = S.alf; if (!/^\d{2}:\d{2}$/.test(f.time || '')) return toast('Escolha o horário', 'err'); const g = grpOf(f.gid); if (!g) return; const o = { name: (f.name || '').trim() || 'Alarme', time: f.time, rep: f.rep, days: f.rep === 'dias' ? f.days.sort() : [], on: true }; if (f.id) { const a = g.alarms.find((x) => x.id === f.id); if (a) Object.assign(a, o, { on: a.on !== false }); } else g.alarms.push({ id: C.uid(), ...o }); save(); closeSheet(); renderView(); toast('Alarme salvo ✅'); },
-  'al-del': () => { const f = S.alf; const g = grpOf(f.gid); if (!g) return; g.alarms = g.alarms.filter((x) => x.id !== f.id); save(); closeSheet(); renderView(); toast('Alarme excluído'); },
+  'al-add': (el) => { const n = new Date(); S.alf = { gid: el.dataset.g, ngid: el.dataset.g, id: '', name: '', time: `${String((n.getHours() + 1) % 24).padStart(2, '0')}:00`, rep: 'todos', days: [...DAYS7], sound: '' }; openSheet('alform'); },
+  'al-edit': (el) => { const g = grpOf(el.dataset.g); const a = g && g.alarms.find((x) => x.id === el.dataset.id); if (!a) return; const rep = a.rep || 'todos'; const days = rep === 'todos' ? [...DAYS7] : rep === 'uteis' ? [1, 2, 3, 4, 5] : rep === 'dias' ? [...(a.days || [])] : []; S.alf = { gid: g.id, ngid: g.id, id: a.id, name: a.name || '', time: a.time, rep, days, sound: a.sound || '' }; openSheet('alform'); },
+  'alf-rep': (el) => { S.alf.rep = S.alf.rep === el.dataset.v ? 'dias' : el.dataset.v; if (S.alf.rep === 'dias' && !S.alf.days.length) S.alf.days = [...DAYS7]; renderSheet(); },
+  'alf-day': (el) => { const n = +el.dataset.v; const f = S.alf; if (f.rep === 'plantao' || f.rep === 'apos') f.days = []; f.rep = 'dias'; const i = f.days.indexOf(n); if (i >= 0) f.days.splice(i, 1); else f.days.push(n); renderSheet(); },
+  'al-save': () => { const f = S.alf; if (!/^\d{2}:\d{2}$/.test(f.time || '')) return toast('Escolha o horário', 'err'); let rep = f.rep, days = [];
+    if (rep !== 'plantao' && rep !== 'apos') { const d = [...f.days].sort(); if (!d.length) return toast('Marque ao menos um dia', 'err'); rep = d.length === 7 ? 'todos' : d.join() === '1,2,3,4,5' ? 'uteis' : 'dias'; days = rep === 'dias' ? d : []; }
+    const src = grpOf(f.gid), dst = grpOf(f.ngid ?? f.gid); if (!src || !dst) return; const o = { name: (f.name || '').trim() || 'Alarme', time: f.time, rep, days, on: true };
+    if (f.id) { const a = src.alarms.find((x) => x.id === f.id); if (a) { Object.assign(a, o, { on: a.on !== false }); if (f.sound) a.sound = f.sound; else delete a.sound; if (dst !== src) { src.alarms.splice(src.alarms.indexOf(a), 1); dst.alarms.push(a); } } }
+    else dst.alarms.push({ id: C.uid(), ...o, ...(f.sound ? { sound: f.sound } : {}) });
+    save(); closeSheet(); renderView(); toast('Alarme salvo'); },
+  'al-del': () => { const f = S.alf; const g = grpOf(f.gid); if (!g) return; { const i = g.alarms.findIndex((x) => x.id === f.id); if (i >= 0) g.alarms.splice(i, 1); } save(); closeSheet(); renderView(); toast('Alarme excluído'); },
   'al-set': () => { renderView(); openSheet('alset'); },
   'al-more': () => { closeSheet(); S.open.add('alarmes'); go('settings'); },
   'almode': (el) => { S.d.prefs.vibMode = el.dataset.v; save(); renderView(); renderSheet(); },

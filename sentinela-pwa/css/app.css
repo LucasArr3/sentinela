@@ -1289,3 +1289,15 @@ input[type=color].x,.mkc input[type=color],.mkrow input[type=color]{-webkit-appe
 .sal .sbtn{flex:1;min-width:0;text-align:left;background:none;border:0;color:inherit;display:flex;flex-direction:column;gap:2px}
 .sal .sbtn b{font-size:40px;font-weight:300;letter-spacing:-.02em;font-variant-numeric:tabular-nums;line-height:1.1}.sal .sbtn small{color:var(--muted);font-size:13px;font-weight:600}
 .sal.off .sbtn b{color:var(--muted)}
+
+/* editor de alarme (estilo Samsung) */
+.alfull{display:flex;flex-direction:column;min-height:min(86dvh,760px);gap:12px}
+.wheel{position:relative;display:flex;justify-content:center;align-items:center;gap:6px;height:156px}
+.wsel{position:absolute;left:12%;right:12%;top:52px;height:52px;border-radius:16px;background:var(--surface);border:1px solid var(--line);z-index:0}
+.wcol{position:relative;z-index:1;height:156px;width:96px;overflow-y:auto;scroll-snap-type:y mandatory;scrollbar-width:none;text-align:center;-webkit-overflow-scrolling:touch}.wcol::-webkit-scrollbar{display:none}
+.wpad{display:block;height:52px}.wit{height:52px;line-height:52px;font-size:34px;font-weight:300;color:var(--muted);opacity:.55;scroll-snap-align:center;font-variant-numeric:tabular-nums;cursor:pointer}.wit.on{color:var(--text);opacity:1;font-weight:500;font-size:40px}
+.wsep{position:relative;z-index:1;font-size:38px;font-weight:300;padding-bottom:4px}
+.alcard{padding:16px}.alrep{font-weight:700;font-size:14px;margin-bottom:12px}
+.dbubs{display:flex;justify-content:space-between}.dbub{width:38px;height:38px;border-radius:50%;border:1.5px solid var(--line);background:transparent;color:var(--muted);font-weight:800;font-size:14px}.dbub.on{background:var(--accent);border-color:var(--accent);color:var(--bg)}
+.alopts{padding:4px 16px}.orow{display:flex;align-items:center;gap:12px;padding:12px 0}.orow+.orow{border-top:1px solid var(--line)}.orow span{flex:1;min-width:0}.orow b{display:block;font-size:15px}.orow small{color:var(--muted);font-size:12px}.orow select{max-width:48%;background:transparent;border:0;color:var(--accent);font-weight:700;text-align:right;font-size:13.5px}
+.albar{position:sticky;bottom:0;margin-top:auto;align-self:center;display:flex;border-radius:26px;background:var(--surface);border:1px solid var(--line);overflow:hidden}.albar button{padding:13px 32px;font-weight:800;font-size:15px;background:none;border:0;color:var(--text)}.albar .ok{border-left:1px solid var(--line);color:var(--accent)}
