@@ -1252,3 +1252,8 @@ input[type=color].x,.mkc input[type=color],.mkrow input[type=color]{-webkit-appe
 
 .chip.add{display:inline-flex;align-items:center;justify-content:center;gap:5px;border-style:dashed}.chip.add svg{width:14px;height:14px}
 .pgrid3 .chip.add{display:flex;flex-direction:row;gap:6px;align-items:center;justify-content:center;white-space:nowrap}
+
+/* alarmes: atalho recolhido para os ajustes */
+.alset{display:flex;align-items:center;gap:10px;width:100%;margin-top:14px;padding:13px 16px;border-radius:18px;border:1px solid var(--line);background:var(--surface);color:var(--text);text-align:left}
+.alset span{font-weight:700;font-size:14px}.alset small{flex:1;color:var(--muted);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.alset svg{flex:none;color:var(--muted);width:18px;height:18px}
+.alist .addrow{margin-top:6px}

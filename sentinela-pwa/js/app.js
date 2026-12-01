@@ -341,7 +341,9 @@ function alarmesTop() {
   const sndName = (id) => { const x = SOUNDS.find((v) => v.id === id) || d.customSounds.find((v) => v.id === id); return x ? (x.label || x.name) : 'Padrão'; };
   const editor = (qi) => { const q = d.quarters[qi]; if (!q) return ''; const lead = q.lead ?? pr.lead ?? 15; return `<div class="aed"><div class="achips">${[0, 5, 10, 15, 20, 30].map((m) => `<button type="button" class="chip ${lead === m && !q.at ? 'on' : ''}" data-act="qa-lead" data-qi="${qi}" data-v="${m}">${m ? m + ' min' : 'na hora'}</button>`).join('')}</div><div class="acustom"><label class="f">Minutos antes<input type="number" min="0" max="720" inputmode="numeric" data-qlead="${qi}" value="${q.at ? '' : lead}" placeholder="${lead}"></label><label class="f">Ou horário exato<span class="row" style="gap:6px"><input type="time" class="sp" data-qat="${qi}" value="${q.at || ''}">${q.at ? `<button class="ibtn" data-act="qa-at-clear" data-qi="${qi}" aria-label="Limpar horário exato">${ic('x')}</button>` : ''}</span></label></div><div class="asnd"><label class="aline asel"><span>Som<small>${q.sound ? esc(sndName(q.sound)) : 'Padrão · ' + esc(sndName(pr.sound))}</small></span><i>⌄</i><select data-bind="quarters.${qi}.sound" aria-label="Som"><option value="">Padrão</option>${sndOpts(q.sound)}</select></label><button class="ibtn" data-act="snd-test" data-qi="${qi}" aria-label="Ouvir som">${ic('volume')}</button></div></div>`; };
   const rows = grp.map((x) => { const past = x.e <= nm; const open = S.qaOpen === x.i; const q = d.quarters[x.i]; return `<div class="arow ${past ? 'past' : ''} ${x === cur ? 'cur' : ''}" ${open ? 'id="qaopen"' : ''}><div class="ahd"><button type="button" class="abtn" data-act="qa-tog" data-qi="${x.i}"><span class="ah">${x.on ? hmOf(new Date(x.a)) : '--:--'}</span><span class="abody"><span class="pp">${esc(x.p || 'Sem posto')}</span><span class="as2">${esc(x.l)}</span></span></button><input type="checkbox" class="sw2" data-bind="quarters.${x.i}.alarm" ${q && q.alarm !== false ? 'checked' : ''} aria-label="Alarme das ${esc(x.l)}"></div>${open ? editor(x.i) : ''}</div>`; }).join('');
-  const list = `<div class="card alist">${rows || '<div class="muted sm" style="padding:8px 2px">Nenhum quarto marcado. Marque em Postos e ele aparece aqui.</div>'}</div>`;
+  const duty = C.dutyNow(d, now); const nsh = C.nextShift(d, now); const qdate = duty.on ? C.iso(duty.start) : (nsh ? nsh.info.date : C.today());
+  const addQ = `<button type="button" class="addrow" data-act="q-open" data-tab="noite" data-date="${qdate}">${ic('plus')}Incluir quarto de hora</button>`;
+  const list = `<div class="card alist">${rows || '<div class="muted sm" style="padding:8px 2px 4px">Nenhum quarto marcado ainda.</div>'}${addQ}</div>`;
   const seg = `<div class="seg">${WAKE.map(([v, l]) => `<button class="${vm === v ? 'on' : ''}" data-act="almode" data-v="${v}">${l}</button>`).join('')}</div>`;
   const vib = vm === 'vibsom' ? `<div class="achips">${[5, 10, 15, 30, 60].map((n) => `<button type="button" class="chip ${vl === n ? 'on' : ''}" data-act="alvib" data-v="${n}">${n} s</button>`).join('')}</div>` : '';
   const more = `<details class="sub alsub" data-sec="alwake2" ${S.open.has('alwake2') ? 'open' : ''}><summary>Anotação e ocorrência</summary><div class="col" style="margin-top:10px;gap:12px">
@@ -349,15 +351,18 @@ function alarmesTop() {
    <div class="grid2"><label class="f">Soneca (min)<input type="number" min="1" max="30" inputmode="numeric" data-bind="prefs.snooze" data-num value="${pr.snooze}"></label><label class="f">Parar sozinho (min)<input type="number" min="1" max="30" inputmode="numeric" data-bind="prefs.autostop" data-num value="${pr.autostop}"></label></div>
    <label class="tgl"><span><div class="b">Volume crescente</div><div class="muted xs">Começa baixo e sobe em ~10 s</div></span><input type="checkbox" data-bind="prefs.ramp" ${pr.ramp ? 'checked' : ''}></label></div></details>`;
   const permTxt = nat ? `<details class="sub alsub" data-sec="alperm" ${S.open.has('alperm') ? 'open' : ''}><summary>Permissões · ${bad ? 'precisa de ajuste' : 'tudo certo'}</summary><div class="col" style="margin-top:10px">${natChecks()}<button class="btn sm" data-act="nat-refresh">Atualizar</button></div></details>` : '';
-  const wakeBody = `${seg}${vib}<div class="aline"><span>Avisar no relógio<small>Galaxy Watch · ligue as notificações no Galaxy Wearable</small></span><input type="checkbox" class="sw2" data-bind="prefs.watch" ${pr.watch !== false ? 'checked' : ''} aria-label="Avisar no relógio"></div>${pr.watch !== false ? `<div><div class="b" style="margin-bottom:8px">Vibração no relógio</div><div class="seg">${[['c', 'Contínua'], ['n', 'Normal'], ['l', 'Leve']].map(([v, l]) => `<button class="${(pr.watchRate || 'c') === v ? 'on' : ''}" data-act="wrate" data-v="${v}">${l}</button>`).join('')}</div></div>` : ''}${nat ? `<button class="alink" data-act="watch-test">Testar só no relógio (10 s)</button>` : ''}${more}${permTxt}${nat ? `<button class="btn pri blk" data-act="nat-test">Testar em 10 s</button>` : `<button class="btn pri blk" data-act="alarm-test">Testar alarme</button>`}`;
+  const wakeBody = `${seg}${vib}<div class="aline"><span>Avisar no relógio<small>Galaxy Watch</small></span><input type="checkbox" class="sw2" data-alwatch ${pr.watch !== false ? 'checked' : ''} aria-label="Avisar no relógio"></div>${pr.watch !== false ? `<div><div class="b" style="margin-bottom:8px">Vibração no relógio</div><div class="seg">${[['c', 'Contínua'], ['n', 'Normal'], ['l', 'Leve']].map(([v, l]) => `<button class="${(pr.watchRate || 'c') === v ? 'on' : ''}" data-act="wrate" data-v="${v}">${l}</button>`).join('')}</div></div>` : ''}${nat ? `<button class="btn pri blk" data-act="nat-test">Testar em 10 s</button>` : `<button class="btn pri blk" data-act="alarm-test">Testar alarme</button>`}<button type="button" class="alink" data-act="al-more">Mais opções em Ajustes</button>`;
+  S.alWake = wakeBody;
   const wakeSub = ({ vibsom: `Vibra ${vl} s, depois toca`, vib: 'Só vibra', som: 'Só toca' })[vm] + (pr.watch !== false ? ' · relógio' : '') + (bad ? ' · ajustar permissão' : '');
   const aset = (id, title, sub, body) => `<details class="aset" data-sec="${id}" ${S.open.has(id) ? 'open' : ''}><summary><b>${title}</b><span>${sub}</span><i>⌄</i></summary><div class="ain">${body}</div></details>`;
   return `${banner}${head}${list}
-  ${aset('alwake', 'Ajustes do alarme', wakeSub, wakeBody)}
-  ${aset('alcal', 'Calendário de quartos', 'Marcar outros dias', '<div id="qmonth"></div>')}`;
+  <button type="button" class="alset" data-act="al-set"><span>Ajustes do alarme</span><small>${wakeSub}</small>${ic('settings')}</button>`;
+}
+function alSetSheet() {
+  return `<div class="grab"></div><div class="row"><h3 class="sp">Ajustes do alarme</h3><button class="ibtn" data-act="close" aria-label="Fechar">${ic('x')}</button></div><div class="col" style="margin-top:14px;gap:14px">${S.alWake || ''}</div>`;
 }
 function quartosView() {
-  return alarmesTop().replace('<div id="qmonth"></div>', quartosMonth());
+  return alarmesTop();
 }
 function quartosMonth() {
   const { y, m } = S.qv; const t = C.today(); const key = C.ymKey(y, m);
@@ -958,7 +963,7 @@ function renderSheet() {
   if (!root.firstChild || (root.dataset.kind === 'ai') !== (sh.kind === 'ai')) { root.dataset.kind = sh.kind; root.innerHTML = `<div class="overlay" data-act="overlay"><div class="sheet" role="dialog" aria-modal="true"></div></div>`; }
   root.dataset.kind = sh.kind; const el = $('.sheet', root); const top = el.scrollTop;
   if (sh.kind === 'ai') assistant.mount(el);
-  else { el.innerHTML = { day: () => daySheet(sh.date), quartos: () => quartosSheet(sh.date), rpfilt: rpFilterSheet, qalarm: qAlarmSheet, ppick: postPickSheet, qslots: slotsSheet, ptime: timeSheet, pform: postoForm, form: formSheet, pw: pwSheet, pinset: pinSheet, roster: rosterSheet }[sh.kind](); el.scrollTop = top; }
+  else { el.innerHTML = { day: () => daySheet(sh.date), quartos: () => quartosSheet(sh.date), rpfilt: rpFilterSheet, qalarm: qAlarmSheet, alset: alSetSheet, ppick: postPickSheet, qslots: slotsSheet, ptime: timeSheet, pform: postoForm, form: formSheet, pw: pwSheet, pinset: pinSheet, roster: rosterSheet }[sh.kind](); el.scrollTop = top; }
 }
 function openForm(base) {
   const T = C.TYPES[base.type]; const e = { turno: 'diurna', dir: 'passei', ...base };
@@ -1243,10 +1248,12 @@ const A = {
   'widget-add': async (el) => { try { await NativeAlarm.pinWidget(el.dataset.v); toast('Confirme na tela inicial do celular'); } catch (e) { toast((e && e.message) || 'Adicione pelo menu de widgets da tela inicial', 'err'); } },
   'qa-open': (el) => { S.qa = +el.dataset.qi; S.qaOpen = S.qa; go('quartos'); },
   'qa-tog': (el) => { const i = +el.dataset.qi; S.qa = i; S.qaOpen = S.qaOpen === i ? null : i; renderView(); },
-  'almode': (el) => { S.d.prefs.vibMode = el.dataset.v; save(); renderView(); },
-  'alvib': (el) => { S.d.prefs.vibLead = +el.dataset.v; save(); renderView(); },
+  'al-set': () => { renderView(); openSheet('alset'); },
+  'al-more': () => { closeSheet(); S.open.add('alarmes'); go('settings'); },
+  'almode': (el) => { S.d.prefs.vibMode = el.dataset.v; save(); renderView(); renderSheet(); },
+  'alvib': (el) => { S.d.prefs.vibLead = +el.dataset.v; save(); renderView(); renderSheet(); },
   'qa-lead': (el) => { if (el.dataset.qi != null) S.qa = +el.dataset.qi; const q = S.d.quarters[S.qa]; q.lead = +el.dataset.v; delete q.at; save(); render(); if (S.sheet) renderSheet(); },
-  'wrate': (el) => { S.d.prefs.watchRate = el.dataset.v; save(); renderView(); },
+  'wrate': (el) => { S.d.prefs.watchRate = el.dataset.v; save(); renderView(); renderSheet(); },
   'qa-at-clear': (el) => { const q = S.d.quarters[+el.dataset.qi]; if (q) { delete q.at; save(); render(); } },
   'cal-view': (el) => { const v = el.dataset.v; pvSet((pr) => { const cur = calMode(pr); if (v === 'ano' && cur !== 'ano') pr.calPrevView = cur; applyCalMode(pr, v); }, 'Calendário ' + ((CAL_MODES.find((m) => m[0] === v) || [])[1] || v)); },
   'cal-yprev': () => { S.cal.y--; S.calTapped = null; renderView(); }, 'cal-ynext': () => { S.cal.y++; S.calTapped = null; renderView(); },
@@ -1417,6 +1424,7 @@ document.addEventListener('input', (ev) => {
 function renderHint() { /* atualização leve do texto "Até dd/mm" ao digitar */ const h = $('#sheetRoot .muted.xs[style*="-6px"]'); if (h) h.textContent = (+S.draft._days || 1) > 1 && S.draft.date ? `Até ${C.fmtBR(C.addDays(S.draft.date, (+S.draft._days || 1) - 1))}` : ''; }
 document.addEventListener('change', async (ev) => {
   const t = ev.target;
+  if (t.dataset.alwatch !== undefined) { S.d.prefs.watch = t.checked; save(); renderView(); renderSheet(); return; }
   if (t.dataset.mkset) { const k = t.dataset.mkset; const v = t.checked; if (t.dataset.pv) pvSet((pr) => { pr[k] = v; }, 'Ajuste da marcação'); else { S.d.prefs[k] = v; save(); render(); } return; }
   if (t.dataset.rpk) { const o = reportOpts(S.d.prefs); S.d.prefs.report = { ...o, [t.dataset.rpk]: t.checked }; save(); renderView(); renderSheet(); return; }
   if (t.dataset.qlead !== undefined) { const q = S.d.quarters[+t.dataset.qlead]; if (q) { const n = Math.max(0, Math.min(720, Math.round(Number(t.value) || 0))); q.lead = n; delete q.at; save(); render(); } return; }
