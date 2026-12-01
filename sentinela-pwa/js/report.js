@@ -53,9 +53,10 @@ const dowOf = (date) => WD3[new Date(`${date}T12:00:00`).getDay()].toLowerCase()
 export function reportModel(rep, profile = {}) {
   const rows = rep.rows.map((r) => ({
     date: r.date, dow: dowOf(r.date),
-    dia: r.dia.map((d) => ({ func: d.func || d.post, where: d.where || '', time: d.time || '' })),
+    dia: r.dia.slice(0, 1).map((d) => ({ func: d.func || d.post, where: '', time: '' })),
     noite: r.quartos.map((n) => ({ time: short(n.time), post: n.post })),
     obs: r.obs || [],
+    info: [...(r.dia.length > 1 || r.dia.some((d) => d.where || d.time) ? r.dia.map((d) => ({ kind: 'Posto do dia', post: true, text: (d.where ? `${d.func || d.post} · ${d.where}` : (d.func || d.post)) + (d.time ? ` (${d.time})` : '') })) : []), ...(r.obs || [])],
   }));
   const who = [profile.name, profile.rank, profile.unit].filter(Boolean).join(' · ');
   const count = `${rep.plantoes} ${rep.plantoes === 1 ? 'plantão' : 'plantões'}`;
@@ -67,9 +68,10 @@ const diaTxt = (d) => (d.where ? `${d.func} · ${d.where}` : d.func) + (d.time ?
 export function reportText(rep, profile = {}) {
   const M = reportModel(rep, { name: profile.name, unit: profile.unit });
   const L = [`*RELATÓRIO DE POSTOS · ${M.month.toUpperCase()}*`]; if (M.who) L.push(M.who); L.push(M.count);
+  const dTxt = (r) => { const ps = r.info.filter((o) => o.post); return ps.length ? ps.map((o) => o.text).join(' / ') : r.dia.map((d) => d.func).join(' / '); };
   const dia = M.rows.filter((r) => r.dia.length); const noi = M.rows.filter((r) => r.noite.length); const obs = M.rows.filter((r) => r.obs.length);
   const fx = (r) => `${fmtShort(r.date)} ${r.dow}`;
-  if (dia.length) { L.push('', '*POSTO DIURNO*', '```'); for (const r of dia) L.push(`${fx(r)}  ${r.dia.map(diaTxt).join(' / ')}`); L.push('```'); }
+  if (dia.length) { L.push('', '*POSTO DIURNO*', '```'); for (const r of dia) L.push(`${fx(r)}  ${dTxt(r)}`); L.push('```'); }
   if (noi.length) { L.push('', '*POSTO NOTURNO*', '```'); for (const r of noi) L.push(`${fx(r)}  ${r.noite.map((n) => `${n.time} ${n.post}`).join(' · ')}`); L.push('```'); }
   if (obs.length) { L.push('', '*OBSERVAÇÕES*'); for (const r of obs) for (const o of r.obs) L.push(`${fx(r)} — ${o.text}`); }
   if (M.empty) L.push('', 'Nenhum registro neste mês.');
@@ -104,9 +106,9 @@ export function renderReport(rep, profile = {}, { paged = true } = {}) {
   model.rows.forEach((r, i) => {
     const mm = meas[i]; if (paged && y + mm.h > PH - 110) { foot(); mk(PH); y += 20; head(); }
     if (i % 2 === 0) { c.fillStyle = '#f8fafc'; c.fillRect(M - 12, y, W - 2 * M + 24, mm.h); }
-    const top = y + 18 + 26; txt(fmtShort(r.date), XD, top, F('800', 28)); txt(r.dow, XD + 104, top, F('600', 22), '#94a3b8');
-    let yy = top; for (const l of mm.dl) { txt(l.t, XF, yy, l.f ? F('800', 27) : F('', 23), l.f ? '#0f172a' : '#64748b'); yy += l.f ? LH : 30; if (!l.f) yy -= 0; }
-    r.noite.forEach((n, k) => { txt(n.time, XQ, top + k * LH, F('600', 26), '#64748b'); txt(n.post, XP, top + k * LH, F('800', 27), '#0f172a'); });
+    const at = (own) => y + 18 + (mm.base - own) / 2 + 26; const top = at(LH); txt(fmtShort(r.date), XD, top, F('800', 28)); txt(r.dow, XD + 104, top, F('600', 22), '#94a3b8');
+    let yy = at(mm.dl.reduce((n, l) => n + (l.f ? LH : 30), 0)); for (const l of mm.dl) { txt(l.t, XF, yy, l.f ? F('800', 27) : F('', 23), l.f ? '#0f172a' : '#64748b'); yy += l.f ? LH : 30; if (!l.f) yy -= 0; }
+    const nt = at(r.noite.length * LH); r.noite.forEach((n, k) => { txt(n.time, XQ, nt + k * LH, F('600', 26), '#64748b'); txt(n.post, XP, nt + k * LH, F('800', 27), '#0f172a'); });
     mm.ol.forEach((l, k) => txt(l, XF, y + 18 + mm.base + 14 + 22 + k * 30 - 8, F('', 23), '#64748b'));
     y += mm.h;
   });

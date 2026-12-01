@@ -430,7 +430,7 @@ const miniPreview = () => { const pr = S.d.prefs; const keep = pr.calView; if ([
 function reportView() {
   const { y, m } = S.rep; const rep = buildReport(S.d, y, m); const text = reportText(rep, S.d.profile); const model = reportModel(rep, S.d.profile);
   const dash = '<span class="muted">—</span>';
-  const rows = model.rows.map((r) => `<tr class="crow" data-act="rp-day" data-date="${r.date}"><td class="cdt">${C.fmtShort(r.date)}<small>${r.dow}</small></td><td class="cdia">${r.dia.length ? r.dia.map((d) => `<div class="cfn">${esc(d.func)}${d.time ? ` <span class="clc">(${esc(d.time)})</span>` : ''}</div>${d.where ? `<div class="clc">${esc(d.where)}</div>` : ''}`).join('') : dash}</td><td class="cq">${r.noite.length ? r.noite.map((n) => `<div>${esc(n.time)}</div>`).join('') : dash}</td><td class="cpo">${r.noite.map((n) => `<div>${esc(n.post)}</div>`).join('')}</td><td class="ci">${r.obs.length ? `<button type="button" class="rti" data-act="rp-obs" data-date="${r.date}" aria-label="Ver observação">i</button>` : ''}</td></tr>`).join('');
+  const rows = model.rows.map((r) => `<tr class="crow" data-act="rp-day" data-date="${r.date}"><td class="cdt">${C.fmtShort(r.date)}<small>${r.dow}</small></td><td class="cdia">${r.dia.length ? r.dia.map((d) => `<div class="cfn">${esc(d.func)}</div>`).join('') : dash}</td><td class="cq">${r.noite.length ? r.noite.map((n) => `<div>${esc(n.time)}</div>`).join('') : dash}</td><td class="cpo">${r.noite.map((n) => `<div>${esc(n.post)}</div>`).join('')}</td><td class="ci">${r.info.length ? `<button type="button" class="rti" data-act="rp-obs" data-date="${r.date}" aria-label="Ver observação">i</button>` : ''}</td></tr>`).join('');
   return `<div class="calhead"><button class="ibtn" data-act="rep-prev" aria-label="Mês anterior">${ic('chevL')}</button><button type="button" class="rmon" data-act="rp-months" aria-label="Escolher o mês"><h2>${C.MONTHS[m]} <span class="muted" style="font-weight:600">${y}</span></h2>${ic('chevD')}</button><button class="ibtn" data-act="rep-next" aria-label="Próximo mês">${ic('chevR')}</button></div>
   <div class="rexp"><button class="btn sm" data-act="rep-pdf">${ic('download')}PDF</button><button class="btn sm" data-act="rep-img">${ic('image')}Imagem</button><a class="btn sm wa" data-act="rep-wa" data-native href="${esc(waLink(text, S.d.prefs.waPhone))}" target="_blank" rel="noopener">${ic('chat')}WhatsApp</a><button class="btn sm" data-act="rep-copy">${ic('copy')}Copiar</button></div>
   <div class="muted sm" style="margin:6px 4px 2px">${model.count}</div>
@@ -444,7 +444,7 @@ function rpMonthSheet() {
 }
 function rpObsSheet() {
   const date = S.sheet.date; const r = reportModel(buildReport(S.d, +date.slice(0, 4), +date.slice(5, 7) - 1), S.d.profile).rows.find((x) => x.date === date);
-  const obs = r ? r.obs : [];
+  const obs = r ? r.info : [];
   return `<div class="grab"></div><div class="row"><div class="sp"><div class="muted sm">${C.relDays(date)}</div><h3>${C.dateLong(date)}</h3></div><button class="ibtn" data-act="close" aria-label="Fechar">${ic('x')}</button></div>
   <div class="col" style="margin-top:12px;gap:10px">${obs.map((o) => `<div class="box"><b class="k">${esc(o.kind)}${o.time ? ' · ' + esc(o.time) : ''}</b><div>${esc(o.text)}</div></div>`).join('') || '<div class="muted sm">Nenhuma observação neste dia.</div>'}<button class="btn pri blk" data-act="rp-open-day" data-date="${date}">Abrir o dia para editar</button></div>`;
 }

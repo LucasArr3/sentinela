@@ -31,7 +31,7 @@ test('texto do WhatsApp: sem emoji, blocos de diurno e noturno e observações',
 });
 test('modelo do relatório: função e local separados, noturno com horário e posto, observação por dia', () => {
   const m = reportModel(buildReport(mk([...ev, { id: '9', type: 'ocorrencia', date: '2026-11-24', title: 'Falha na câmera' }]), 2026, 10), { name: 'Lucas' });
-  const r = m.rows.find((x) => x.date === '2026-11-24'); assert.equal(r.dia[0].func, 'Calibre 12'); assert.equal(r.dia[0].where, 'Bloco C');
+  const r = m.rows.find((x) => x.date === '2026-11-24'); assert.equal(r.dia[0].func, 'Calibre 12'); assert.equal(r.dia[0].where, ''); assert.ok(r.info.some((o) => o.post && /Bloco C/.test(o.text)));
   assert.deepEqual(r.noite.map((n) => `${n.time} ${n.post}`), ['18–20 G1', '20–22 G1', '00–02 G2']); assert.equal(r.obs[0].text, 'Falha na câmera'); assert.equal(r.obs[0].kind, 'Ocorrência');
 });
 test('PDF válido a partir de JPEGs', () => {
