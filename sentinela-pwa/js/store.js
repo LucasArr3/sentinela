@@ -51,6 +51,10 @@ export const Store = {
       d.prefs.markV = 4;
     }
     if (!Array.isArray(d.alarmGroups)) d.alarmGroups = [];
+    { const VM = /^v[ií]deo monitoramento$/i; // nome curto em todo o app
+      const fix = (x) => (typeof x === 'string' && VM.test(x.trim()) ? 'CFTV' : x);
+      for (const k of ['posts', 'dayPosts', 'dayNeedWhere']) if (Array.isArray(d[k])) d[k] = d[k].map(fix).filter((v, i, a2) => a2.indexOf(v) === i);
+      if (Array.isArray(d.events)) d.events.forEach((e) => { if (e && e.post) e.post = fix(e.post); }); }
     if (d.prefs && d.prefs.sound) d.prefs.sound = migrateSound(d.prefs.sound); if (Array.isArray(d.quarters)) d.quarters.forEach((q) => { if (q.sound) q.sound = migrateSound(q.sound); }); return { ...b, ...d, profile: { ...b.profile, ...d.profile }, scale: { ...b.scale, ...d.scale }, money: { ...b.money, ...d.money }, prefs: { ...b.prefs, ...d.prefs, accent: (d.prefs || {}).accent && !['#3b82f6', '#e8e8ea'].includes(d.prefs.accent) ? d.prefs.accent : '', ai: { ...b.prefs.ai, ...(d.prefs || {}).ai } }, quarters: Array.isArray(d.quarters) && d.quarters.length ? d.quarters : b.quarters, posts: Array.isArray(d.posts) ? d.posts : b.posts, holidays: Array.isArray(d.holidays) ? d.holidays : [], customSounds: Array.isArray(d.customSounds) ? d.customSounds : [], tags: Array.isArray(d.tags) ? d.tags : [] }; },
   save(id, data) { return wr(`${K}:data:${id}`, data); },
   async register({ name, email, password, guest = false }) {

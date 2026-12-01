@@ -8,7 +8,7 @@ import { startReminders, playSound, stopSound, SOUNDS, keepAwake, notify, askNot
 import { SOUND_CATS, soundLabel, DEFAULT_SOUND, isBuiltin } from './sounds.js';
 import { NativeAlarm, isNative, startListening, canListen, APK_URL, checkUpdate, openApkDownload } from './native.js';
 import { editPhoto, urlToDataUrl, bigGooglePhoto } from './photo.js';
-import { buildReport, reportText, renderReport, makePdf, dataUrlBytes, bytesB64, reportModel, reportOpts, REPORT_PRESETS, REPORT_DEFAULT } from './report.js';
+import { buildReport, reportText, renderReport, makePdf, dataUrlBytes, bytesB64, reportModel } from './report.js';
 import { signUp, signIn, signInGoogle, sendVerify, refreshVerified, GOOGLE_WEB_CLIENT_ID, resetPassword, backupUpload, backupDownload, getMeta, explain, checkAuthEnabled } from './cloud.js';
 
 const nowD = new Date();
@@ -427,43 +427,31 @@ function livroView() {
   <div class="list" id="livList">${livList()}</div>`;
 }
 const miniPreview = () => { const pr = S.d.prefs; const keep = pr.calView; if (['semanas', 'faixa', 'agenda', 'ano'].includes(keep)) pr.calView = ''; const h = calendar(); pr.calView = keep; return `<div class="mcal" aria-hidden="true"><div class="mcal-lb">Prévia ao vivo</div><div class="mcal-in">${h}</div></div>`; };
-const RP_TOG = [['dow', 'Dia da semana'], ['diaWhere', 'Local do posto diurno'], ['diaTime', 'Horário do diurno'], ['nightTime', 'Horário do quarto'], ['nightPost', 'Local do quarto'], ['extras', 'Extras'], ['total', 'Total de plantões'], ['header', 'Nome e unidade']];
-const RP_PRE = [['padrao', 'Padrão'], ['diurno', 'Só diurno'], ['noturno', 'Só noturno'], ['pordia', 'Por dia'], ['completo', 'Completo']];
-function rpFilterSheet() {
-  const o = reportOpts(S.d.prefs); const same = (a, b) => Object.keys(REPORT_DEFAULT).every((k) => a[k] === b[k]); const cur = RP_PRE.find(([k]) => same(o, REPORT_PRESETS[k]));
-  const seg = (act, items, val) => `<div class="seg">${items.map(([v, l]) => `<button class="${val === v ? 'on' : ''}" data-act="${act}" data-v="${v}">${l}</button>`).join('')}</div>`;
-  const grp = (title, rows) => `<div class="rfl">${title}</div><div class="fgrp">${rows}</div>`;
-  const row = (k, l) => `<label class="frow"><span>${l}</span><input type="checkbox" class="sw2" data-rpk="${k}" ${o[k] ? 'checked' : ''}></label>`;
-  return `<div class="grab"></div><div class="row"><h3 class="sp">Filtros do relatório</h3><button class="ibtn" data-act="close" aria-label="Fechar">${ic('x')}</button></div>
-  <div class="col" style="margin-top:12px;gap:8px">
-   <div class="rfl">Atalhos</div><div class="chips rpre">${RP_PRE.map(([k, l]) => `<button type="button" class="chip ${cur && cur[0] === k ? 'on' : ''}" data-act="rp-preset" data-v="${k}">${l}</button>`).join('')}</div>
-   <div class="rfl">Postos</div>${seg('rp-show', [['ambos', 'Diurno e noturno'], ['dia', 'Só diurno'], ['noite', 'Só noturno']], o.show)}
-   <div class="rfl">Organizar</div>${seg('rp-group', [['tipo', 'Por tipo'], ['dia', 'Por dia']], o.group)}
-   ${grp('Posto diurno', row('diaWhere', 'Local (Bloco A, Bloco C…)') + row('diaTime', 'Horário'))}
-   ${grp('Posto noturno', row('nightTime', 'Horário do quarto') + row('nightPost', 'Local do quarto'))}
-   ${grp('Mais', row('dow', 'Dia da semana') + row('extras', 'Extras') + row('total', 'Total de plantões') + row('header', 'Nome e unidade'))}
-   <button type="button" class="btn pri blk" data-act="close" style="margin-top:6px">Concluir</button>
-  </div>`;
-}
 function reportView() {
-  const { y, m } = S.rep; const o = reportOpts(S.d.prefs); const rep = buildReport(S.d, y, m); const text = reportText(rep, S.d.profile, o); const model = reportModel(rep, S.d.profile, o);
-  const same = (a, b) => Object.keys(REPORT_DEFAULT).every((k) => a[k] === b[k]); const cur = RP_PRE.find(([k]) => same(o, REPORT_PRESETS[k]));
-  const seg = (act, items, val) => `<div class="seg">${items.map(([v, l]) => `<button class="${val === v ? 'on' : ''}" data-act="${act}" data-v="${v}">${l}</button>`).join('')}</div>`;
-  const fsum = `${cur ? cur[1] : 'Personalizado'} · ${({ ambos: 'Diurno e noturno', dia: 'Só diurno', noite: 'Só noturno' })[o.show]}`;
-  const cfg = `<button type="button" class="rfbtn" data-act="rp-open">${ic('settings')}<b>Filtros</b><span>${fsum}</span><i>⌄</i></button>`;
-  const rtab = (s) => { const mc = Math.max(1, ...s.rows.flatMap((r) => r.lines.map((l) => (l.tag ? 2 : (l.cols || [l.text]).length)))); return `<div class="rlist"><table class="rtab"><tbody>${s.rows.map((r) => r.lines.map((l, i) => `<tr class="${i ? '' : 'g'}">${i ? '' : `<td class="rdc" rowspan="${r.lines.length}"><b>${C.fmtShort(r.date)}</b>${r.dow ? ` <span>${r.dow}</span>` : ''}</td>`}${l.tag ? `<td class="rtg">${l.tag}</td><td>${esc(l.text)}</td>` : (l.cols || [l.text]).map((t, k, arr) => `<td class="${k ? 'rc2' : 'rc1'}" ${k === arr.length - 1 && arr.length < mc ? `colspan="${mc - arr.length + 1}"` : ''}>${esc(t || '')}</td>`).join('')}</tr>`).join('')).join('')}</tbody></table></div>`; };
-  const secs = model.sections.filter((s) => s.rows.length).map((s) => `${s.title ? `<div class="h2 rsh">${s.icon} ${esc(s.title)}</div>` : ''}${rtab(s)}`).join('');
-  return `<div class="calhead"><button class="ibtn" data-act="rep-prev" aria-label="Mês anterior">${ic('chevL')}</button><h2 style="text-align:center">${C.MONTHS[m]} <span class="muted" style="font-weight:600">${y}</span></h2><button class="ibtn" data-act="rep-next" aria-label="Próximo mês">${ic('chevR')}</button></div>
+  const { y, m } = S.rep; const rep = buildReport(S.d, y, m); const text = reportText(rep, S.d.profile); const model = reportModel(rep, S.d.profile);
+  const dash = '<span class="muted">—</span>';
+  const rows = model.rows.map((r) => `<tr class="crow" data-act="rp-day" data-date="${r.date}"><td class="cdt">${C.fmtShort(r.date)}<small>${r.dow}</small></td><td class="cdia">${r.dia.length ? r.dia.map((d) => `<div class="cfn">${esc(d.func)}${d.time ? ` <span class="clc">(${esc(d.time)})</span>` : ''}</div>${d.where ? `<div class="clc">${esc(d.where)}</div>` : ''}`).join('') : dash}</td><td class="cq">${r.noite.length ? r.noite.map((n) => `<div>${esc(n.time)}</div>`).join('') : dash}</td><td class="cpo">${r.noite.map((n) => `<div>${esc(n.post)}</div>`).join('')}</td><td class="ci">${r.obs.length ? `<button type="button" class="rti" data-act="rp-obs" data-date="${r.date}" aria-label="Ver observação">i</button>` : ''}</td></tr>`).join('');
+  return `<div class="calhead"><button class="ibtn" data-act="rep-prev" aria-label="Mês anterior">${ic('chevL')}</button><button type="button" class="rmon" data-act="rp-months" aria-label="Escolher o mês"><h2>${C.MONTHS[m]} <span class="muted" style="font-weight:600">${y}</span></h2>${ic('chevD')}</button><button class="ibtn" data-act="rep-next" aria-label="Próximo mês">${ic('chevR')}</button></div>
   <div class="rexp"><button class="btn sm" data-act="rep-pdf">${ic('download')}PDF</button><button class="btn sm" data-act="rep-img">${ic('image')}Imagem</button><a class="btn sm wa" data-act="rep-wa" data-native href="${esc(waLink(text, S.d.prefs.waPhone))}" target="_blank" rel="noopener">${ic('chat')}WhatsApp</a><button class="btn sm" data-act="rep-copy">${ic('copy')}Copiar</button></div>
-  ${cfg}
-  ${model.count ? `<div class="muted sm" style="margin:2px 4px">${model.count}</div>` : ''}
-  ${model.empty ? '<div class="card empty">Nenhum registro neste mês.<br><span class="xs">Marque postos e quartos nos dias de plantão.</span></div>' : secs}
+  <div class="muted sm" style="margin:6px 4px 2px">${model.count}</div>
+  ${model.empty ? '<div class="card empty">Nenhum registro neste mês.<br><span class="xs">Marque postos e quartos de hora nos dias de plantão.</span></div>' : `<table class="rtb"><thead><tr><th>Data</th><th>Diurno</th><th colspan="2">Noturno</th><th></th></tr></thead><tbody>${rows}</tbody></table>`}
   <details class="sub" data-sec="rpwa" ${S.open.has('rpwa') ? 'open' : ''}><summary>Ver o texto do WhatsApp</summary><pre class="rtxt">${esc(text)}</pre></details>`;
+}
+function rpMonthSheet() {
+  const yy = S.rpm.y; const sel = S.rep.y === yy ? S.rep.m : -1;
+  return `<div class="grab"></div><div class="row"><button class="ibtn" data-act="rpm-y" data-v="-1" aria-label="Ano anterior">${ic('chevL')}</button><h3 class="sp" style="text-align:center">${yy}</h3><button class="ibtn" data-act="rpm-y" data-v="1" aria-label="Próximo ano">${ic('chevR')}</button></div>
+  <div class="mgrid">${C.MONTHS.map((n, i) => `<button type="button" class="${i === sel ? 'on' : ''}" data-act="rpm-pick" data-m="${i}">${n.slice(0, 3)}</button>`).join('')}</div>`;
+}
+function rpObsSheet() {
+  const date = S.sheet.date; const r = reportModel(buildReport(S.d, +date.slice(0, 4), +date.slice(5, 7) - 1), S.d.profile).rows.find((x) => x.date === date);
+  const obs = r ? r.obs : [];
+  return `<div class="grab"></div><div class="row"><div class="sp"><div class="muted sm">${C.relDays(date)}</div><h3>${C.dateLong(date)}</h3></div><button class="ibtn" data-act="close" aria-label="Fechar">${ic('x')}</button></div>
+  <div class="col" style="margin-top:12px;gap:10px">${obs.map((o) => `<div class="box"><b class="k">${esc(o.kind)}${o.time ? ' · ' + esc(o.time) : ''}</b><div>${esc(o.text)}</div></div>`).join('') || '<div class="muted sm">Nenhuma observação neste dia.</div>'}<button class="btn pri blk" data-act="rp-open-day" data-date="${date}">Abrir o dia para editar</button></div>`;
 }
 async function reportFile(kind) {
   const rep = buildReport(S.d, S.rep.y, S.rep.m); const prof = S.d.profile; const name = `relatorio-${C.ymKey(S.rep.y, S.rep.m)}`;
-  if (kind === 'pdf') { const pages = renderReport(rep, prof, { paged: true, opts: reportOpts(S.d.prefs) }); const jp = pages.map((cv) => ({ bytes: dataUrlBytes(cv.toDataURL('image/jpeg', 0.92)), w: cv.width, h: cv.height })); return { name: name + '.pdf', mime: 'application/pdf', bytes: makePdf(jp) }; }
-  const cv = renderReport(rep, prof, { paged: false, opts: reportOpts(S.d.prefs) })[0]; return { name: name + '.png', mime: 'image/png', bytes: dataUrlBytes(cv.toDataURL('image/png')) };
+  if (kind === 'pdf') { const pages = renderReport(rep, prof, { paged: true }); const jp = pages.map((cv) => ({ bytes: dataUrlBytes(cv.toDataURL('image/jpeg', 0.92)), w: cv.width, h: cv.height })); return { name: name + '.pdf', mime: 'application/pdf', bytes: makePdf(jp) }; }
+  const cv = renderReport(rep, prof, { paged: false })[0]; return { name: name + '.png', mime: 'image/png', bytes: dataUrlBytes(cv.toDataURL('image/png')) };
 }
 async function shareReportFile(f) {
   if (isNative()) return NativeAlarm.shareFile(f.name, f.mime, bytesB64(f.bytes));
@@ -900,7 +888,7 @@ function postPickSheet() {
   const chip = (on, act, v, label) => `<button type="button" class="chip ${on ? 'on' : ''}" data-act="${act}" data-v="${esc(v)}">${esc(label)}</button>`;
   return `<div class="grab"></div><div class="row"><div class="sp"><div class="muted sm">${C.dateLong(k.date)}</div><h3>Escolher posto</h3></div><button class="ibtn" data-act="pk-cancel" aria-label="Fechar">${ic('x')}</button></div>
   <div class="muted sm" style="margin:8px 0 12px">Os postos fixos da sua unidade</div><div class="pgrid3">${roles.map((r) => chip(k.post === r, 'pk-role', r, r)).join('')}${k.kind === 'noite' ? chip(k.post === '', 'pk-role', '', 'Sem posto') : ''}<button type="button" class="chip add" data-act="pk-new">${ic('plus')}Novo</button></div>
-  ${k.adding ? `<div class="row" style="margin-top:12px;gap:8px"><input id="pkNew" placeholder="${k.kind === 'dia' ? 'Novo posto do dia (ex.: Vídeo monitoramento)' : 'Novo posto (ex.: G3, Muralha)'}" maxlength="28" autocomplete="off"><button class="btn sm pri" data-act="pk-newok">Adicionar</button></div>` : ''}
+  ${k.adding ? `<div class="row" style="margin-top:12px;gap:8px"><input id="pkNew" placeholder="${k.kind === 'dia' ? 'Novo posto do dia (ex.: CFTV)' : 'Novo posto (ex.: G3, Muralha)'}" maxlength="28" autocomplete="off"><button class="btn sm pri" data-act="pk-newok">Adicionar</button></div>` : ''}
   ${k.kind === 'dia' && k.post && needsWhere(k.post) ? `<div class="b" style="margin:16px 0 8px">Em qual bloco?</div><div class="pgrid3">${wh.map((w) => chip(k.where === w, 'pk-where', w, w)).join('')}</div>` : ''}
   <button type="button" class="bigok" data-act="pk-ok">${k.kind === 'noite' && !k.old && k.old !== '' ? 'Continuar' : 'Concluir'}</button>`;
 }
@@ -995,7 +983,7 @@ function renderSheet() {
   if (!root.firstChild || (root.dataset.kind === 'ai') !== (sh.kind === 'ai')) { root.dataset.kind = sh.kind; root.innerHTML = `<div class="overlay" data-act="overlay"><div class="sheet" role="dialog" aria-modal="true"></div></div>`; }
   root.dataset.kind = sh.kind; const el = $('.sheet', root); const top = el.scrollTop;
   if (sh.kind === 'ai') assistant.mount(el);
-  else { el.innerHTML = { day: () => daySheet(sh.date), quartos: () => quartosSheet(sh.date), rpfilt: rpFilterSheet, qalarm: qAlarmSheet, alset: alSetSheet, agnew: agSheet, alform: alFormSheet, ppick: postPickSheet, qslots: slotsSheet, ptime: timeSheet, pform: postoForm, form: formSheet, pw: pwSheet, pinset: pinSheet, roster: rosterSheet }[sh.kind](); el.scrollTop = top; }
+  else { el.innerHTML = { day: () => daySheet(sh.date), quartos: () => quartosSheet(sh.date), rpmonth: rpMonthSheet, rpobs: rpObsSheet, qalarm: qAlarmSheet, alset: alSetSheet, agnew: agSheet, alform: alFormSheet, ppick: postPickSheet, qslots: slotsSheet, ptime: timeSheet, pform: postoForm, form: formSheet, pw: pwSheet, pinset: pinSheet, roster: rosterSheet }[sh.kind](); el.scrollTop = top; }
 }
 function openForm(base) {
   const T = C.TYPES[base.type]; const e = { turno: 'diurna', dir: 'passei', ...base };
@@ -1149,12 +1137,13 @@ const A = {
   'rep-prev': () => { shiftMonth(S.rep, -1); renderView(); }, 'rep-next': () => { shiftMonth(S.rep, 1); renderView(); },
   'rep-pdf': async () => { try { toast('Gerando PDF…'); await shareReportFile(await reportFile('pdf')); } catch (e) { toast('Não consegui gerar o PDF: ' + ((e && e.message) || e), 'err'); } },
   'rep-img': async () => { try { toast('Gerando imagem…'); await shareReportFile(await reportFile('img')); } catch (e) { toast('Não consegui gerar a imagem: ' + ((e && e.message) || e), 'err'); } },
-  'rp-preset': (el) => { S.d.prefs.report = { ...REPORT_PRESETS[el.dataset.v] }; save(); renderView(); renderSheet(); },
-  'rp-show': (el) => { S.d.prefs.report = { ...reportOpts(S.d.prefs), show: el.dataset.v }; save(); renderView(); renderSheet(); },
-  'rp-group': (el) => { S.d.prefs.report = { ...reportOpts(S.d.prefs), group: el.dataset.v }; save(); renderView(); renderSheet(); },
-  'rp-open': () => openSheet('rpfilt'),
-  'rp-tog': (el) => { const o = reportOpts(S.d.prefs); S.d.prefs.report = { ...o, [el.dataset.k]: !o[el.dataset.k] }; save(); renderView(); },
-  'rep-copy': async () => { const t = reportText(buildReport(S.d, S.rep.y, S.rep.m), S.d.profile, reportOpts(S.d.prefs)); try { await navigator.clipboard.writeText(t); toast('Relatório copiado ✅'); } catch { toast('Não consegui copiar', 'err'); } },
+  'rp-months': () => { S.rpm = { y: S.rep.y }; openSheet('rpmonth'); },
+  'rpm-y': (el) => { S.rpm.y += +el.dataset.v; renderSheet(); },
+  'rpm-pick': (el) => { S.rep = { y: S.rpm.y, m: +el.dataset.m }; closeSheet(); renderView(); },
+  'rp-day': (el) => openSheet('day', { date: el.dataset.date }),
+  'rp-obs': (el) => openSheet('rpobs', { date: el.dataset.date }),
+  'rp-open-day': (el) => { const dt = el.dataset.date; closeSheet(); setTimeout(() => openSheet('day', { date: dt }), 60); },
+  'rep-copy': async () => { const t = reportText(buildReport(S.d, S.rep.y, S.rep.m), S.d.profile); try { await navigator.clipboard.writeText(t); toast('Relatório copiado ✅'); } catch { toast('Não consegui copiar', 'err'); } },
   'qv-all': () => { S.qv.all = !S.qv.all; renderView(); },
   'qv-prev': () => { shiftMonth(S.qv, -1); render(); }, 'qv-next': () => { shiftMonth(S.qv, 1); render(); },
   'liv-prev': () => { shiftMonth(S.liv, -1); render(); }, 'liv-next': () => { shiftMonth(S.liv, 1); render(); },
@@ -1475,7 +1464,6 @@ document.addEventListener('change', async (ev) => {
   if (t.dataset.aon !== undefined) { const [gid, aid] = t.dataset.aon.split('|'); const g = grpOf(gid); const a = g && g.alarms.find((x) => x.id === aid); if (a) { a.on = t.checked; save(); renderView(); } return; }
   if (t.dataset.alwatch !== undefined) { S.d.prefs.watch = t.checked; save(); renderView(); renderSheet(); return; }
   if (t.dataset.mkset) { const k = t.dataset.mkset; const v = t.checked; if (t.dataset.pv) pvSet((pr) => { pr[k] = v; }, 'Ajuste da marcação'); else { S.d.prefs[k] = v; save(); render(); } return; }
-  if (t.dataset.rpk) { const o = reportOpts(S.d.prefs); S.d.prefs.report = { ...o, [t.dataset.rpk]: t.checked }; save(); renderView(); renderSheet(); return; }
   if (t.dataset.qlead !== undefined) { const q = S.d.quarters[+t.dataset.qlead]; if (q) { const n = Math.max(0, Math.min(720, Math.round(Number(t.value) || 0))); q.lead = n; delete q.at; save(); render(); } return; }
   if (t.dataset.qat !== undefined) { const q = S.d.quarters[+t.dataset.qat]; if (q) { if (/^\d{2}:\d{2}$/.test(t.value)) q.at = t.value; else delete q.at; save(); render(); } return; }
   if (t.dataset.marknote) { const e = S.d.events.find((x) => x.id === t.dataset.marknote); if (e) { e.note = t.value.trim(); save(); render(); } return; }

@@ -31,8 +31,9 @@ export function buildReport(state, y, m) {
     const noite = [...nights.values()].map((o) => ({ post: o.post, slots: o.slots.join(' · ') }));
     const qIdx = (id) => state.quarters.findIndex((x) => x.id === id);
     const quartos = quartosOn(state, date).map((e) => ({ i: qIdx(e.slot), q: state.quarters[qIdx(e.slot)], post: e.post || 'Sem posto' })).filter((x) => x.q).sort((a, b) => a.i - b.i).map((x) => ({ time: qLabel(x.q), post: x.post }));
+    const obs = state.events.filter((e) => (e.type === 'obs' || e.type === 'ocorrencia') && e.date === date).map((e) => ({ kind: e.type === 'ocorrencia' ? 'Ocorrência' : 'Observação', text: [e.title, e.note].filter(Boolean).join(' — ') || (e.type === 'ocorrencia' ? 'Ocorrência registrada' : 'Anotação'), time: e.time || '' }));
     if (worked) plantoes++;
-    if (worked || dia.length || noite.length) rows.push({ date, dow: WD3[new Date(`${date}T12:00:00`).getDay()], worked, dia, noite, quartos });
+    if (worked || dia.length || noite.length || obs.length) rows.push({ date, dow: WD3[new Date(`${date}T12:00:00`).getDay()], worked, dia, noite, quartos, obs });
   }
   const TUR = { diurna: 'Extra diurna', noturna: 'Extra noturna', h24: 'Extra 24h' };
   const extras = state.events.filter((e) => e.type === 'extra' && e.date.startsWith(`${y}-${String(m + 1).padStart(2, '0')}`)).sort((a, b) => a.date.localeCompare(b.date)).map((e) => ({ date: e.date, dow: WD3[new Date(`${e.date}T12:00:00`).getDay()], turno: TUR[e.turno] || 'Extra' }));
@@ -41,95 +42,73 @@ export function buildReport(state, y, m) {
 export const rowDia = (r) => r.dia.map((d) => d.post + (d.time ? ` (${d.time})` : '')).join(' / ') || (r.worked ? '—' : '');
 export const rowNoite = (r) => r.noite.map((n) => `${n.post} ${n.slots}`).join(' · ');
 
-/** Opções do relatório (o usuário escolhe o que mostrar). O padrão é: postos diurnos e noturnos, por tipo. */
-export const REPORT_DEFAULT = { show: 'ambos', group: 'tipo', dow: true, diaWhere: true, diaTime: false, nightTime: true, nightPost: true, total: true, extras: false, header: true };
-export const reportOpts = (prefs) => ({ ...REPORT_DEFAULT, ...((prefs && prefs.report) || {}) });
-export const REPORT_PRESETS = {
-  padrao: { ...REPORT_DEFAULT },
-  diurno: { ...REPORT_DEFAULT, show: 'dia' },
-  noturno: { ...REPORT_DEFAULT, show: 'noite' },
-  pordia: { ...REPORT_DEFAULT, group: 'dia' },
-  completo: { ...REPORT_DEFAULT, group: 'dia', diaTime: true, extras: true },
-};
+/** Relatório simples e fixo: tabela única com Data, Diurno (função e local) e Noturno (quarto de hora e posto). */
+export const REPORT_DEFAULT = {};
+export const REPORT_PRESETS = { padrao: {} };
+export const reportOpts = () => ({});
+const short = (t) => String(t || '').replace(/:00/g, '');
+const dowOf = (date) => WD3[new Date(`${date}T12:00:00`).getDay()].toLowerCase();
 
-/** Modelo único do relatório: o app, o texto do WhatsApp, a imagem e o PDF saem dele. */
-export function reportModel(rep, profile = {}, opts = {}) {
-  const o = { ...REPORT_DEFAULT, ...opts };
-  const nightFix = !o.nightTime && !o.nightPost ? { ...o, nightTime: true } : o;
-  const diaText = (d) => { const f = d.func || d.post; return (o.diaWhere && d.where ? `${f} · ${d.where}` : f) + (o.diaTime && d.time ? ` (${d.time})` : ''); };
-  const diaCols = (d) => [d.func || d.post, ...(o.diaWhere ? [d.where || ''] : []), ...(o.diaTime ? [d.time || ''] : [])];
-  const nightText = (n) => [nightFix.nightTime ? n.time : '', nightFix.nightPost ? n.post : ''].filter(Boolean).join(' · ');
-  const nightCols = (n) => [...(nightFix.nightTime ? [n.time] : []), ...(nightFix.nightPost ? [n.post] : [])];
-  const wantDia = o.show !== 'noite', wantNoite = o.show !== 'dia'; const sections = []; const dw = (r) => (o.dow ? r.dow : '');
-  if (o.group === 'dia') {
-    const rows = [];
-    for (const r of rep.rows) {
-      const lines = [];
-      if (wantDia && (r.worked || r.dia.length)) { const t = r.dia.map(diaText).join(' / ') || '—'; lines.push({ tag: 'Diurno', text: t, cols: ['Diurno', t] }); }
-      if (wantNoite && r.quartos.length) { const t = r.quartos.map(nightText).join(' · '); lines.push({ tag: 'Noturno', text: t, cols: ['Noturno', t] }); }
-      if (lines.length) rows.push({ date: r.date, dow: dw(r), lines });
-    }
-    sections.push({ title: '', icon: '', rows });
-  } else {
-    if (wantDia) sections.push({ title: 'Postos diurnos', icon: '☀️', rows: rep.rows.filter((r) => r.worked || r.dia.length).map((r) => ({ date: r.date, dow: dw(r), lines: r.dia.length ? r.dia.map((d) => ({ text: diaText(d), cols: diaCols(d) })) : [{ text: '—', cols: ['—'] }] })) });
-    if (wantNoite) sections.push({ title: 'Postos noturnos', icon: '🌙', rows: rep.rows.filter((r) => r.quartos.length).map((r) => ({ date: r.date, dow: dw(r), lines: r.quartos.map((n) => ({ text: nightText(n), cols: nightCols(n) })) })) });
-  }
-  if (o.extras && rep.extras && rep.extras.length) sections.push({ title: 'Extras', icon: '💰', rows: rep.extras.map((e) => ({ date: e.date, dow: dw(e), lines: [{ text: e.turno, cols: [e.turno] }] })) });
-  const who = o.header ? [profile.name, profile.rank, profile.unit].filter(Boolean).join(' · ') : '';
-  const count = o.total ? `${rep.plantoes} ${rep.plantoes === 1 ? 'plantão' : 'plantões'}` : '';
-  const empty = sections.every((s) => !s.rows.length);
-  return { title: 'Relatório de postos', month: `${MONTHS[rep.m]} de ${rep.y}`, who, count, sections, empty };
+/** Modelo único: o app, o texto do WhatsApp, a imagem e o PDF saem dele. */
+export function reportModel(rep, profile = {}) {
+  const rows = rep.rows.map((r) => ({
+    date: r.date, dow: dowOf(r.date),
+    dia: r.dia.map((d) => ({ func: d.func || d.post, where: d.where || '', time: d.time || '' })),
+    noite: r.quartos.map((n) => ({ time: short(n.time), post: n.post })),
+    obs: r.obs || [],
+  }));
+  const who = [profile.name, profile.rank, profile.unit].filter(Boolean).join(' · ');
+  const count = `${rep.plantoes} ${rep.plantoes === 1 ? 'plantão' : 'plantões'}`;
+  return { title: 'Relatório de postos', month: `${MONTHS[rep.m]} de ${rep.y}`, who, count, rows, empty: !rows.length };
 }
+const diaTxt = (d) => (d.where ? `${d.func} · ${d.where}` : d.func) + (d.time ? ` (${d.time})` : '');
 
-export function reportText(rep, profile = {}, opts = {}) {
-  const M = reportModel(rep, { name: profile.name, unit: profile.unit }, opts); const emo = { Diurno: '☀️', Noturno: '🌙' };
-  const L = [`📋 *Relatório de postos — ${MONTHS[rep.m]}/${rep.y}*`]; if (M.who) L.push(M.who); if (M.count) L.push(M.count); L.push('');
-  for (const s of M.sections) {
-    if (!s.rows.length) continue; if (s.title) L.push(`${s.icon} *${s.title}*`);
-    for (const r of s.rows) {
-      const d = `${fmtShort(r.date)}${r.dow ? ` (${r.dow})` : ''}`;
-      if (r.lines.length === 1 && !r.lines[0].tag) L.push(`${d} · ${r.lines[0].text}`);
-      else { L.push(`*${d}*`); for (const l of r.lines) L.push(l.tag ? `   ${emo[l.tag] || ''} ${l.tag}: ${l.text}` : `   • ${l.text}`); }
-    }
-    L.push('');
-  }
-  if (M.empty) L.push('Nenhum registro neste mês.');
-  while (L.length && L[L.length - 1] === '') L.pop();
+/** Texto para o WhatsApp: sem emoji, datas alinhadas em bloco de texto fixo. */
+export function reportText(rep, profile = {}) {
+  const M = reportModel(rep, { name: profile.name, unit: profile.unit });
+  const L = [`*RELATÓRIO DE POSTOS · ${M.month.toUpperCase()}*`]; if (M.who) L.push(M.who); L.push(M.count);
+  const dia = M.rows.filter((r) => r.dia.length); const noi = M.rows.filter((r) => r.noite.length); const obs = M.rows.filter((r) => r.obs.length);
+  const fx = (r) => `${fmtShort(r.date)} ${r.dow}`;
+  if (dia.length) { L.push('', '*POSTO DIURNO*', '```'); for (const r of dia) L.push(`${fx(r)}  ${r.dia.map(diaTxt).join(' / ')}`); L.push('```'); }
+  if (noi.length) { L.push('', '*POSTO NOTURNO*', '```'); for (const r of noi) L.push(`${fx(r)}  ${r.noite.map((n) => `${n.time} ${n.post}`).join(' · ')}`); L.push('```'); }
+  if (obs.length) { L.push('', '*OBSERVAÇÕES*'); for (const r of obs) for (const o of r.obs) L.push(`${fx(r)} — ${o.text}`); }
+  if (M.empty) L.push('', 'Nenhum registro neste mês.');
   return L.join('\n');
 }
 
 // ---------------- imagem (canvas) ----------------
 const W = 1240, PH = 1754, M = 76;
-export function renderReport(rep, profile = {}, { paged = true, opts = {} } = {}) {
-  const model = reportModel(rep, profile, opts); const pages = []; let cv, c, y;
+export function renderReport(rep, profile = {}, { paged = true } = {}) {
+  const model = reportModel(rep, profile); const pages = []; let cv, c, y;
   const F = (w, s) => `${w} ${s}px "Helvetica Neue", Helvetica, Arial, sans-serif`;
   const mk = (h) => { cv = document.createElement('canvas'); cv.width = W; cv.height = h; c = cv.getContext('2d'); c.fillStyle = '#fff'; c.fillRect(0, 0, W, h); pages.push(cv); y = M; };
   const txt = (t, x, yy, font, color = '#111827', align = 'left') => { c.font = font; c.fillStyle = color; c.textAlign = align; c.fillText(t, x, yy); };
   const wrap = (t, max, font) => { c.font = font; const out = []; let cur = ''; for (const w of String(t).split(' ')) { const tt = cur ? cur + ' ' + w : w; if (c.measureText(tt).width > max && cur) { out.push(cur); cur = w; } else cur = tt; } if (cur) out.push(cur); return out; };
-  const X1 = M, X2 = M + 270, LH = 36; const GAP = 44; const avail = W - M - X2;
-  c = document.createElement('canvas').getContext('2d'); const FB = F('700', 26);
-  // larguras de cada coluna por seção: todas as linhas ficam alinhadas na mesma coluna
-  const widths = model.sections.map((s) => { const w = []; for (const r of s.rows) for (const l of r.lines) { if (l.tag) continue; (l.cols || [l.text]).forEach((t, k) => { c.font = FB; w[k] = Math.max(w[k] || 0, c.measureText(t || '').width); }); } return w; });
-  const tagged = (r) => r.lines.some((l) => l.tag);
-  const meas = model.sections.map((s) => s.rows.map((r) => { if (!tagged(r)) return { h: r.lines.length * LH + 26, ls: null }; const ls = []; for (const l of r.lines) { const ws = wrap(l.text, avail - 150, FB); ws.forEach((w, k) => ls.push({ tag: k === 0 ? l.tag : '', text: w })); } return { ls, h: Math.max(ls.length, 1) * LH + 26 }; }));
-  const totalH = M + 330 + model.sections.reduce((n, s, i) => n + (s.title ? 90 : 20) + meas[i].reduce((a, b) => a + b.h, 0), 0) + 140;
+  const XD = M, XF = M + 230, XQ = M + 640, XP = M + 830; const COLW = XQ - XF - 30; const LH = 36;
+  c = document.createElement('canvas').getContext('2d');
+  const meas = model.rows.map((r) => {
+    const dl = []; for (const d of r.dia) { for (const w of wrap(d.func + (d.time ? ` (${d.time})` : ''), COLW, F('800', 27))) dl.push({ t: w, f: true }); if (d.where) dl.push({ t: d.where, f: false }); }
+    const nh = r.noite.length * LH; const dh = dl.reduce((n, l) => n + (l.f ? LH : 30), 0);
+    const ol = []; for (const o of r.obs) for (const w of wrap(`${o.kind}: ${o.text}`, W - 2 * M - 230, F('', 23))) ol.push(w);
+    return { dl, h: Math.max(nh, dh, 40) + 28 + ol.length * 30, ol, base: Math.max(nh, dh, 40) };
+  });
+  const totalH = M + 300 + meas.reduce((a, b) => a + b.h, 0) + 160;
   mk(paged ? PH : Math.max(900, totalH));
   const foot = () => { txt(`${model.month} · Sentinela Tático`, M, cv.height - 52, F('', 21), '#94a3b8'); if (paged) txt(`Página ${pages.length}`, W - M, cv.height - 52, F('', 21), '#94a3b8', 'right'); };
-  const sec = (s) => { if (!s.title) return; y += 34; txt(s.title.toUpperCase(), M, y, F('800', 24), '#475569'); y += 14; c.fillStyle = '#cbd5e1'; c.fillRect(M, y, W - 2 * M, 2); y += 10; };
-  txt(model.title, M, y + 34, F('800', 48), '#0f172a'); y += 82; txt(model.month + (model.count ? ` · ${model.count}` : ''), M, y, F('600', 28), '#475569'); y += 38;
+  const head = () => { txt('DATA', XD, y, F('800', 20), '#64748b'); txt('DIURNO', XF, y, F('800', 20), '#64748b'); txt('NOTURNO', XQ, y, F('800', 20), '#64748b'); y += 14; c.fillStyle = '#cbd5e1'; c.fillRect(M, y, W - 2 * M, 2); y += 4; };
+  txt(model.title, M, y + 34, F('800', 48), '#0f172a'); y += 82; txt(`${model.month} · ${model.count}`, M, y, F('600', 28), '#475569'); y += 38;
   if (model.who) { txt(model.who, M, y, F('', 25), '#64748b'); y += 30; }
-  y += 24;
-  if (model.empty) { y += 50; txt('Nenhum registro neste mês.', M, y, F('', 26), '#64748b'); }
-  model.sections.forEach((s, si) => {
-    if (!s.rows.length) return; sec(s);
-    s.rows.forEach((r, i) => {
-      const mm = meas[si][i]; if (paged && y + mm.h > PH - 110) { foot(); mk(PH); if (s.title) { y += 10; txt(s.title.toUpperCase() + ' (cont.)', M, y + 20, F('800', 22), '#475569'); y += 44; } }
-      if (i % 2 === 0) { c.fillStyle = '#f8fafc'; c.fillRect(M - 12, y, W - 2 * M + 24, mm.h); }
-      const mid = y + mm.h / 2 + 10; txt(fmtShort(r.date), X1, mid, F('800', 28)); if (r.dow) txt(r.dow, X1 + 100, mid, F('600', 22), '#94a3b8');
-      if (mm.ls) mm.ls.forEach((l, k) => { const base = y + 16 + 26; if (l.tag) txt(l.tag, X2, base + k * LH, F('800', 20), '#94a3b8'); txt(l.text, X2 + 150, base + k * LH, FB, '#0f172a'); });
-      else r.lines.forEach((l, k) => { const base = y + 16 + 26 + k * LH; let x = X2; (l.cols || [l.text]).forEach((t, ci) => { txt(t || '', x, base, FB, ci === 0 ? '#0f172a' : '#334155'); x += (widths[si][ci] || 0) + GAP; }); });
-      y += mm.h;
-    });
+  y += 44;
+  if (model.empty) { txt('Nenhum registro neste mês.', M, y, F('', 26), '#64748b'); }
+  else head();
+  model.rows.forEach((r, i) => {
+    const mm = meas[i]; if (paged && y + mm.h > PH - 110) { foot(); mk(PH); y += 20; head(); }
+    if (i % 2 === 0) { c.fillStyle = '#f8fafc'; c.fillRect(M - 12, y, W - 2 * M + 24, mm.h); }
+    const top = y + 18 + 26; txt(fmtShort(r.date), XD, top, F('800', 28)); txt(r.dow, XD + 104, top, F('600', 22), '#94a3b8');
+    let yy = top; for (const l of mm.dl) { txt(l.t, XF, yy, l.f ? F('800', 27) : F('', 23), l.f ? '#0f172a' : '#64748b'); yy += l.f ? LH : 30; if (!l.f) yy -= 0; }
+    r.noite.forEach((n, k) => { txt(n.time, XQ, top + k * LH, F('600', 26), '#64748b'); txt(n.post, XP, top + k * LH, F('800', 27), '#0f172a'); });
+    mm.ol.forEach((l, k) => txt(l, XF, y + 18 + mm.base + 14 + 22 + k * 30 - 8, F('', 23), '#64748b'));
+    y += mm.h;
   });
   foot(); if (!paged) { const out = document.createElement('canvas'); out.width = W; out.height = Math.min(cv.height, Math.ceil(y + 100)); out.getContext('2d').drawImage(cv, 0, 0); return [out]; }
   return pages;

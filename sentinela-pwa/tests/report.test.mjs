@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { DEFAULT_QUARTERS, DEFAULT_POSTS, defaultScale } from '../js/core.js';
-import { buildReport, reportText, reportModel, REPORT_PRESETS, makePdf, dayPostEntries, rowDia, rowNoite } from '../js/report.js';
+import { buildReport, reportText, reportModel, makePdf, dayPostEntries, rowDia, rowNoite } from '../js/report.js';
 const Q = DEFAULT_QUARTERS; const qid = (h) => Q.find((q) => q.start.slice(0, 2) === h).id;
 const mk = (events) => ({ scale: defaultScale('2026-11-24'), quarters: Q, posts: DEFAULT_POSTS, events, profile: { name: 'Lucas' }, prefs: {} });
 const ev = [
@@ -21,19 +21,18 @@ test('lista só dias de plantão ou com posto, sem extras', () => {
   const r = buildReport(mk(ev), 2026, 10); assert.ok(r.rows.every((x) => x.worked || x.dia.length || x.noite.length)); assert.equal(r.rows.find((x) => x.date === '2026-11-26'), undefined);
   assert.ok(r.plantoes >= 2);
 });
-test('texto do WhatsApp: diurnos com data e posto, noturnos com quarto e local', () => {
-  const t = reportText(buildReport(mk(ev), 2026, 10), { name: 'Lucas', unit: 'Unidade X' });
-  assert.match(t, /Relatório de postos — Novembro\/2026/);
-  assert.match(t, /☀️ \*Postos diurnos\*/); assert.match(t, /28\/11 \(Sáb\) · Chefe de bloco · Bloco A/);
-  assert.match(t, /🌙 \*Postos noturnos\*/); assert.match(t, /\*24\/11 \(Ter\)\*\n   • 18:00–20:00 · G1\n   • 20:00–22:00 · G1\n   • 00:00–02:00 · G2/);
+test('texto do WhatsApp: sem emoji, blocos de diurno e noturno e observações', () => {
+  const e2 = [...ev, { id: '9', type: 'obs', date: '2026-11-28', note: 'Troca de posto às 13h' }];
+  const t = reportText(buildReport(mk(e2), 2026, 10), { name: 'Lucas', unit: 'Unidade X' });
+  assert.match(t, /\*RELATÓRIO DE POSTOS · NOVEMBRO DE 2026\*/); assert.ok(!/[\u{1F300}-\u{1FAFF}\u2600-\u27BF]/u.test(t));
+  assert.match(t, /\*POSTO DIURNO\*\n```\n/); assert.match(t, /28\/11 sáb {2}Chefe de bloco · Bloco A/);
+  assert.match(t, /\*POSTO NOTURNO\*/); assert.match(t, /24\/11 ter {2}18–20 G1 · 20–22 G1 · 00–02 G2/);
+  assert.match(t, /\*OBSERVAÇÕES\*\n28\/11 sáb — Troca de posto às 13h/);
 });
-test('relatório personalizável: só noturno, só diurno, por dia e dados opcionais', () => {
-  const rep = buildReport(mk(ev), 2026, 10);
-  const tn = reportText(rep, {}, REPORT_PRESETS.noturno); assert.ok(!/Postos diurnos/.test(tn)); assert.match(tn, /Postos noturnos/);
-  const td = reportText(rep, {}, REPORT_PRESETS.diurno); assert.ok(!/Postos noturnos/.test(td)); assert.match(td, /\*24\/11 \(Ter\)\*\n   • Calibre 12 · Bloco C\n   • G1/);
-  const tp = reportText(rep, {}, REPORT_PRESETS.pordia); assert.match(tp, /\*28\/11 \(Sáb\)\*\n   ☀️ Diurno: Chefe de bloco · Bloco A/);
-  const tc = reportText(rep, {}, { ...REPORT_PRESETS.completo }); assert.match(tc, /Diurno: Calibre 12 · Bloco C \(08:00–14:00\) \/ G1 \(14:00–18:00\)/); assert.match(tc, /Extras/); assert.match(tc, /26\/11 \(Qui\) · Extra diurna/);
-  const sem = reportModel(rep, {}, { dow: false, nightPost: false }); assert.ok(sem.sections[1].rows[0].lines[0].text === '18:00–20:00'); assert.equal(sem.sections[0].rows[0].dow, '');
+test('modelo do relatório: função e local separados, noturno com horário e posto, observação por dia', () => {
+  const m = reportModel(buildReport(mk([...ev, { id: '9', type: 'ocorrencia', date: '2026-11-24', title: 'Falha na câmera' }]), 2026, 10), { name: 'Lucas' });
+  const r = m.rows.find((x) => x.date === '2026-11-24'); assert.equal(r.dia[0].func, 'Calibre 12'); assert.equal(r.dia[0].where, 'Bloco C');
+  assert.deepEqual(r.noite.map((n) => `${n.time} ${n.post}`), ['18–20 G1', '20–22 G1', '00–02 G2']); assert.equal(r.obs[0].text, 'Falha na câmera'); assert.equal(r.obs[0].kind, 'Ocorrência');
 });
 test('PDF válido a partir de JPEGs', () => {
   const jpg = new Uint8Array([0xff, 0xd8, 0xff, 0xd9]); const pdf = makePdf([{ bytes: jpg, w: 10, h: 10 }]); const s = Buffer.from(pdf).toString('latin1'); assert.ok(s.startsWith('%PDF-1.4')); assert.ok(s.trimEnd().endsWith('%%EOF')); assert.match(s, /\/Count 1/);
