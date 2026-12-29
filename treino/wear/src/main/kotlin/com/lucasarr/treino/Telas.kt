@@ -50,7 +50,7 @@ private val corDescanso get() = Color(Repositorio.dados.ajustes.cor.descanso)
 private fun Pilula(texto: String, modifier: Modifier = Modifier, cor: Color = botao, aoTocar: () -> Unit) {
     Text(
         texto,
-        modifier.background(cor, RoundedCornerShape(30.dp)).clickable(onClick = aoTocar).padding(horizontal = 14.dp, vertical = 9.dp),
+        modifier.background(cor, RoundedCornerShape(30.dp)).clickable(onClick = aoTocar).padding(horizontal = 12.dp, vertical = 7.dp),
         color = if (cor == botao) Color.White else Color.Black,
         fontSize = 14.sp, fontWeight = FontWeight.ExtraBold, textAlign = TextAlign.Center, maxLines = 1,
     )
@@ -71,9 +71,9 @@ private fun Anel(parte: Float, cor: Color) {
 @Composable
 private fun Centro(conteudo: @Composable () -> Unit) {
     Column(
-        Modifier.fillMaxSize().padding(horizontal = 18.dp),
+        Modifier.fillMaxSize().padding(horizontal = 18.dp, vertical = 12.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(3.dp, Alignment.CenterVertically),
+        verticalArrangement = Arrangement.spacedBy(2.dp, Alignment.CenterVertically),
     ) { conteudo() }
 }
 
@@ -178,12 +178,12 @@ private fun Treinando(sessao: Sessao) {
             Anel((Descanso.fim - relogio).toFloat() / Descanso.total, corDescanso)
             Centro {
                 Text("DESCANSO", color = cinza, fontSize = 12.sp)
-                Text("%d:%02d".format(falta / 60, falta % 60), color = Color.White, fontSize = 48.sp, fontWeight = FontWeight.ExtraBold)
+                Text("%d:%02d".format(falta / 60, falta % 60), color = Color.White, fontSize = 40.sp, fontWeight = FontWeight.ExtraBold)
                 if (ex != null) {
-                    Text("A seguir: série $numeroDaSerie de ${ex.series}", color = cinza, fontSize = 12.sp)
-                    Text("${numero(carga)} kg × $reps", color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                    Text("A seguir: série $numeroDaSerie de ${ex.series}", color = cinza, fontSize = 11.sp)
+                    Text("${numero(carga)} kg × $reps", color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Bold)
                 }
-                Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(4.dp), modifier = Modifier.padding(top = 4.dp, bottom = 10.dp)) {
                     Pilula("−15") { Descanso.somar(context, -15) }
                     Pilula("Pular", cor = corDescanso) { Descanso.cancelar(context) }
                     Pilula("+15") { Descanso.somar(context, 15) }
@@ -205,19 +205,19 @@ private fun Treinando(sessao: Sessao) {
                 Text(
                     "%d:%02d".format(segundos / 60, segundos % 60) +
                         (vivo.fc?.let { "  ♥ $it" } ?: "") + (vivo.kcal?.let { "  $it kcal" } ?: ""),
-                    color = cinza, fontSize = 12.sp,
+                    color = cinza, fontSize = 11.sp,
                 )
-                Text(ex.nome, color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, maxLines = 2, lineHeight = 16.sp)
-                Text("Série $numeroDaSerie de ${ex.series}", color = cinza, fontSize = 12.sp)
+                Text(ex.nome, color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, maxLines = 2, lineHeight = 14.sp, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(horizontal = 8.dp))
+                Text("Série $numeroDaSerie de ${ex.series}", color = cinza, fontSize = 11.sp)
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Valor(numero(carga), "kg") { painel = Painel.CARGA }
                     Valor("$reps", if (ex.emSegundos) "seg" else "reps") { painel = Painel.REPS }
                 }
-                Pilula("✓ Concluir", Modifier.fillMaxWidth(0.75f), destaque) {
+                Pilula("✓ Concluir", Modifier.fillMaxWidth(0.7f), destaque) {
                     Acoes.gravarSerie(sessao.id, ex, numeroDaSerie, carga, reps)
                     Descanso.comecar(context, ex.descansoSeg)
                 }
-                Text("Exercícios", Modifier.clickable { painel = Painel.LISTA }.padding(horizontal = 16.dp, vertical = 3.dp), color = cinza, fontSize = 12.sp)
+                Text("Exercícios", Modifier.clickable { painel = Painel.LISTA }.padding(horizontal = 16.dp, vertical = 1.dp), color = cinza, fontSize = 11.sp)
             }
         }
     }
@@ -226,11 +226,11 @@ private fun Treinando(sessao: Sessao) {
 @Composable
 private fun Valor(valor: String, unidade: String, aoTocar: () -> Unit) {
     Column(
-        Modifier.background(botao, RoundedCornerShape(14.dp)).clickable(onClick = aoTocar).padding(horizontal = 16.dp, vertical = 2.dp),
+        Modifier.background(botao, RoundedCornerShape(14.dp)).clickable(onClick = aoTocar).padding(horizontal = 16.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Text(valor, color = Color.White, fontSize = 26.sp, fontWeight = FontWeight.ExtraBold)
-        Text(unidade, color = cinza, fontSize = 11.sp)
+        Text(valor, color = Color.White, fontSize = 21.sp, fontWeight = FontWeight.ExtraBold)
+        Text(unidade, color = cinza, fontSize = 10.sp, lineHeight = 11.sp)
     }
 }
 
