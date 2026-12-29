@@ -19,15 +19,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 
 private const val DIA_MS = 86_400_000L
 
@@ -36,8 +32,6 @@ fun TelaAjustes() {
     val ajustes = Repositorio.dados.ajustes
     val context = LocalContext.current
     var escolher by remember { mutableStateOf<String?>(null) }
-    var baixando by remember { mutableStateOf(false) }
-    val tarefas = rememberCoroutineScope()
 
     val salvar = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri: Uri? ->
         if (uri == null) return@rememberLauncherForActivityResult
@@ -82,20 +76,6 @@ fun TelaAjustes() {
             Text("Primeiras 4 semanas", fontWeight = FontWeight.Bold)
             Suave(ajustes.inicioPrograma?.let { "Início: ${data(it)}" } ?: "Começam no primeiro treino encerrado.")
             BotaoMenor("Mudar a data de início") { escolher = "inicio" }
-        }
-        Cartao {
-            Text("Animações", fontWeight = FontWeight.Bold)
-            Suave("Baixe uma vez (cerca de 6 MB) para ver sem internet.")
-            BotaoGrande(if (baixando) "BAIXANDO…" else "BAIXAR ANIMAÇÕES", cor = Cores.botao) {
-                if (!baixando) {
-                    baixando = true
-                    tarefas.launch {
-                        val faltam = withContext(Dispatchers.IO) { Fotos.baixarTodas(context.applicationContext) }
-                        Repositorio.aviso = if (faltam == 0) "Animações salvas no celular." else "Faltaram $faltam fotos. Verifique a internet e toque de novo."
-                        baixando = false
-                    }
-                }
-            }
         }
         Cartao {
             Text("Backup", fontWeight = FontWeight.Bold)

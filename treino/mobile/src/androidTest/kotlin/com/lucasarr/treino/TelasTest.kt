@@ -40,7 +40,7 @@ class TelasTest {
             tocar("INICIAR TREINO A")
             foto("02-treino-foco")
             tocar("▶ Como fazer")
-            foto("03-como-fazer", 8000)
+            foto("03-como-fazer")
             tocar("Fechar")
             tocar("⇄ Trocar")
             foto("04-trocar")

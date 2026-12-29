@@ -6,3 +6,4 @@
 O GitHub Actions compila e publica o APK na versão `treino-latest`.
 Segredos necessários: `TREINO_KEYSTORE_BASE64` e `TREINO_KEYSTORE_PASSWORD`.
 A chave nunca entra no código.
+- `mobile/src/main/assets/desenhos/`: figuras CC BY-SA 4.0 (ver CREDITOS.md).

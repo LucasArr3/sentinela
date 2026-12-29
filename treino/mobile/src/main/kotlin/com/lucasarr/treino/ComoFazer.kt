@@ -1,16 +1,14 @@
 package com.lucasarr.treino
 
-import android.content.Context
 import android.graphics.BitmapFactory
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -26,76 +24,33 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import java.io.File
-import java.net.HttpURLConnection
-import java.net.URL
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.withContext
 
-/** Fotos baixadas direto da fonte e guardadas no celular. Não vão dentro do app. */
-object Fotos {
-    private const val BASE = "https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/"
-
-    fun obter(context: Context, pasta: String, n: Int): File? {
-        val destino = File(context.filesDir, "fotos/${pasta}_$n.jpg")
-        if (destino.exists()) return destino
-        return runCatching {
-            destino.parentFile!!.mkdirs()
-            val temporario = File.createTempFile("foto", ".parte", destino.parentFile)
-            val conexao = URL("$BASE$pasta/$n.jpg").openConnection() as HttpURLConnection
-            conexao.connectTimeout = 10_000
-            conexao.readTimeout = 15_000
-            try {
-                check(conexao.responseCode == 200)
-                conexao.inputStream.use { entrada -> temporario.outputStream().use(entrada::copyTo) }
-                check(temporario.renameTo(destino))
-                destino
-            } finally {
-                temporario.delete()
-                conexao.disconnect()
-            }
-        }.getOrNull()
-    }
-
-    /** Devolve quantas fotos ficaram faltando. */
-    fun baixarTodas(context: Context): Int =
-        Catalogo.todos.sumOf { g -> (0..1).count { obter(context, g.pasta, it) == null } }
-}
-
-/** Alterna as fotos do começo e do fim do movimento. */
+/** Alterna o desenho do começo e do fim do movimento. Os desenhos vão dentro do app. */
 @Composable
-private fun Animacao(pasta: String) {
+private fun Animacao(desenho: String) {
     val context = LocalContext.current
-    var fotos by remember(pasta) { mutableStateOf<List<ImageBitmap>?>(null) }
-    var tentativa by remember(pasta) { mutableIntStateOf(0) }
-    var quadro by remember(pasta) { mutableIntStateOf(0) }
-    LaunchedEffect(pasta, tentativa) {
-        fotos = withContext(Dispatchers.IO) {
-            (0..1).mapNotNull { n ->
-                Fotos.obter(context, pasta, n)?.let { BitmapFactory.decodeFile(it.path)?.asImageBitmap() }
-            }
+    val quadros = remember(desenho) {
+        listOf(1, 3).map { n ->
+            context.assets.open("desenhos/$desenho/$n.png").use { BitmapFactory.decodeStream(it).asImageBitmap() }
         }
+    }
+    var quadro by remember(desenho) { mutableIntStateOf(0) }
+    LaunchedEffect(desenho) {
         while (true) {
             delay(900)
             quadro++
         }
     }
     Box(
-        Modifier.fillMaxWidth().aspectRatio(1.5f).background(Cores.botao, RoundedCornerShape(14.dp)),
+        Modifier.fillMaxWidth().aspectRatio(1f).background(Cores.fundo, RoundedCornerShape(14.dp)),
         contentAlignment = Alignment.Center,
     ) {
-        val lista = fotos
-        when {
-            lista == null -> Suave("Carregando…")
-            lista.isEmpty() -> Text("Sem internet. Toque para tentar de novo.", Modifier.clickable { fotos = null; tentativa++ }.padding(16.dp))
-            else -> Image(lista[quadro % lista.size], "Demonstração do movimento", Modifier.fillMaxWidth())
-        }
+        Image(quadros[quadro % quadros.size], "Demonstração do movimento", Modifier.fillMaxSize())
     }
 }
 
@@ -106,10 +61,10 @@ fun DialogoComoFazer(guia: Guia, aoFechar: () -> Unit) {
         title = { Text(guia.nome, fontWeight = FontWeight.Bold) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Animacao(guia.pasta)
+                Animacao(guia.desenho)
                 guia.passos.forEachIndexed { i, passo -> Text("${i + 1}. $passo") }
                 guia.obs?.let { Text(it, color = Cores.alerta) }
-                Suave("Fotos: free-exercise-db")
+                Suave("Desenhos: workout-guide e Everkinetic (CC BY-SA 4.0)")
             }
         },
         confirmButton = { TextButton(onClick = aoFechar) { Text("Fechar") } },
