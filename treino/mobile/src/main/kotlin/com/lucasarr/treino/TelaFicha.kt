@@ -1,0 +1,131 @@
+package com.lucasarr.treino
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+
+private enum class Modo { NOVO, EDITAR, TROCAR }
+
+@Composable
+fun TelaFicha() {
+    var letra by rememberSaveable { mutableStateOf("A") }
+    var editando by remember { mutableStateOf<Pair<Modo, Int>?>(null) }
+    var remover by remember { mutableStateOf<Int?>(null) }
+    val lista = Repositorio.dados.treinos.first { it.letra == letra }.exercicios
+
+    fun mover(de: Int, para: Int) {
+        if (para !in lista.indices) return
+        Acoes.salvarTreino(letra, lista.toMutableList().apply { add(para, removeAt(de)) })
+    }
+
+    LazyColumn(Modifier.fillMaxSize().padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        item {
+            Titulo("Ficha")
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                LETRAS.forEach { l ->
+                    if (l == letra) BotaoGrande(l, Modifier.weight(1f)) {}
+                    else BotaoGrande(l, Modifier.weight(1f), Cores.cartao) { letra = l }
+                }
+            }
+        }
+        itemsIndexed(lista, key = { _, e -> e.id }) { i, ex ->
+            Cartao {
+                Text(ex.nome, fontWeight = FontWeight.Bold, fontSize = 17.sp)
+                Suave("${ex.alvo} • descanso ${ex.descansoSeg} s")
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    BotaoMenor("↑", Modifier.weight(1f)) { mover(i, i - 1) }
+                    BotaoMenor("↓", Modifier.weight(1f)) { mover(i, i + 1) }
+                    BotaoMenor("Editar", Modifier.weight(2f)) { editando = Modo.EDITAR to i }
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    BotaoMenor("Trocar", Modifier.weight(1f)) { editando = Modo.TROCAR to i }
+                    BotaoMenor("Remover", Modifier.weight(1f)) { remover = i }
+                }
+            }
+        }
+        item { BotaoGrande("+ NOVO EXERCÍCIO") { editando = Modo.NOVO to lista.size } }
+    }
+
+    editando?.let { (modo, i) ->
+        Formulario(modo, lista.getOrNull(i), { editando = null }) { novo ->
+            val nova = lista.toMutableList()
+            if (modo == Modo.NOVO) nova.add(novo) else nova[i] = novo
+            Acoes.salvarTreino(letra, nova)
+        }
+    }
+    remover?.let { i ->
+        Confirmar("Remover ${lista[i].nome}? O histórico continua salvo.", "Remover", { remover = null }) {
+            Acoes.salvarTreino(letra, lista.filterIndexed { j, _ -> j != i })
+        }
+    }
+}
+
+/** Editar mantém o histórico do exercício; trocar começa um histórico novo. */
+@Composable
+private fun Formulario(modo: Modo, base: Exercicio?, aoFechar: () -> Unit, aoSalvar: (Exercicio) -> Unit) {
+    var nome by remember { mutableStateOf(if (modo == Modo.TROCAR) "" else base?.nome ?: "") }
+    var series by remember { mutableStateOf("${base?.series ?: 3}") }
+    var min by remember { mutableStateOf("${base?.repsMin ?: 10}") }
+    var max by remember { mutableStateOf("${base?.repsMax ?: 12}") }
+    var descanso by remember { mutableStateOf("${base?.descansoSeg ?: 75}") }
+    var segundos by remember { mutableStateOf(base?.emSegundos ?: false) }
+    var lado by remember { mutableStateOf(base?.porLado ?: false) }
+
+    AlertDialog(
+        onDismissRequest = aoFechar,
+        title = { Text(if (modo == Modo.NOVO) "Novo exercício" else if (modo == Modo.TROCAR) "Trocar exercício" else "Editar exercício") },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedTextField(nome, { nome = it }, Modifier.fillMaxWidth(), label = { Text("Nome") }, singleLine = true)
+                CampoNumero("Séries", series) { series = it }
+                CampoNumero("Repetições (mínimo)", min) { min = it }
+                CampoNumero("Repetições (máximo)", max) { max = it }
+                CampoNumero("Descanso (segundos)", descanso) { descanso = it }
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Checkbox(segundos, { segundos = it })
+                    Text("Contar em segundos")
+                }
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Checkbox(lado, { lado = it })
+                    Text("Por lado")
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = {
+                val s = series.toIntOrNull()?.coerceIn(1, 10) ?: return@TextButton
+                val a = min.toIntOrNull()?.coerceIn(1, 999) ?: return@TextButton
+                val b = max.toIntOrNull()?.coerceIn(a, 999) ?: a
+                val pausa = descanso.toIntOrNull()?.coerceIn(0, 900) ?: return@TextButton
+                if (nome.isBlank()) return@TextButton
+                val id = if (modo == Modo.EDITAR && base != null) base.id else novoId()
+                aoSalvar(Exercicio(id, nome.trim(), s, a, b, pausa, segundos, lado))
+                aoFechar()
+            }) { Text("Salvar") }
+        },
+        dismissButton = { TextButton(onClick = aoFechar) { Text("Cancelar") } },
+    )
+}
