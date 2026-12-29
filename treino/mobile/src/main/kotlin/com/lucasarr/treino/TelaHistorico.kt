@@ -56,6 +56,8 @@ fun TelaHistorico() {
                 val minutos = ((s.fim ?: s.inicio) - s.inicio) / 60000
                 Text("Treino ${s.letra} • ${data(diaDe(s.inicio))}", fontWeight = FontWeight.Bold, fontSize = 17.sp)
                 Suave("${daSessao.size} séries • $minutos min")
+                val medidas = listOfNotNull(s.fcMedia?.let { "♥ média $it" }, s.kcal?.let { "$it kcal" })
+                if (medidas.isNotEmpty()) Suave(medidas.joinToString(" • "))
                 if (aberta == s.id) {
                     daSessao.groupBy { it.exercicioId }.values.forEach { lista ->
                         Text(lista.first().nomeExercicio, fontWeight = FontWeight.Bold)

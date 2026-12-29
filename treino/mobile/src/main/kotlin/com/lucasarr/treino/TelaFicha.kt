@@ -135,7 +135,7 @@ private fun Formulario(modo: Modo, base: Exercicio?, aoFechar: () -> Unit, aoSal
                 val pausa = (minutos * 60 + (descansoSeg.toIntOrNull() ?: 0)).coerceIn(0, 900)
                 if (nome.isBlank()) return@TextButton
                 val id = if (modo == Modo.EDITAR && base != null) base.id else novoId()
-                aoSalvar(Exercicio(id, nome.trim(), s, a, b, pausa, segundos, lado))
+                aoSalvar(Exercicio(id, nome.trim(), s, a, b, pausa, segundos, lado, if (modo == Modo.EDITAR) base?.nota.orEmpty() else ""))
                 aoFechar()
             }) { Text("Salvar") }
         },

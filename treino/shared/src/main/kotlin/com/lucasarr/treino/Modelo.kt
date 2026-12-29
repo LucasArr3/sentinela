@@ -14,6 +14,8 @@ data class Exercicio(
     val descansoSeg: Int,
     val emSegundos: Boolean = false,
     val porLado: Boolean = false,
+    /** Anotação do usuário, por exemplo a altura do banco. */
+    val nota: String = "",
 ) {
     val alvo: String
         get() {
@@ -33,6 +35,10 @@ data class Sessao(
     val fim: Long? = null,
     val atualizadoEm: Long = inicio,
     val apagada: Boolean = false,
+    /** Medidos pelo relógio; vazios sem ele. */
+    val kcal: Int? = null,
+    val fcMedia: Int? = null,
+    val fcMax: Int? = null,
 )
 
 /** O id é fixo por sessão, exercício e série: celular e relógio nunca duplicam a mesma série. */
@@ -74,9 +80,21 @@ data class Peso(
 @Serializable
 enum class ModeloTela { FOCO, PLANILHA }
 
+/** Cores que o usuário pode escolher: a principal e a do descanso. */
+@Serializable
+enum class CorTema(val nome: String, val destaque: Long, val descanso: Long) {
+    VERDE("Verde", 0xFFB6F23C, 0xFF4CC9F0),
+    AZUL("Azul", 0xFF4CC9F0, 0xFFB6F23C),
+    LARANJA("Laranja", 0xFFFFA24B, 0xFF4CC9F0),
+    ROXO("Roxo", 0xFFB79CFF, 0xFF5EEAD4),
+    ROSA("Rosa", 0xFFFF86C0, 0xFF93C5FD),
+    AMARELO("Amarelo", 0xFFFFD84D, 0xFF60A5FA),
+}
+
 @Serializable
 data class Ajustes(
-    val modeloTela: ModeloTela = ModeloTela.FOCO,
+    val modeloTela: ModeloTela = ModeloTela.PLANILHA,
+    val cor: CorTema = CorTema.VERDE,
     /** Data de um plantão (dias desde 1970). Fica só no aparelho. */
     val plantaoDia: Long? = null,
     /** Início das 4 primeiras semanas; vazio = primeiro treino concluído. */

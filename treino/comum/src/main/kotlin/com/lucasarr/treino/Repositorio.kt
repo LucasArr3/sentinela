@@ -13,6 +13,9 @@ object Repositorio {
         private set
     var aviso by mutableStateOf<String?>(null)
 
+    /** Chamado depois de cada mudança feita neste aparelho, para sincronizar. */
+    var aoMudar: (() -> Unit)? = null
+
     private lateinit var arquivo: AtomicFile
     private var carregado = false
 
@@ -27,11 +30,28 @@ object Repositorio {
                 aviso = "Não consegui ler os dados salvos. Restaure um backup em Ajustes."
             }
         }
+        // Quem nunca mexeu nos ajustes passa para o modelo novo (tabela).
+        if (dados.ajustes.atualizadoEm == 0L) dados = dados.copy(ajustes = dados.ajustes.copy(modeloTela = ModeloTela.PLANILHA))
         carregado = true
     }
 
     fun mudar(transformar: (Dados) -> Dados) {
         dados = transformar(dados)
+        gravar()
+        aoMudar?.invoke()
+    }
+
+    /** Junta o que veio do outro aparelho. Devolve true se o outro ainda precisa receber algo. */
+    fun receber(outros: Dados): Boolean {
+        val junto = Juncao.juntar(dados, outros)
+        if (junto != Juncao.juntar(dados, dados)) {
+            dados = junto
+            gravar()
+        }
+        return junto != Juncao.juntar(outros, outros)
+    }
+
+    private fun gravar() {
         val saida = arquivo.startWrite()
         try {
             saida.write(exportar().encodeToByteArray())
@@ -44,7 +64,7 @@ object Repositorio {
 
     fun exportar(): String = Juncao.json.encodeToString(Dados.serializer(), dados)
 
-    private fun ler(texto: String) = Juncao.json.decodeFromString(Dados.serializer(), texto)
+    fun ler(texto: String) = Juncao.json.decodeFromString(Dados.serializer(), texto)
 
     /** Restaurar junta o backup com o que já existe: nada é perdido. */
     fun restaurar(texto: String) {

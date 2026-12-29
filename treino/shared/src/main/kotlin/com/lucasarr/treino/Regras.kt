@@ -61,3 +61,30 @@ fun tempo(segundos: Int): String {
         else -> "$min min $seg s"
     }
 }
+
+data class Resumo(val segundos: Long, val volumeKg: Double, val series: Int, val recordes: List<String>)
+
+object Calculos {
+    fun resumo(d: Dados, sessao: Sessao, agora: Long): Resumo {
+        val daSessao = Regras.seriesDaSessao(d, sessao.id)
+        val recordes = daSessao.groupBy { it.exercicioId }.values.mapNotNull { hoje ->
+            val antes = d.series.filter { !it.apagada && it.exercicioId == hoje[0].exercicioId && it.sessaoId != sessao.id && it.feitaEm < sessao.inicio }
+            val melhorAntes = antes.maxOfOrNull { it.cargaKg } ?: return@mapNotNull null
+            val melhorHoje = hoje.maxOf { it.cargaKg }
+            if (melhorHoje > melhorAntes) hoje[0].nomeExercicio else null
+        }
+        return Resumo(((sessao.fim ?: agora) - sessao.inicio) / 1000, daSessao.sumOf { it.cargaKg * it.reps }, daSessao.size, recordes)
+    }
+
+    /**
+     * Sugere subir a carga quando, na última vez, todas as séries bateram o máximo de repetições.
+     * Fica desligado nas 4 primeiras semanas.
+     */
+    fun podeSubirCarga(d: Dados, ex: Exercicio, sessaoAtual: String, semana: Int): Boolean {
+        if (semana <= 4 || ex.emSegundos || ex.repsMin == ex.repsMax) return false
+        val antes = d.series.filter { !it.apagada && it.exercicioId == ex.id && it.sessaoId != sessaoAtual }
+        val ultima = antes.maxByOrNull { it.feitaEm }?.sessaoId ?: return false
+        val series = antes.filter { it.sessaoId == ultima }
+        return series.size >= ex.series && series.all { it.reps >= ex.repsMax && it.cargaKg > 0 }
+    }
+}

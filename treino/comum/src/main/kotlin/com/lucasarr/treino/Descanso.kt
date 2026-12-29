@@ -14,19 +14,40 @@ import android.os.Vibrator
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.setValue
+import com.lucasarr.treino.comum.R
 
 /** Cronômetro de descanso. Um alarme do Android avisa mesmo com a tela apagada. */
 object Descanso {
     var fim by mutableLongStateOf(0L)
         private set
 
-    fun comecar(context: Context, segundos: Int) = marcar(context, agora() + segundos * 1000L)
+    /** Duração total do descanso atual, para a barra de tempo. */
+    var total by mutableLongStateOf(1L)
+        private set
 
-    fun somar(context: Context, segundos: Int) = marcar(context, maxOf(fim, agora()) + segundos * 1000L)
+    fun comecar(context: Context, segundos: Int) = mudar(context, agora() + segundos * 1000L, segundos * 1000L)
 
-    fun cancelar(context: Context) {
-        fim = 0
-        alarmes(context).cancel(aviso(context))
+    fun somar(context: Context, segundos: Int) {
+        val novoFim = maxOf(fim, agora()) + segundos * 1000L
+        if (novoFim <= agora()) cancelar(context) else mudar(context, novoFim, maxOf(total + segundos * 1000L, 1000L))
+    }
+
+    fun cancelar(context: Context) = mudar(context, 0, 1)
+
+    private fun mudar(context: Context, quando: Long, duracao: Long) {
+        aplicar(context, quando, duracao)
+        Sync.enviarDescanso(context, quando, duracao)
+    }
+
+    /** Também usado quando o descanso vem do outro aparelho. */
+    fun aplicar(context: Context, quando: Long, duracao: Long) {
+        total = duracao
+        if (quando <= agora()) {
+            fim = 0
+            alarmes(context).cancel(aviso(context))
+        } else {
+            marcar(context, quando)
+        }
     }
 
     private fun marcar(context: Context, quando: Long) {
@@ -57,7 +78,7 @@ class FimDoDescanso : BroadcastReceiver() {
         val avisos = context.getSystemService(NotificationManager::class.java)
         avisos.createNotificationChannel(NotificationChannel("descanso", "Fim do descanso", NotificationManager.IMPORTANCE_HIGH))
         val abrir = PendingIntent.getActivity(
-            context, 2, Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP),
+            context, 2, context.packageManager.getLaunchIntentForPackage(context.packageName)!!,
             PendingIntent.FLAG_IMMUTABLE,
         )
         val notificacao = android.app.Notification.Builder(context, "descanso")

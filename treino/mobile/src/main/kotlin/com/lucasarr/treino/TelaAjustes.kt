@@ -3,7 +3,11 @@ package com.lucasarr.treino
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -22,7 +26,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 
 private const val DIA_MS = 86_400_000L
@@ -61,6 +67,24 @@ fun TelaAjustes() {
                 if (ajustes.modeloTela == m) BotaoGrande("✓ $nome") {}
                 else BotaoGrande(nome, cor = Cores.botao) { Acoes.ajustar { it.copy(modeloTela = m) } }
             }
+        }
+        Cartao {
+            Text("Cor do aplicativo", fontWeight = FontWeight.Bold)
+            CorTema.entries.chunked(3).forEach { linha ->
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    linha.forEach { c ->
+                        Text(
+                            if (ajustes.cor == c) "✓ ${c.nome}" else c.nome,
+                            Modifier.weight(1f)
+                                .background(Color(c.destaque), RoundedCornerShape(12.dp))
+                                .clickable { Acoes.ajustar { it.copy(cor = c) } }
+                                .padding(vertical = 12.dp),
+                            color = Cores.fundo, textAlign = TextAlign.Center, fontWeight = FontWeight.Bold,
+                        )
+                    }
+                }
+            }
+            Suave("A cor vale também no relógio.")
         }
         Cartao {
             Text("Escala 24x72", fontWeight = FontWeight.Bold)

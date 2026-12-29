@@ -7,4 +7,4 @@ dependencyResolutionManagement {
 rootProject.name = "treino"
 include(":shared")
 // -PsoNucleo compila só a lógica (sem o SDK do Android).
-if (!providers.gradleProperty("soNucleo").isPresent) include(":mobile")
+if (!providers.gradleProperty("soNucleo").isPresent) include(":comum", ":mobile", ":wear")

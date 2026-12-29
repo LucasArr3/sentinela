@@ -38,7 +38,7 @@ jobs:
       - name: Testar e compilar
         run: |
           set -o pipefail
-          gradle :shared:test :mobile:assembleRelease --no-daemon 2>&1 | tee compilar.log || {
+          gradle :shared:test :mobile:assembleRelease :wear:assembleRelease --no-daemon 2>&1 | tee compilar.log || {
             grep -E "^e:|FAILED|went wrong" -A2 compilar.log | head -20 | sed 's/^/::error::/'; exit 1; }
       - name: Publicar o APK assinado
         # Só publica quando o envio pede, depois de o usuário aprovar as telas.
@@ -47,9 +47,10 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           cp mobile/build/outputs/apk/release/mobile-release.apk "$RUNNER_TEMP/treino-celular.apk"
+          cp wear/build/outputs/apk/release/wear-release.apk "$RUNNER_TEMP/treino-relogio.apk"
           gh release view treino-latest >/dev/null 2>&1 || gh release create treino-latest --prerelease \
             --target "$GITHUB_SHA" --title "App de treino" --notes "Baixe o arquivo treino-celular.apk no celular."
-          gh release upload treino-latest "$RUNNER_TEMP/treino-celular.apk" --clobber
+          gh release upload treino-latest "$RUNNER_TEMP/treino-celular.apk" "$RUNNER_TEMP/treino-relogio.apk" --clobber
           gh release edit treino-latest --title "App de treino 1.0.$GITHUB_RUN_NUMBER" --prerelease
       - name: Sem chave
         if: env.KEYSTORE_BASE64 == ''
@@ -57,6 +58,12 @@ jobs:
 
   previa:
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { modulo: mobile, api: 30, alvo: default, arch: x86_64, perfil: pixel_5 }
+          - { modulo: wear, api: 30, alvo: android-wear, arch: x86, perfil: wearos_large_round }
     defaults:
       run:
         working-directory: treino
@@ -69,10 +76,10 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: "8.11.1"
-      - name: Compilar para o celular virtual
+      - name: Compilar para o aparelho virtual
         run: |
           set -o pipefail
-          gradle :mobile:assembleDebug :mobile:assembleDebugAndroidTest --no-daemon 2>&1 | tee compilar.log || {
+          gradle :${{ matrix.modulo }}:assembleDebug :${{ matrix.modulo }}:assembleDebugAndroidTest --no-daemon 2>&1 | tee compilar.log || {
             grep -E "^e:|FAILED|went wrong" -A2 compilar.log | head -20 | sed 's/^/::error::/'; exit 1; }
       - name: Liberar a aceleração
         run: |
@@ -82,15 +89,18 @@ jobs:
       - name: Fotografar as telas
         uses: reactivecircus/android-emulator-runner@v2
         with:
-          api-level: 30
-          arch: x86_64
-          profile: pixel_5
+          api-level: ${{ matrix.api }}
+          target: ${{ matrix.alvo }}
+          arch: ${{ matrix.arch }}
+          profile: ${{ matrix.perfil }}
           working-directory: treino
-          script: bash fotografar.sh
+          script: bash fotografar.sh ${{ matrix.modulo }}
       - name: Guardar as fotos
+        if: always()
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          ls telas/*.png >/dev/null 2>&1 || exit 0
           gh release view treino-previa >/dev/null 2>&1 || gh release create treino-previa --prerelease \
-            --target "$GITHUB_SHA" --title "Prévia das telas" --notes "Fotos do app em um celular virtual."
+            --target "$GITHUB_SHA" --title "Prévia das telas" --notes "Fotos do app em aparelhos virtuais." || true
           gh release upload treino-previa telas/*.png --clobber

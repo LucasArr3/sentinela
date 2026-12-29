@@ -1,7 +1,9 @@
 # App de treino (Android e Wear OS)
 
 - `shared/`: ficha, regras (rodízio A-D, escala 24x72) e junção de dados. Tem testes.
+- `comum/`: dados, descanso e sincronização, usados pelos dois.
 - `mobile/`: app do celular.
+- `wear/`: app do relógio.
 
 O GitHub Actions compila e publica o APK na versão `treino-latest`.
 Segredos necessários: `TREINO_KEYSTORE_BASE64` e `TREINO_KEYSTORE_PASSWORD`.

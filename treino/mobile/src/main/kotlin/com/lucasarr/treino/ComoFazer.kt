@@ -85,7 +85,7 @@ fun DialogoTrocar(letra: String, atual: Exercicio, aoFechar: () -> Unit, aoDigit
                 if (opcoes.isEmpty()) Suave("Não há equivalente cadastrado para este exercício.")
                 opcoes.forEach { g ->
                     BotaoGrande(g.nome, cor = Cores.botao) {
-                        val novo = atual.copy(id = g.id, nome = g.nome)
+                        val novo = atual.copy(id = g.id, nome = g.nome, nota = "")
                         Acoes.salvarTreino(letra, lista.map { if (it.id == atual.id) novo else it })
                         aoTrocar(novo)
                         aoFechar()

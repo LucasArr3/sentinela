@@ -46,6 +46,14 @@ object Acoes {
         })
     }
 
+    /** Guarda os batimentos e as calorias medidos pelo relógio. */
+    fun medidas(sessaoId: String, kcal: Int?, fcMedia: Int?, fcMax: Int?) = repo.mudar { d ->
+        d.copy(sessoes = d.sessoes.map {
+            if (it.id != sessaoId) it
+            else it.copy(kcal = kcal ?: it.kcal, fcMedia = fcMedia ?: it.fcMedia, fcMax = fcMax ?: it.fcMax, atualizadoEm = agora())
+        })
+    }
+
     fun apagarSessao(id: String) = repo.mudar { d ->
         d.copy(
             sessoes = d.sessoes.map { if (it.id == id) it.copy(apagada = true, atualizadoEm = agora()) else it },
