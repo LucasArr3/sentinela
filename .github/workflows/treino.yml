@@ -43,10 +43,10 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           cp mobile/build/outputs/apk/release/mobile-release.apk "$RUNNER_TEMP/treino-celular.apk"
-          gh release view treino-latest >/dev/null 2>&1 || gh release create treino-latest --latest=false \
+          gh release view treino-latest >/dev/null 2>&1 || gh release create treino-latest --prerelease \
             --target "$GITHUB_SHA" --title "App de treino" --notes "Baixe o arquivo treino-celular.apk no celular."
           gh release upload treino-latest "$RUNNER_TEMP/treino-celular.apk" --clobber
-          gh release edit treino-latest --title "App de treino 1.0.$GITHUB_RUN_NUMBER" --latest=false
+          gh release edit treino-latest --title "App de treino 1.0.$GITHUB_RUN_NUMBER" --prerelease
       - name: Sem chave
         if: env.KEYSTORE_BASE64 == ''
         run: echo "::notice::Compilou, mas o APK não foi publicado porque faltam os segredos da chave."
