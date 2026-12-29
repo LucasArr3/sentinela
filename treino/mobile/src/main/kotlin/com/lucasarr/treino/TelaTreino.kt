@@ -58,6 +58,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -476,6 +477,8 @@ private fun ModeloPlanilha(d: Dados, sessao: Sessao, ex: Exercicio, feitas: List
     val aquecidas = Regras.aquecimentos(d, sessao.id, ex.id)
     val aquecer = maxOf(extrasAquecer, aquecidas.maxOfOrNull { -it.numero } ?: 0)
     ((1..aquecer).map { -it } + (1..linhas)).forEach { n ->
+      // Cada linha guarda o próprio campo, mesmo quando outra entra acima dela.
+      key(n) {
         val feita = (if (n < 0) aquecidas else feitas).firstOrNull { it.numero == n }
         val (carga, reps) = Rascunho.ler(d, sessao.id, ex, n)
         val anterior = if (n < 0) null else Regras.ultimaVez(d, ex.id, n, sessao.id)
@@ -506,9 +509,13 @@ private fun ModeloPlanilha(d: Dados, sessao: Sessao, ex: Exercicio, feitas: List
                 )
             }
         }
+      }
     }
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        BotaoMenor("+ Aquecimento", Modifier.weight(1f)) { extrasAquecer = aquecer + 1 }
+        BotaoMenor("+ Aquecimento", Modifier.weight(1f)) {
+            foco.clearFocus()
+            extrasAquecer = aquecer + 1
+        }
         BotaoMenor("+ Série", Modifier.weight(1f)) { extras++ }
     }
 }
