@@ -1,5 +1,6 @@
 package com.lucasarr.treino
 
+import androidx.compose.material.icons.filled.Home
 import android.Manifest
 import android.os.Build
 import android.os.Bundle
@@ -20,12 +21,10 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -53,18 +52,30 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         Sync.ligar(applicationContext)
+        Lembrete.agendar(applicationContext)
         if (Build.VERSION.SDK_INT >= 33) pedirAviso.launch(Manifest.permission.POST_NOTIFICATIONS)
         setContent { Tema { App() } }
     }
 }
 
 private val abas = listOf(
+    Icons.Filled.Home to "Início",
     Icons.Filled.PlayArrow to "Treino",
-    Icons.Filled.DateRange to "Histórico",
-    Icons.Filled.Person to "Corpo",
-    Icons.AutoMirrored.Filled.List to "Ficha",
-    Icons.Filled.Settings to "Ajustes",
+    Icons.Filled.DateRange to "Progresso",
+    Icons.Filled.Person to "Perfil",
 )
+
+/** Calendário, gráficos, peso e cardio. */
+@Composable
+private fun Progresso() {
+    var parte by rememberSaveable { mutableIntStateOf(0) }
+    Column {
+        Box(Modifier.padding(start = 14.dp, end = 14.dp, top = 10.dp)) {
+            Seletor(listOf(0 to "Treinos", 1 to "Corpo e cardio"), parte) { parte = it }
+        }
+        if (parte == 0) TelaHistorico() else TelaCorpo()
+    }
+}
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -101,11 +112,10 @@ private fun App() {
             }
             Box(Modifier.fillMaxWidth().weight(1f)) {
                 when (aba) {
-                    0 -> TelaTreino()
-                    1 -> TelaHistorico()
-                    2 -> TelaCorpo()
-                    3 -> TelaFicha()
-                    else -> TelaAjustes()
+                    0 -> TelaInicio({ aba = 1 }, { aba = 2 })
+                    1 -> TelaTreino()
+                    2 -> Progresso()
+                    else -> TelaPerfil()
                 }
             }
         }

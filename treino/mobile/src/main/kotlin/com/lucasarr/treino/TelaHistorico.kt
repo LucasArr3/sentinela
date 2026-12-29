@@ -35,7 +35,7 @@ import androidx.compose.ui.unit.sp
 @Composable
 fun TelaHistorico() {
     val d = Repositorio.dados
-    val series = d.series.filter { !it.apagada }
+    val series = d.series.filter { !it.apagada && it.numero > 0 }
     val sessoes = d.sessoes.filter { !it.apagada && it.fim != null }.sortedByDescending { it.inicio }
     var aberta by rememberSaveable { mutableStateOf<String?>(null) }
     var exercicio by rememberSaveable { mutableStateOf<String?>(null) }
@@ -68,10 +68,11 @@ fun TelaHistorico() {
             val daSessao = series.filter { it.sessaoId == s.id }
             Cartao(Modifier.clickable { aberta = if (aberta == s.id) null else s.id }) {
                 val minutos = ((s.fim ?: s.inicio) - s.inicio) / 60000
-                Text("Treino ${s.letra} • ${data(diaDe(s.inicio))}", fontWeight = FontWeight.Bold, fontSize = 17.sp)
+                Text("${Grupos.nome(s.letra)} • ${data(diaDe(s.inicio))}", fontWeight = FontWeight.Bold, fontSize = 17.sp)
                 Suave("${daSessao.size} séries • $minutos min")
                 val medidas = listOfNotNull(s.fcMedia?.let { "♥ média $it" }, s.kcal?.let { "$it kcal" })
                 if (medidas.isNotEmpty()) Suave(medidas.joinToString(" • "))
+                if (s.dores.isNotEmpty()) Suave("Dor: " + s.dores.entries.joinToString { "${it.key.lowercase()} ${if (it.value > 1) "forte" else "leve"}" })
                 if (aberta == s.id) {
                     daSessao.groupBy { it.exercicioId }.values.forEach { lista ->
                         Text(lista.first().nomeExercicio, fontWeight = FontWeight.Bold)
@@ -136,6 +137,6 @@ private fun Calendario(d: Dados) {
                 }
             }
         }
-        Suave(if (plantao == null) "Cor do app: treinou. Informe um plantão em Ajustes." else "Laranja: plantão. Cor do app: treinou.")
+        Suave(if (plantao == null) "Cor do app: dias que você treinou." else "Laranja: plantão. Cor do app: treinou.")
     }
 }

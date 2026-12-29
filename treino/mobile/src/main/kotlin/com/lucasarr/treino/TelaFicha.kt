@@ -1,5 +1,6 @@
 package com.lucasarr.treino
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -30,8 +31,9 @@ import androidx.compose.ui.unit.sp
 private enum class Modo { NOVO, EDITAR, TROCAR }
 
 @Composable
-fun TelaFicha() {
-    var letra by rememberSaveable { mutableStateOf("A") }
+fun TelaFicha(letraInicial: String, aoVoltar: () -> Unit) {
+    var letra by rememberSaveable { mutableStateOf(letraInicial) }
+    BackHandler(onBack = aoVoltar)
     var editando by remember { mutableStateOf<Pair<Modo, Int>?>(null) }
     var remover by remember { mutableStateOf<Int?>(null) }
     var trocar by remember { mutableStateOf<Int?>(null) }
@@ -45,7 +47,10 @@ fun TelaFicha() {
 
     LazyColumn(Modifier.fillMaxSize().padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         item {
-            Titulo("Ficha")
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                TextButton(onClick = aoVoltar) { Text("‹", fontSize = 30.sp) }
+                Titulo("Editar ficha")
+            }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 LETRAS.forEach { l ->
                     if (l == letra) BotaoGrande(l, Modifier.weight(1f)) {}

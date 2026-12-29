@@ -39,6 +39,8 @@ data class Sessao(
     val kcal: Int? = null,
     val fcMedia: Int? = null,
     val fcMax: Int? = null,
+    /** Dor sentida no treino, por parte do corpo: 1 leve, 2 forte. */
+    val dores: Map<String, Int> = emptyMap(),
 )
 
 /** O id é fixo por sessão, exercício e série: celular e relógio nunca duplicam a mesma série. */
@@ -102,6 +104,11 @@ data class Ajustes(
     /** Início das 4 primeiras semanas; vazio = primeiro treino concluído. */
     val inicioPrograma: Long? = null,
     val atualizadoEm: Long = 0,
+    val nome: String = "",
+    /** Treinos que a pessoa quer fazer por semana. */
+    val metaSemanal: Int = 3,
+    /** Hora do lembrete diário; vazio = desligado. */
+    val lembreteHora: Int? = null,
 )
 
 @Serializable

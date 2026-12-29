@@ -79,11 +79,11 @@ import kotlinx.coroutines.delay
 fun TelaTreino() {
     val d = Repositorio.dados
     val sessao = Regras.sessaoAberta(d)
-    if (sessao == null) Inicio(d) else TreinoAberto(d, sessao)
+    if (sessao == null) ListaDeTreinos(d) else TreinoAberto(d, sessao)
 }
 
 @Composable
-private fun AvisoSemanas(d: Dados) {
+fun AvisoSemanas(d: Dados) {
     val primeiro = d.sessoes.filter { !it.apagada && it.fim != null }.minOfOrNull { it.inicio }
     val inicio = d.ajustes.inicioPrograma ?: primeiro?.let(::diaDe)
     val semana = Regras.semana(hoje(), inicio)
@@ -92,47 +92,6 @@ private fun AvisoSemanas(d: Dados) {
         "Semana $semana de 4 • deixe 2 repetições sobrando",
         Modifier.fillMaxWidth(), color = Cores.alerta, fontSize = 13.sp, textAlign = TextAlign.Center,
     )
-}
-
-@Composable
-private fun Inicio(d: Dados) {
-    val context = LocalContext.current
-    val proxima = Regras.proximaLetra(d.sessoes)
-    var escolhida by rememberSaveable(proxima) { mutableStateOf(proxima) }
-    val treino = d.treinos.first { it.letra == escolhida }
-    LazyColumn(Modifier.fillMaxSize().padding(horizontal = 18.dp)) {
-        item {
-            Spacer(Modifier.height(18.dp))
-            Suave(if (escolhida == proxima) "Próximo treino" else "Treino escolhido")
-            Text("Treino $escolhida", fontSize = 44.sp, fontWeight = FontWeight.ExtraBold)
-            val cardio = Ficha.cardioDoTreino(escolhida)?.let { " • ${it.lowercase()}" } ?: ""
-            Suave("${treino.exercicios.size} exercícios$cardio")
-            d.ajustes.plantaoDia?.let { plantao ->
-                Suave(
-                    if (Escala.ehPlantao(hoje(), plantao)) "Hoje é plantão"
-                    else "Próximo plantão: ${data(Escala.proximoPlantao(hoje(), plantao))}"
-                )
-            }
-            Spacer(Modifier.height(16.dp))
-            Seletor(LETRAS.map { it to it }, escolhida) { escolhida = it }
-            Spacer(Modifier.height(12.dp))
-            BotaoGrande("Iniciar") {
-                Acoes.iniciar(escolhida)
-                Sync.abrirNoOutro(context)
-            }
-            Spacer(Modifier.height(8.dp))
-            AvisoSemanas(d)
-            Spacer(Modifier.height(14.dp))
-        }
-        items(treino.exercicios, key = { it.id }) { ex ->
-            Row(Modifier.fillMaxWidth().padding(vertical = 13.dp), horizontalArrangement = Arrangement.SpaceBetween) {
-                Text(ex.nome, Modifier.weight(1f))
-                Suave(ex.alvo)
-            }
-            HorizontalDivider(color = Cores.cartao)
-        }
-        item { Spacer(Modifier.height(18.dp)) }
-    }
 }
 
 /** Arrastar um exercício segurando nele. */
@@ -222,7 +181,7 @@ private fun TreinoAberto(d: Dados, sessao: Sessao) {
                         aoTrocar = { aberto = it.id },
                         aoConcluir = { numeroDaSerie, carga, reps ->
                             Acoes.gravarSerie(sessao.id, ex, numeroDaSerie, carga, reps)
-                            Descanso.comecar(context, ex.descansoSeg)
+                            Descanso.comecar(context, if (numeroDaSerie < 0) minOf(60, ex.descansoSeg) else ex.descansoSeg)
                             val agoraFeitas = Regras.seriesDaSessao(Repositorio.dados, sessao.id)
                             if (agoraFeitas.count { it.exercicioId == ex.id } >= ex.series) {
                                 aberto = treino.exercicios.firstOrNull { e ->
@@ -287,6 +246,7 @@ private fun Numero(rotulo: String, valor: String) {
 @Composable
 private fun ResumoDoTreino(d: Dados, sessao: Sessao, aoFechar: () -> Unit, aoConcluir: () -> Unit) {
     val r = Calculos.resumo(d, sessao, agora())
+    var dores by remember { mutableStateOf(sessao.dores) }
     AlertDialog(
         onDismissRequest = aoFechar,
         title = { Text(if (r.series == 0) "Nenhuma série feita" else "Resumo do Treino ${sessao.letra}") },
@@ -300,10 +260,17 @@ private fun ResumoDoTreino(d: Dados, sessao: Sessao, aoFechar: () -> Unit, aoCon
                     sessao.fcMedia?.let { Text("Batimentos: média $it, máximo ${sessao.fcMax ?: it}") }
                     (sessao.kcal ?: Sync.aoVivo.takeIf { it.recente }?.kcal)?.let { Text("Calorias: $it kcal") }
                     if (r.recordes.isNotEmpty()) Text("🏆 Recorde de carga: ${r.recordes.joinToString()}", color = Cores.destaque)
+                    Suave("Sentiu dor?")
+                    listOf("Joelho", "Lombar", "Ombro").forEach { parte ->
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text(parte, Modifier.width(66.dp), fontSize = 14.sp)
+                            Seletor(listOf(0 to "Não", 1 to "Leve", 2 to "Forte"), dores[parte] ?: 0) { dores = dores + (parte to it) }
+                        }
+                    }
                 }
             }
         },
-        confirmButton = { TextButton(onClick = { aoConcluir(); aoFechar() }) { Text("Salvar treino") } },
+        confirmButton = { TextButton(onClick = { Acoes.dores(sessao.id, dores); aoConcluir(); aoFechar() }) { Text("Salvar treino") } },
         dismissButton = { TextButton(onClick = aoFechar) { Text("Voltar") } },
     )
 }
@@ -371,6 +338,7 @@ private fun CartaoExercicio(
     var trocando by remember { mutableStateOf(false) }
     var anotando by remember { mutableStateOf(false) }
     var remover by remember { mutableStateOf(false) }
+    var calculando by remember { mutableStateOf(false) }
     val feitas = Regras.seriesDaSessao(d, sessao.id).filter { it.exercicioId == ex.id }
 
     Cartao(if (movendo) Modifier.border(2.dp, Cores.destaque, RoundedCornerShape(18.dp)) else Modifier.animateContentSize()) {
@@ -394,6 +362,7 @@ private fun CartaoExercicio(
                     }
                     DropdownMenuItem({ Text("Trocar exercício") }, { fechar { trocando = true } })
                     DropdownMenuItem({ Text("Anotação") }, { fechar { anotando = true } })
+                    if (!ex.emSegundos) DropdownMenuItem({ Text("Calculadora de anilhas") }, { fechar { calculando = true } })
                     DropdownMenuItem({ Text("Remover da ficha") }, { fechar { remover = true } })
                 }
             }
@@ -407,9 +376,14 @@ private fun CartaoExercicio(
             }
             if (d.ajustes.modeloTela == ModeloTela.FOCO) ModeloFoco(d, sessao, ex, feitas, aoConcluir)
             else ModeloPlanilha(d, sessao, ex, feitas, aoConcluir)
+            if (ex.emSegundos) Cronometrar(d, sessao, ex, feitas, aoConcluir)
         }
     }
     if (comoFazer) Catalogo.guia(ex.id)?.let { DialogoComoFazer(it) { comoFazer = false } }
+    if (calculando) {
+        val proxima = (1..ex.series).firstOrNull { n -> feitas.none { it.numero == n } } ?: ex.series
+        DialogoAnilhas(Rascunho.ler(d, sessao.id, ex, proxima).first) { calculando = false }
+    }
     if (trocando) DialogoTrocar(sessao.letra, ex, { trocando = false }, aoTrocar = aoTrocar)
     if (anotando) {
         var texto by remember { mutableStateOf(ex.nota) }
@@ -498,21 +472,24 @@ private fun ModeloPlanilha(d: Dados, sessao: Sessao, ex: Exercicio, feitas: List
         Suave(if (ex.emSegundos) "Seg." else "Reps", Modifier.width(66.dp))
         Spacer(Modifier.width(44.dp))
     }
-    (1..linhas).forEach { n ->
-        val feita = feitas.firstOrNull { it.numero == n }
+    var extrasAquecer by rememberSaveable(sessao.id, ex.id) { mutableIntStateOf(0) }
+    val aquecidas = Regras.aquecimentos(d, sessao.id, ex.id)
+    val aquecer = maxOf(extrasAquecer, aquecidas.maxOfOrNull { -it.numero } ?: 0)
+    ((1..aquecer).map { -it } + (1..linhas)).forEach { n ->
+        val feita = (if (n < 0) aquecidas else feitas).firstOrNull { it.numero == n }
         val (carga, reps) = Rascunho.ler(d, sessao.id, ex, n)
-        val anterior = Regras.ultimaVez(d, ex.id, n, sessao.id)
+        val anterior = if (n < 0) null else Regras.ultimaVez(d, ex.id, n, sessao.id)
         Row(
             Modifier.background(if (feita != null) Cores.destaque.copy(alpha = 0.12f) else Color.Transparent, RoundedCornerShape(12.dp)).padding(vertical = 3.dp),
             horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text("$n", Modifier.width(34.dp), textAlign = TextAlign.Center, fontWeight = FontWeight.Bold)
+            Text(if (n < 0) "Aq" else "$n", Modifier.width(34.dp), textAlign = TextAlign.Center, fontWeight = FontWeight.Bold, color = if (n < 0) Cores.alerta else Color.White)
             Suave(anterior?.let { "${numero(it.cargaKg)} × ${it.reps}" } ?: "—", Modifier.weight(1f))
-            Celula(numero(carga), "kg série $n", true) { Rascunho.carga(sessao.id, ex, n, linhas, it) }
+            Celula(numero(carga), if (n < 0) "kg aquecimento ${-n}" else "kg série $n", true) { Rascunho.carga(sessao.id, ex, n, linhas, it) }
             Celula("$reps", "repetições série $n", false) { Rascunho.reps(sessao.id, ex, n, linhas, it.toInt()) }
             Box(
                 Modifier.size(44.dp)
-                    .semantics { contentDescription = "Concluir série $n" }
+                    .semantics { contentDescription = if (n < 0) "Concluir aquecimento ${-n}" else "Concluir série $n" }
                     .clickable {
                         foco.clearFocus()
                         if (feita != null) {
@@ -530,7 +507,10 @@ private fun ModeloPlanilha(d: Dados, sessao: Sessao, ex: Exercicio, feitas: List
             }
         }
     }
-    BotaoMenor("+ Adicionar série", Modifier.fillMaxWidth()) { extras++ }
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        BotaoMenor("+ Aquecimento", Modifier.weight(1f)) { extrasAquecer = aquecer + 1 }
+        BotaoMenor("+ Série", Modifier.weight(1f)) { extras++ }
+    }
 }
 
 /** Número que se digita direto na linha, sem janela. */
@@ -564,5 +544,60 @@ private fun Celula(valor: String, descricao: String, decimal: Boolean, aoMudar: 
         cursorBrush = SolidColor(Cores.destaque),
         keyboardOptions = KeyboardOptions(keyboardType = if (decimal) KeyboardType.Decimal else KeyboardType.Number, imeAction = ImeAction.Done),
         keyboardActions = KeyboardActions(onDone = { foco.clearFocus() }),
+    )
+}
+
+/** Série contada em segundos (prancha): conta, vibra e marca sozinha. */
+@Composable
+private fun Cronometrar(d: Dados, sessao: Sessao, ex: Exercicio, feitas: List<Serie>, aoConcluir: (Int, Double, Int) -> Unit) {
+    val proxima = (1..ex.series).firstOrNull { n -> feitas.none { it.numero == n } } ?: return
+    val (carga, segundos) = Rascunho.ler(d, sessao.id, ex, proxima)
+    var inicio by rememberSaveable(sessao.id, ex.id, proxima) { mutableLongStateOf(0L) }
+    val context = LocalContext.current
+    if (inicio == 0L) {
+        BotaoGrande("Cronometrar série $proxima (${segundos} s)") {
+            Descanso.cancelar(context)
+            inicio = agora()
+        }
+        return
+    }
+    val c = contar(context, inicio, segundos) {
+        inicio = 0
+        aoConcluir(proxima, carga, segundos)
+    }
+    Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+        Suave(if (c.preparando) "Prepare-se" else "Segure firme")
+        Text("${c.faltam}", fontSize = 64.sp, fontWeight = FontWeight.ExtraBold, color = if (c.preparando) Cores.alerta else Cores.destaque)
+        BotaoMenor(if (c.preparando) "Cancelar" else "Parar e marcar") {
+            val feitos = c.feitos
+            inicio = 0
+            if (feitos > 0) aoConcluir(proxima, carga, feitos)
+        }
+    }
+}
+
+@Composable
+private fun DialogoAnilhas(inicial: Double, aoFechar: () -> Unit) {
+    var total by remember { mutableStateOf(if (inicial > 0) numero(inicial) else "") }
+    var barra by remember { mutableStateOf(20.0) }
+    AlertDialog(
+        onDismissRequest = aoFechar,
+        title = { Text("Anilhas na barra") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                CampoNumero("Peso total (kg)", total) { total = it }
+                Suave("Peso da barra")
+                Seletor(listOf(20.0 to "20 kg", 15.0 to "15 kg", 10.0 to "10 kg"), barra) { barra = it }
+                lerNumero(total)?.let { t ->
+                    val (lista, falta) = Anilhas.porLado(t, barra)
+                    Text(
+                        if (lista.isEmpty()) "Só a barra." else "De cada lado: " + lista.joinToString(" + ") { numero(it) },
+                        fontSize = 18.sp, fontWeight = FontWeight.Bold,
+                    )
+                    if (falta > 0) Suave("Faltam ${numero(falta)} kg que as anilhas não completam.")
+                }
+            }
+        },
+        confirmButton = { TextButton(onClick = aoFechar) { Text("Fechar") } },
     )
 }

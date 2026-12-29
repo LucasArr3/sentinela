@@ -1,5 +1,8 @@
 package com.lucasarr.treino
 
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.ui.Alignment
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -41,10 +44,14 @@ import androidx.compose.ui.unit.dp
 private const val DIA_MS = 86_400_000L
 
 @Composable
-fun TelaAjustes() {
+fun TelaPerfil() {
     val ajustes = Repositorio.dados.ajustes
     val context = LocalContext.current
     var escolher by remember { mutableStateOf<String?>(null) }
+    var nome by remember { mutableStateOf(ajustes.nome) }
+    val escolherFoto = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri: Uri? ->
+        if (uri != null && !Foto.salvar(context, uri)) Repositorio.aviso = "Não foi possível usar essa foto."
+    }
 
     val salvar = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri: Uri? ->
         if (uri == null) return@rememberLauncherForActivityResult
@@ -63,8 +70,24 @@ fun TelaAjustes() {
     }
 
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 18.dp)) {
+        Spacer(Modifier.height(16.dp))
+        Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+            Box(Modifier.clickable { escolherFoto.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }) { Avatar(104) }
+            Suave(if (Foto.existe(context)) "Toque para trocar a foto" else "Toque para adicionar uma foto", Modifier.padding(top = 6.dp))
+        }
         Spacer(Modifier.height(12.dp))
-        Titulo("Ajustes")
+        OutlinedTextField(
+            nome, { nome = it.take(30); Acoes.ajustar { a -> a.copy(nome = nome.trim()) } },
+            Modifier.fillMaxWidth(), label = { Text("Seu nome") }, singleLine = true,
+        )
+        Secao("Meta de treinos por semana")
+        Seletor((2..6).map { it to "$it" }, ajustes.metaSemanal) { m -> Acoes.ajustar { it.copy(metaSemanal = m) } }
+        Secao("Lembrete para treinar")
+        Seletor(listOf(0 to "Não", 7 to "7h", 12 to "12h", 18 to "18h"), ajustes.lembreteHora ?: 0) { h ->
+            Acoes.ajustar { it.copy(lembreteHora = h.takeIf { v -> v > 0 }) }
+            Lembrete.agendar(context)
+        }
+        if (ajustes.lembreteHora != null) Suave("Só avisa se a meta da semana não foi batida e você ainda não treinou no dia.", Modifier.padding(top = 6.dp))
         Secao("Tela do treino")
         Seletor(listOf(ModeloTela.PLANILHA to "Planilha", ModeloTela.FOCO to "Foco"), ajustes.modeloTela) { m ->
             Acoes.ajustar { it.copy(modeloTela = m) }
@@ -86,14 +109,20 @@ fun TelaAjustes() {
                 )
             }
         }
-        Secao("Escala 24x72")
+        Secao("Trabalho em escala (opcional)")
         val plantao = ajustes.plantaoDia
-        Linha("Informar um plantão", plantao?.let { dataCurta(Escala.proximoPlantao(hoje(), it)) } ?: "›") { escolher = "plantao" }
+        Seletor(listOf(false to "Não", true to "Sim, 24x72"), plantao != null) { sim ->
+            if (sim) escolher = "plantao" else Acoes.ajustar { it.copy(plantaoDia = null) }
+        }
+        if (plantao != null) Linha("Próximo plantão", dataCurta(Escala.proximoPlantao(hoje(), plantao))) { escolher = "plantao" }
         Secao("Primeiras 4 semanas")
         Linha("Data de início", ajustes.inicioPrograma?.let { data(it) } ?: "1º treino") { escolher = "inicio" }
         Secao("Seus dados")
         Linha("Fazer backup", "›") { salvar.launch("treino-backup-${java.time.LocalDate.now()}.json") }
         Linha("Restaurar backup", "›") { abrir.launch(arrayOf("*/*")) }
+        Linha("Sobre e créditos", "›") {
+            Repositorio.aviso = "Desenhos dos exercícios: workout-guide (bryllim), baseados em Everkinetic. Licença CC BY-SA 4.0."
+        }
         Spacer(Modifier.height(24.dp))
     }
 
@@ -102,18 +131,6 @@ fun TelaAjustes() {
             Acoes.ajustar { if (qual == "plantao") it.copy(plantaoDia = dia) else it.copy(inicioPrograma = dia) }
         }
     }
-}
-
-@Composable
-private fun Secao(nome: String) = Suave(nome, Modifier.padding(top = 24.dp, bottom = 8.dp))
-
-@Composable
-private fun Linha(nome: String, valor: String, aoTocar: () -> Unit) {
-    Row(Modifier.fillMaxWidth().clickable(onClick = aoTocar).padding(vertical = 14.dp), horizontalArrangement = Arrangement.SpaceBetween) {
-        Text(nome)
-        Suave(valor)
-    }
-    HorizontalDivider(color = Cores.cartao)
 }
 
 @OptIn(ExperimentalMaterial3Api::class)

@@ -94,7 +94,7 @@ private fun Comecar() {
     Centro {
         Text("Próximo treino", color = cinza, fontSize = 13.sp)
         Text("Treino $letra", color = Color.White, fontSize = 34.sp, fontWeight = FontWeight.ExtraBold)
-        Text("${treino.exercicios.size} exercícios", color = cinza, fontSize = 13.sp)
+        Text(Grupos.nome(letra), color = cinza, fontSize = 13.sp, textAlign = TextAlign.Center)
         Pilula("▶ Iniciar", Modifier.padding(top = 8.dp), destaque) {
             Acoes.iniciar(letra)
             Sync.abrirNoOutro(context)
@@ -102,7 +102,7 @@ private fun Comecar() {
     }
 }
 
-private enum class Painel { SERIE, LISTA, CARGA, REPS, FIM }
+private enum class Painel { SERIE, LISTA, CARGA, REPS, FIM, TEMPO }
 
 @Composable
 private fun Treinando(sessao: Sessao) {
@@ -141,7 +141,30 @@ private fun Treinando(sessao: Sessao) {
     val totalSeries = treino.exercicios.sumOf { it.series }.coerceAtLeast(1)
     val falta = (Descanso.fim - relogio + 999) / 1000
 
+    var inicioTempo by remember(ex?.id, numeroDaSerie) { mutableLongStateOf(0L) }
+    fun concluir(valor: Int) {
+        val atual = ex ?: return
+        Acoes.gravarSerie(sessao.id, atual, numeroDaSerie, carga, valor)
+        Descanso.comecar(context, atual.descansoSeg)
+    }
+
     when {
+        painel == Painel.TEMPO && inicioTempo > 0 -> {
+            val c = contar(context, inicioTempo, reps) {
+                painel = Painel.SERIE
+                concluir(reps)
+            }
+            Anel(if (c.preparando) 1f else c.faltam.toFloat() / reps.coerceAtLeast(1), destaque)
+            Centro {
+                Text(if (c.preparando) "Prepare-se" else "Segure firme", color = cinza, fontSize = 13.sp)
+                Text("${c.faltam}", color = Color.White, fontSize = 56.sp, fontWeight = FontWeight.ExtraBold)
+                Pilula(if (c.preparando) "Cancelar" else "Parar") {
+                    painel = Painel.SERIE
+                    if (c.feitos > 0) concluir(c.feitos)
+                }
+            }
+        }
+
         painel == Painel.LISTA -> LazyColumn(
             Modifier.fillMaxSize().padding(horizontal = 14.dp),
             contentPadding = PaddingValues(vertical = 40.dp),
@@ -215,9 +238,11 @@ private fun Treinando(sessao: Sessao) {
                     Valor(numero(carga), "kg") { painel = Painel.CARGA }
                     Valor("$reps", if (ex.emSegundos) "seg" else "reps") { painel = Painel.REPS }
                 }
-                Pilula("Concluir", Modifier.fillMaxWidth(0.7f), destaque) {
-                    Acoes.gravarSerie(sessao.id, ex, numeroDaSerie, carga, reps)
-                    Descanso.comecar(context, ex.descansoSeg)
+                Pilula(if (ex.emSegundos) "Cronometrar" else "Concluir", Modifier.fillMaxWidth(0.7f), destaque) {
+                    if (ex.emSegundos) {
+                        inicioTempo = agora()
+                        painel = Painel.TEMPO
+                    } else concluir(reps)
                 }
                 Text("Exercícios", Modifier.clickable { painel = Painel.LISTA }.padding(horizontal = 16.dp, vertical = 1.dp), color = cinza, fontSize = 11.sp)
             }

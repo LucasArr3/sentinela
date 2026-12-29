@@ -54,6 +54,10 @@ object Acoes {
         })
     }
 
+    fun dores(sessaoId: String, dores: Map<String, Int>) = repo.mudar { d ->
+        d.copy(sessoes = d.sessoes.map { if (it.id == sessaoId) it.copy(dores = dores.filterValues { v -> v > 0 }, atualizadoEm = agora()) else it })
+    }
+
     fun apagarSessao(id: String) = repo.mudar { d ->
         d.copy(
             sessoes = d.sessoes.map { if (it.id == id) it.copy(apagada = true, atualizadoEm = agora()) else it },

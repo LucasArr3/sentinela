@@ -15,9 +15,11 @@ object Rascunho {
     private fun chave(sessaoId: String, ex: Exercicio, n: Int) = "$sessaoId:${ex.id}:$n"
 
     fun ler(d: Dados, sessaoId: String, ex: Exercicio, n: Int): Pair<Double, Int> {
-        val feita = Regras.seriesDaSessao(d, sessaoId).firstOrNull { it.exercicioId == ex.id && it.numero == n }
+        val daSessao = if (n < 0) Regras.aquecimentos(d, sessaoId, ex.id)
+        else Regras.seriesDaSessao(d, sessaoId).filter { it.exercicioId == ex.id }
+        val feita = daSessao.firstOrNull { it.numero == n }
         if (feita != null) return feita.cargaKg to feita.reps
-        val sugerido = Regras.sugestao(d, sessaoId, ex, n)
+        val sugerido = if (n < 0) 0.0 to ex.repsMin else Regras.sugestao(d, sessaoId, ex, n)
         val k = chave(sessaoId, ex, n)
         return (cargas[k] ?: sugerido.first) to (repeticoes[k] ?: sugerido.second)
     }
@@ -32,8 +34,11 @@ object Rascunho {
         sessaoId: String, ex: Exercicio, n: Int, ate: Int, valor: T,
         mapa: MutableMap<String, T>, naMao: MutableSet<String>, mudar: (Serie) -> Serie,
     ) {
-        val feitas = Regras.seriesDaSessao(Repositorio.dados, sessaoId).filter { it.exercicioId == ex.id }
-        for (m in n..maxOf(n, ate)) {
+        val d = Repositorio.dados
+        // O aquecimento vale só para a própria linha.
+        val feitas = if (n < 0) Regras.aquecimentos(d, sessaoId, ex.id)
+        else Regras.seriesDaSessao(d, sessaoId).filter { it.exercicioId == ex.id }
+        for (m in n..(if (n < 0) n else maxOf(n, ate))) {
             val k = chave(sessaoId, ex, m)
             val feita = feitas.firstOrNull { it.numero == m }
             if (m > n && (feita != null || k in naMao)) continue

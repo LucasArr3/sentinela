@@ -23,11 +23,15 @@ object Regras {
         d.sessoes.filter { !it.apagada && it.fim == null }.maxByOrNull { it.inicio }
 
     fun seriesDaSessao(d: Dados, sessaoId: String): List<Serie> =
-        d.series.filter { it.sessaoId == sessaoId && !it.apagada }
+        d.series.filter { it.sessaoId == sessaoId && !it.apagada && it.numero > 0 }
+
+    /** Séries de aquecimento (número negativo): não entram em volume, recordes nem contagem. */
+    fun aquecimentos(d: Dados, sessaoId: String, exercicioId: String): List<Serie> =
+        d.series.filter { it.sessaoId == sessaoId && it.exercicioId == exercicioId && !it.apagada && it.numero < 0 }
 
     /** Carga e repetições da última vez que esta série do exercício foi feita. */
     fun ultimaVez(d: Dados, exercicioId: String, numero: Int, foraDaSessao: String?): Serie? {
-        val anteriores = d.series.filter { !it.apagada && it.exercicioId == exercicioId && it.sessaoId != foraDaSessao }
+        val anteriores = d.series.filter { !it.apagada && it.numero > 0 && it.exercicioId == exercicioId && it.sessaoId != foraDaSessao }
         val ultimaSessao = anteriores.maxByOrNull { it.feitaEm }?.sessaoId ?: return null
         val daSessao = anteriores.filter { it.sessaoId == ultimaSessao }
         return daSessao.firstOrNull { it.numero == numero } ?: daSessao.maxByOrNull { it.numero }
@@ -65,7 +69,7 @@ object Calculos {
     fun resumo(d: Dados, sessao: Sessao, agora: Long): Resumo {
         val daSessao = Regras.seriesDaSessao(d, sessao.id)
         val recordes = daSessao.groupBy { it.exercicioId }.values.mapNotNull { hoje ->
-            val antes = d.series.filter { !it.apagada && it.exercicioId == hoje[0].exercicioId && it.sessaoId != sessao.id && it.feitaEm < sessao.inicio }
+            val antes = d.series.filter { !it.apagada && it.numero > 0 && it.exercicioId == hoje[0].exercicioId && it.sessaoId != sessao.id && it.feitaEm < sessao.inicio }
             val melhorAntes = antes.maxOfOrNull { it.cargaKg } ?: return@mapNotNull null
             val melhorHoje = hoje.maxOf { it.cargaKg }
             if (melhorHoje > melhorAntes) hoje[0].nomeExercicio else null
@@ -79,7 +83,7 @@ object Calculos {
      */
     fun podeSubirCarga(d: Dados, ex: Exercicio, sessaoAtual: String, semana: Int): Boolean {
         if (semana <= 4 || ex.emSegundos || ex.repsMin == ex.repsMax) return false
-        val antes = d.series.filter { !it.apagada && it.exercicioId == ex.id && it.sessaoId != sessaoAtual }
+        val antes = d.series.filter { !it.apagada && it.numero > 0 && it.exercicioId == ex.id && it.sessaoId != sessaoAtual }
         val ultima = antes.maxByOrNull { it.feitaEm }?.sessaoId ?: return false
         val series = antes.filter { it.sessaoId == ultima }
         return series.size >= ex.series && series.all { it.reps >= ex.repsMax && it.cargaKg > 0 }

@@ -68,6 +68,13 @@ object Descanso {
     )
 }
 
+/** Vibração de fim de tempo. */
+@Suppress("DEPRECATION")
+fun vibrar(context: Context, padrao: LongArray = longArrayOf(0, 500, 200, 500)) {
+    val alarme = AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM).build()
+    context.getSystemService(Vibrator::class.java).vibrate(VibrationEffect.createWaveform(padrao, -1), alarme)
+}
+
 class FimDoDescanso : BroadcastReceiver() {
     @Suppress("DEPRECATION")
     override fun onReceive(context: Context, intent: Intent) {

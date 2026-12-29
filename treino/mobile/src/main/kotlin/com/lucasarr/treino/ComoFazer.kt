@@ -64,7 +64,6 @@ fun DialogoComoFazer(guia: Guia, aoFechar: () -> Unit) {
                 Animacao(guia.desenho)
                 guia.passos.forEachIndexed { i, passo -> Text("${i + 1}. $passo") }
                 guia.obs?.let { Text(it, color = Cores.alerta) }
-                Suave("Desenhos: workout-guide e Everkinetic (CC BY-SA 4.0)")
             }
         },
         confirmButton = { TextButton(onClick = aoFechar) { Text("Fechar") } },
