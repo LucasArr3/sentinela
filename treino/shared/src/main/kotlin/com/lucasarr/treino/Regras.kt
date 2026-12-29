@@ -50,3 +50,14 @@ object Regras {
     fun umRmEstimado(cargaKg: Double, reps: Int): Double =
         if (reps <= 1) cargaKg else cargaKg * (1 + reps / 30.0)
 }
+
+/** 105 vira "1 min 45 s". */
+fun tempo(segundos: Int): String {
+    val min = segundos / 60
+    val seg = segundos % 60
+    return when {
+        min == 0 -> "$seg s"
+        seg == 0 -> "$min min"
+        else -> "$min min $seg s"
+    }
+}

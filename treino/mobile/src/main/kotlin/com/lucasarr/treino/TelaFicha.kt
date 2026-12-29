@@ -34,6 +34,8 @@ fun TelaFicha() {
     var letra by rememberSaveable { mutableStateOf("A") }
     var editando by remember { mutableStateOf<Pair<Modo, Int>?>(null) }
     var remover by remember { mutableStateOf<Int?>(null) }
+    var trocar by remember { mutableStateOf<Int?>(null) }
+    var comoFazer by remember { mutableStateOf<Guia?>(null) }
     val lista = Repositorio.dados.treinos.first { it.letra == letra }.exercicios
 
     fun mover(de: Int, para: Int) {
@@ -54,14 +56,15 @@ fun TelaFicha() {
         itemsIndexed(lista, key = { _, e -> e.id }) { i, ex ->
             Cartao {
                 Text(ex.nome, fontWeight = FontWeight.Bold, fontSize = 17.sp)
-                Suave("${ex.alvo} • descanso ${ex.descansoSeg} s")
+                Suave("${ex.alvo} • descanso ${tempo(ex.descansoSeg)}")
+                Catalogo.guia(ex.id)?.let { g -> BotaoMenor("▶ Como fazer", Modifier.fillMaxWidth()) { comoFazer = g } }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     BotaoMenor("↑", Modifier.weight(1f)) { mover(i, i - 1) }
                     BotaoMenor("↓", Modifier.weight(1f)) { mover(i, i + 1) }
                     BotaoMenor("Editar", Modifier.weight(2f)) { editando = Modo.EDITAR to i }
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    BotaoMenor("Trocar", Modifier.weight(1f)) { editando = Modo.TROCAR to i }
+                    BotaoMenor("Trocar", Modifier.weight(1f)) { trocar = i }
                     BotaoMenor("Remover", Modifier.weight(1f)) { remover = i }
                 }
             }
@@ -75,6 +78,10 @@ fun TelaFicha() {
             if (modo == Modo.NOVO) nova.add(novo) else nova[i] = novo
             Acoes.salvarTreino(letra, nova)
         }
+    }
+    comoFazer?.let { DialogoComoFazer(it) { comoFazer = null } }
+    trocar?.let { i ->
+        DialogoTrocar(letra, lista[i], { trocar = null }, aoDigitar = { trocar = null; editando = Modo.TROCAR to i })
     }
     remover?.let { i ->
         Confirmar("Remover ${lista[i].nome}? O histórico continua salvo.", "Remover", { remover = null }) {
@@ -90,7 +97,8 @@ private fun Formulario(modo: Modo, base: Exercicio?, aoFechar: () -> Unit, aoSal
     var series by remember { mutableStateOf("${base?.series ?: 3}") }
     var min by remember { mutableStateOf("${base?.repsMin ?: 10}") }
     var max by remember { mutableStateOf("${base?.repsMax ?: 12}") }
-    var descanso by remember { mutableStateOf("${base?.descansoSeg ?: 75}") }
+    var descansoMin by remember { mutableStateOf("${(base?.descansoSeg ?: 75) / 60}") }
+    var descansoSeg by remember { mutableStateOf("${(base?.descansoSeg ?: 75) % 60}") }
     var segundos by remember { mutableStateOf(base?.emSegundos ?: false) }
     var lado by remember { mutableStateOf(base?.porLado ?: false) }
 
@@ -103,7 +111,11 @@ private fun Formulario(modo: Modo, base: Exercicio?, aoFechar: () -> Unit, aoSal
                 CampoNumero("Séries", series) { series = it }
                 CampoNumero("Repetições (mínimo)", min) { min = it }
                 CampoNumero("Repetições (máximo)", max) { max = it }
-                CampoNumero("Descanso (segundos)", descanso) { descanso = it }
+                Text("Descanso")
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    CampoNumero("Minutos", descansoMin, Modifier.weight(1f)) { descansoMin = it }
+                    CampoNumero("Segundos", descansoSeg, Modifier.weight(1f)) { descansoSeg = it }
+                }
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Checkbox(segundos, { segundos = it })
                     Text("Contar em segundos")
@@ -119,7 +131,8 @@ private fun Formulario(modo: Modo, base: Exercicio?, aoFechar: () -> Unit, aoSal
                 val s = series.toIntOrNull()?.coerceIn(1, 10) ?: return@TextButton
                 val a = min.toIntOrNull()?.coerceIn(1, 999) ?: return@TextButton
                 val b = max.toIntOrNull()?.coerceIn(a, 999) ?: a
-                val pausa = descanso.toIntOrNull()?.coerceIn(0, 900) ?: return@TextButton
+                val minutos = descansoMin.toIntOrNull() ?: return@TextButton
+                val pausa = (minutos * 60 + (descansoSeg.toIntOrNull() ?: 0)).coerceIn(0, 900)
                 if (nome.isBlank()) return@TextButton
                 val id = if (modo == Modo.EDITAR && base != null) base.id else novoId()
                 aoSalvar(Exercicio(id, nome.trim(), s, a, b, pausa, segundos, lado))

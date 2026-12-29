@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -90,7 +91,7 @@ private fun Inicio(d: Dados) {
         items(treino.exercicios, key = { it.id }) { ex ->
             Cartao {
                 Text(ex.nome, fontSize = 17.sp, fontWeight = FontWeight.Bold)
-                Suave("${ex.alvo} • descanso ${ex.descansoSeg} s")
+                Suave("${ex.alvo} • descanso ${tempo(ex.descansoSeg)}")
             }
         }
         item { Spacer(Modifier.height(10.dp)) }
@@ -110,14 +111,20 @@ private fun TreinoAberto(d: Dados, sessao: Sessao) {
     fun completo(ex: Exercicio) = feitas.count { it.exercicioId == ex.id && it.numero <= ex.series } >= ex.series
     var aberto by rememberSaveable(sessao.id) { mutableStateOf(treino.exercicios.firstOrNull { !completo(it) }?.id) }
     var confirmar by remember { mutableStateOf(false) }
+    var descartar by remember { mutableStateOf(false) }
     val prontos = treino.exercicios.count(::completo)
 
     Column(Modifier.fillMaxSize()) {
         LazyColumn(Modifier.weight(1f).padding(horizontal = 14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             item {
                 Spacer(Modifier.height(10.dp))
-                Titulo("Treino ${sessao.letra}")
-                Suave("$prontos de ${treino.exercicios.size} exercícios")
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Titulo("Treino ${sessao.letra}")
+                        Suave("$prontos de ${treino.exercicios.size} exercícios")
+                    }
+                    BotaoMenor("Descartar treino") { descartar = true }
+                }
                 LinearProgressIndicator(
                     progress = { if (treino.exercicios.isEmpty()) 0f else prontos.toFloat() / treino.exercicios.size },
                     modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
@@ -128,6 +135,7 @@ private fun TreinoAberto(d: Dados, sessao: Sessao) {
                 CartaoExercicio(
                     d, sessao, ex, aberto == ex.id,
                     aoTocar = { aberto = if (aberto == ex.id) null else ex.id },
+                    aoTrocar = { aberto = it.id },
                     aoConcluir = { numeroDaSerie, carga, reps ->
                         Acoes.gravarSerie(sessao.id, ex, numeroDaSerie, carga, reps)
                         Descanso.comecar(context, ex.descansoSeg)
@@ -148,6 +156,12 @@ private fun TreinoAberto(d: Dados, sessao: Sessao) {
             }
         }
         BarraDescanso()
+    }
+    if (descartar) {
+        Confirmar("Descartar este treino? As séries dele serão apagadas e ele não conta no histórico.", "Descartar", { descartar = false }) {
+            Descanso.cancelar(context)
+            Acoes.apagarSessao(sessao.id)
+        }
     }
     if (confirmar) {
         Confirmar(
@@ -195,8 +209,11 @@ private fun CartaoExercicio(
     ex: Exercicio,
     aberto: Boolean,
     aoTocar: () -> Unit,
+    aoTrocar: (Exercicio) -> Unit,
     aoConcluir: (Int, Double, Int) -> Unit,
 ) {
+    var comoFazer by remember { mutableStateOf(false) }
+    var trocando by remember { mutableStateOf(false) }
     val feitas = Regras.seriesDaSessao(d, sessao.id).filter { it.exercicioId == ex.id }
     Cartao(Modifier.animateContentSize()) {
         Row(Modifier.fillMaxWidth().clickable(onClick = aoTocar), verticalAlignment = Alignment.CenterVertically) {
@@ -207,10 +224,16 @@ private fun CartaoExercicio(
             Text(if (aberto) "▲" else "▼", color = Cores.suave, fontSize = 18.sp)
         }
         if (aberto) {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Catalogo.guia(ex.id)?.let { BotaoMenor("▶ Como fazer", Modifier.weight(1f)) { comoFazer = true } }
+                BotaoMenor("⇄ Trocar", Modifier.weight(1f)) { trocando = true }
+            }
             if (d.ajustes.modeloTela == ModeloTela.FOCO) ModeloFoco(d, sessao, ex, feitas, aoConcluir)
             else ModeloPlanilha(d, sessao, ex, feitas, aoConcluir)
         }
     }
+    if (comoFazer) Catalogo.guia(ex.id)?.let { DialogoComoFazer(it) { comoFazer = false } }
+    if (trocando) DialogoTrocar(sessao.letra, ex, { trocando = false }, aoTrocar = aoTrocar)
 }
 
 @Composable
@@ -230,7 +253,7 @@ private fun ModeloFoco(d: Dados, sessao: Sessao, ex: Exercicio, feitas: List<Ser
                 Modifier.weight(1f)
                     .background(if (n == atual) Cores.destaque else Cores.botao, RoundedCornerShape(10.dp))
                     .clickable { atual = n }
-                    .padding(vertical = 10.dp),
+                    .padding(vertical = 6.dp),
                 color = if (n == atual) Cores.fundo else Color.White,
                 textAlign = TextAlign.Center, fontWeight = FontWeight.Bold,
             )
@@ -247,19 +270,19 @@ private fun ModeloFoco(d: Dados, sessao: Sessao, ex: Exercicio, feitas: List<Ser
     }
 }
 
-/** Botões − e + grandes; toque no número para digitar. */
+/** Botões − e + na mesma linha; toque no número para digitar. */
 @Composable
 private fun Ajuste(rotulo: String, valor: Double, passo: Double, aoMudar: (Double) -> Unit) {
     var digitando by remember { mutableStateOf(false) }
-    Suave(rotulo)
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        BotaoGrande("−", Modifier.width(76.dp), Cores.botao) { aoMudar((valor - passo).coerceAtLeast(0.0)) }
+        Suave(rotulo, Modifier.weight(1f))
+        BotaoMenor("−", Modifier.size(56.dp, 48.dp)) { aoMudar((valor - passo).coerceAtLeast(0.0)) }
         Text(
             numero(valor),
-            Modifier.weight(1f).clickable { digitando = true },
-            fontSize = 46.sp, fontWeight = FontWeight.ExtraBold, textAlign = TextAlign.Center,
+            Modifier.width(84.dp).clickable { digitando = true },
+            fontSize = 30.sp, fontWeight = FontWeight.ExtraBold, textAlign = TextAlign.Center,
         )
-        BotaoGrande("+", Modifier.width(76.dp), Cores.botao) { aoMudar(valor + passo) }
+        BotaoMenor("+", Modifier.size(56.dp, 48.dp)) { aoMudar(valor + passo) }
     }
     if (digitando) DialogoNumero(rotulo, valor, { digitando = false }, aoMudar)
 }
