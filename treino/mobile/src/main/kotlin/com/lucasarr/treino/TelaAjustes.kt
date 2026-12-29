@@ -4,10 +4,18 @@ import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -27,8 +35,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 
 private const val DIA_MS = 86_400_000L
@@ -55,58 +61,39 @@ fun TelaAjustes() {
         }.getOrDefault("Este arquivo não é um backup válido.")
     }
 
-    Column(
-        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(14.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp),
-    ) {
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 18.dp)) {
+        Spacer(Modifier.height(12.dp))
         Titulo("Ajustes")
-        Cartao {
-            Text("Modelo de tela do treino", fontWeight = FontWeight.Bold)
-            ModeloTela.entries.forEach { m ->
-                val nome = if (m == ModeloTela.FOCO) "Foco: uma série por vez" else "Planilha: todas as séries"
-                if (ajustes.modeloTela == m) BotaoGrande("✓ $nome") {}
-                else BotaoGrande(nome, cor = Cores.botao) { Acoes.ajustar { it.copy(modeloTela = m) } }
+        Secao("Tela do treino")
+        Seletor(listOf(ModeloTela.PLANILHA to "Planilha", ModeloTela.FOCO to "Foco"), ajustes.modeloTela) { m ->
+            Acoes.ajustar { it.copy(modeloTela = m) }
+        }
+        Secao("Menu")
+        Seletor(listOf(false to "Embaixo", true to "No alto ☰"), ajustes.menuNoAlto) { m ->
+            Acoes.ajustar { it.copy(menuNoAlto = m) }
+        }
+        Secao("Cor (vale também no relógio)")
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+            CorTema.entries.forEach { c ->
+                Box(
+                    Modifier.size(44.dp)
+                        .border(2.dp, if (ajustes.cor == c) Color.White else Color.Transparent, CircleShape)
+                        .padding(5.dp)
+                        .background(Color(c.destaque), CircleShape)
+                        .semantics { contentDescription = c.nome }
+                        .clickable { Acoes.ajustar { it.copy(cor = c) } }
+                )
             }
         }
-        Cartao {
-            Text("Cor do aplicativo", fontWeight = FontWeight.Bold)
-            CorTema.entries.chunked(3).forEach { linha ->
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    linha.forEach { c ->
-                        Text(
-                            if (ajustes.cor == c) "✓ ${c.nome}" else c.nome,
-                            Modifier.weight(1f)
-                                .background(Color(c.destaque), RoundedCornerShape(12.dp))
-                                .clickable { Acoes.ajustar { it.copy(cor = c) } }
-                                .padding(vertical = 12.dp),
-                            color = Cores.fundo, textAlign = TextAlign.Center, fontWeight = FontWeight.Bold,
-                        )
-                    }
-                }
-            }
-            Suave("A cor vale também no relógio.")
-        }
-        Cartao {
-            Text("Escala 24x72", fontWeight = FontWeight.Bold)
-            val plantao = ajustes.plantaoDia
-            if (plantao == null) Suave("Escolha a data de um plantão qualquer. O app calcula os outros.")
-            else {
-                val primeiro = Escala.proximoPlantao(hoje(), plantao)
-                Suave("Próximos plantões: " + (0..5).joinToString(", ") { dataCurta(primeiro + it * 4) })
-            }
-            BotaoGrande("INFORMAR UM PLANTÃO") { escolher = "plantao" }
-        }
-        Cartao {
-            Text("Primeiras 4 semanas", fontWeight = FontWeight.Bold)
-            Suave(ajustes.inicioPrograma?.let { "Início: ${data(it)}" } ?: "Começam no primeiro treino encerrado.")
-            BotaoMenor("Mudar a data de início") { escolher = "inicio" }
-        }
-        Cartao {
-            Text("Backup", fontWeight = FontWeight.Bold)
-            Suave("Salve um arquivo no celular ou no Google Drive. Restaurar junta os dados, sem apagar nada.")
-            BotaoGrande("FAZER BACKUP") { salvar.launch("treino-backup-${java.time.LocalDate.now()}.json") }
-            BotaoGrande("RESTAURAR BACKUP", cor = Cores.botao) { abrir.launch(arrayOf("*/*")) }
-        }
+        Secao("Escala 24x72")
+        val plantao = ajustes.plantaoDia
+        Linha("Informar um plantão", plantao?.let { dataCurta(Escala.proximoPlantao(hoje(), it)) } ?: "›") { escolher = "plantao" }
+        Secao("Primeiras 4 semanas")
+        Linha("Data de início", ajustes.inicioPrograma?.let { data(it) } ?: "1º treino") { escolher = "inicio" }
+        Secao("Seus dados")
+        Linha("Fazer backup", "›") { salvar.launch("treino-backup-${java.time.LocalDate.now()}.json") }
+        Linha("Restaurar backup", "›") { abrir.launch(arrayOf("*/*")) }
+        Spacer(Modifier.height(24.dp))
     }
 
     escolher?.let { qual ->
@@ -114,6 +101,18 @@ fun TelaAjustes() {
             Acoes.ajustar { if (qual == "plantao") it.copy(plantaoDia = dia) else it.copy(inicioPrograma = dia) }
         }
     }
+}
+
+@Composable
+private fun Secao(nome: String) = Suave(nome, Modifier.padding(top = 24.dp, bottom = 8.dp))
+
+@Composable
+private fun Linha(nome: String, valor: String, aoTocar: () -> Unit) {
+    Row(Modifier.fillMaxWidth().clickable(onClick = aoTocar).padding(vertical = 14.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+        Text(nome)
+        Suave(valor)
+    }
+    HorizontalDivider(color = Cores.cartao)
 }
 
 @OptIn(ExperimentalMaterial3Api::class)

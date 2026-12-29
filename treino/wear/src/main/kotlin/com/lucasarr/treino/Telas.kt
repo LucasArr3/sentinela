@@ -133,9 +133,11 @@ private fun Treinando(sessao: Sessao) {
     BackHandler(enabled = painel != Painel.SERIE) { painel = Painel.SERIE }
 
     val numeroDaSerie = ex?.let { e -> (1..e.series).firstOrNull { n -> feitas.none { it.exercicioId == e.id && it.numero == n } } } ?: 1
-    val sugerido = ex?.let { Regras.sugestao(d, sessao.id, it, numeroDaSerie) } ?: (0.0 to 0)
-    var carga by remember(ex?.id, numeroDaSerie, sugerido.first) { mutableStateOf(sugerido.first) }
-    var reps by remember(ex?.id, numeroDaSerie, sugerido.second) { mutableIntStateOf(sugerido.second) }
+    val sugerido = ex?.let { Rascunho.ler(d, sessao.id, it, numeroDaSerie) } ?: (0.0 to 0)
+    fun mudarCarga(v: Double) { ex?.let { Rascunho.carga(sessao.id, it, numeroDaSerie, it.series, v) } }
+    fun mudarReps(v: Int) { ex?.let { Rascunho.reps(sessao.id, it, numeroDaSerie, it.series, v) } }
+    val carga = sugerido.first
+    val reps = sugerido.second
     val totalSeries = treino.exercicios.sumOf { it.series }.coerceAtLeast(1)
     val falta = (Descanso.fim - relogio + 999) / 1000
 
@@ -159,8 +161,8 @@ private fun Treinando(sessao: Sessao) {
             item { Pilula("Concluir treino", Modifier.fillMaxWidth(), destaque) { painel = Painel.FIM } }
         }
 
-        painel == Painel.CARGA -> Ajustar("Carga (kg)", numero(carga), { carga = (carga - 1).coerceAtLeast(0.0) }, { carga += 1 }) { painel = Painel.SERIE }
-        painel == Painel.REPS -> Ajustar("Repetições", "$reps", { reps = (reps - 1).coerceAtLeast(0) }, { reps += 1 }) { painel = Painel.SERIE }
+        painel == Painel.CARGA -> Ajustar("Carga (kg)", numero(carga), { mudarCarga((carga - 1).coerceAtLeast(0.0)) }, { mudarCarga(carga + 1) }) { painel = Painel.SERIE }
+        painel == Painel.REPS -> Ajustar("Repetições", "$reps", { mudarReps((reps - 1).coerceAtLeast(0)) }, { mudarReps(reps + 1) }) { painel = Painel.SERIE }
 
         painel == Painel.FIM -> Centro {
             Text(if (feitas.isEmpty()) "Descartar o treino?" else "Concluir o treino?", color = Color.White, fontSize = 17.sp, textAlign = TextAlign.Center)
@@ -213,7 +215,7 @@ private fun Treinando(sessao: Sessao) {
                     Valor(numero(carga), "kg") { painel = Painel.CARGA }
                     Valor("$reps", if (ex.emSegundos) "seg" else "reps") { painel = Painel.REPS }
                 }
-                Pilula("✓ Concluir", Modifier.fillMaxWidth(0.7f), destaque) {
+                Pilula("Concluir", Modifier.fillMaxWidth(0.7f), destaque) {
                     Acoes.gravarSerie(sessao.id, ex, numeroDaSerie, carga, reps)
                     Descanso.comecar(context, ex.descansoSeg)
                 }

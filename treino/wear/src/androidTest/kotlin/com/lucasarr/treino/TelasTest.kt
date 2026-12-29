@@ -39,7 +39,7 @@ class TelasTest {
             foto("relogio-1-comecar")
             tocar("▶ Iniciar")
             foto("relogio-2-serie")
-            tocar("✓ Concluir")
+            tocar("Concluir")
             foto("relogio-3-descanso")
             tocar("Pular")
             tocar("Exercícios")

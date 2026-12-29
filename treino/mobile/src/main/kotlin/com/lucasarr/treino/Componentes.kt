@@ -1,5 +1,8 @@
 package com.lucasarr.treino
 
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.background
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -76,6 +79,24 @@ fun Titulo(texto: String) = Text(texto, fontSize = 26.sp, fontWeight = FontWeigh
 
 @Composable
 fun Suave(texto: String, modifier: Modifier = Modifier) = Text(texto, modifier, color = Cores.suave, fontSize = 14.sp)
+
+/** Duas ou mais opções lado a lado, sem marcas de visto. */
+@Composable
+fun <T> Seletor(opcoes: List<Pair<T, String>>, escolhido: T, aoEscolher: (T) -> Unit) {
+    Row(Modifier.fillMaxWidth().background(Cores.cartao, RoundedCornerShape(14.dp)).padding(4.dp)) {
+        opcoes.forEach { (valor, nome) ->
+            val sim = valor == escolhido
+            Text(
+                nome,
+                Modifier.weight(1f)
+                    .background(if (sim) Cores.destaque else Color.Transparent, RoundedCornerShape(11.dp))
+                    .clickable { aoEscolher(valor) }
+                    .padding(vertical = 11.dp),
+                color = if (sim) Cores.fundo else Cores.suave, textAlign = TextAlign.Center, fontWeight = FontWeight.Bold,
+            )
+        }
+    }
+}
 
 @Composable
 fun BotaoGrande(texto: String, modifier: Modifier = Modifier, cor: Color = Cores.destaque, aoTocar: () -> Unit) {

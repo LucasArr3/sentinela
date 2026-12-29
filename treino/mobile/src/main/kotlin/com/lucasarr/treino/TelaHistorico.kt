@@ -1,5 +1,18 @@
 package com.lucasarr.treino
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.style.TextAlign
+import java.time.YearMonth
+import java.time.format.DateTimeFormatter
+import java.util.Locale
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.fillMaxSize
@@ -29,6 +42,7 @@ fun TelaHistorico() {
     var apagar by remember { mutableStateOf<String?>(null) }
 
     LazyColumn(Modifier.fillMaxSize().padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        item { Calendario(d) }
         item { Titulo("Recordes e gráficos") }
         if (series.isEmpty()) item { Suave("Os recordes aparecem depois do primeiro treino.") }
         items(series.groupBy { it.exercicioId }.entries.sortedBy { it.value.last().nomeExercicio }, key = { "r" + it.key }) { (id, lista) ->
@@ -70,5 +84,58 @@ fun TelaHistorico() {
     }
     apagar?.let { id ->
         Confirmar("Apagar este treino do histórico?", "Apagar", { apagar = null }) { Acoes.apagarSessao(id) }
+    }
+}
+
+/** Mês com os plantões (laranja) e os dias treinados (cor do app). */
+@Composable
+private fun Calendario(d: Dados) {
+    var deslocar by rememberSaveable { mutableIntStateOf(0) }
+    val mes = YearMonth.now().plusMonths(deslocar.toLong())
+    val treinados = d.sessoes.filter { !it.apagada && it.fim != null }.map { diaDe(it.inicio) }.toSet()
+    val plantao = d.ajustes.plantaoDia
+    val vazios = mes.atDay(1).dayOfWeek.value % 7
+    val dias = List(vazios) { 0 } + (1..mes.lengthOfMonth()).toList()
+    Cartao {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            TextButton(onClick = { deslocar-- }) { Text("‹", fontSize = 22.sp) }
+            Text(
+                mes.format(DateTimeFormatter.ofPattern("MMMM 'de' yyyy", Locale("pt", "BR"))),
+                Modifier.weight(1f), textAlign = TextAlign.Center, fontWeight = FontWeight.Bold,
+            )
+            TextButton(onClick = { deslocar++ }) { Text("›", fontSize = 22.sp) }
+        }
+        Row(Modifier.fillMaxWidth()) {
+            listOf("D", "S", "T", "Q", "Q", "S", "S").forEach {
+                Text(it, Modifier.weight(1f), color = Cores.suave, textAlign = TextAlign.Center, fontSize = 12.sp)
+            }
+        }
+        dias.chunked(7).forEach { semana ->
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                (0 until 7).forEach { i ->
+                    val n = semana.getOrElse(i) { 0 }
+                    if (n == 0) Spacer(Modifier.weight(1f))
+                    else {
+                        val dia = mes.atDay(n).toEpochDay()
+                        val folgaOuPlantao = plantao != null && Escala.ehPlantao(dia, plantao)
+                        val fundo = when {
+                            dia in treinados -> Cores.destaque
+                            folgaOuPlantao -> Color(0xFFFF8F6B)
+                            else -> Color.Transparent
+                        }
+                        Text(
+                            "$n",
+                            Modifier.weight(1f)
+                                .background(fundo, RoundedCornerShape(8.dp))
+                                .border(2.dp, if (dia == hoje()) Color.White else Color.Transparent, RoundedCornerShape(8.dp))
+                                .padding(vertical = 7.dp),
+                            color = if (fundo == Color.Transparent) Color.White else Cores.fundo,
+                            textAlign = TextAlign.Center, fontSize = 13.sp,
+                        )
+                    }
+                }
+            }
+        }
+        Suave(if (plantao == null) "Cor do app: treinou. Informe um plantão em Ajustes." else "Laranja: plantão. Cor do app: treinou.")
     }
 }

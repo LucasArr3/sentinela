@@ -38,11 +38,8 @@ object Regras {
         val hoje = seriesDaSessao(d, sessaoId).filter { it.exercicioId == ex.id }
         hoje.firstOrNull { it.numero == numero }?.let { return it.cargaKg to it.reps }
         val antiga = ultimaVez(d, ex.id, numero, sessaoId)
-        val anteriorHoje = hoje.filter { it.numero < numero }.maxByOrNull { it.numero }
-        if (anteriorHoje != null) {
-            val cargaMudou = antiga == null || anteriorHoje.cargaKg != ultimaVez(d, ex.id, anteriorHoje.numero, sessaoId)?.cargaKg
-            return if (cargaMudou) anteriorHoje.cargaKg to anteriorHoje.reps else antiga!!.cargaKg to antiga.reps
-        }
+        // O que já foi feito hoje se repete nas próximas séries.
+        hoje.filter { it.numero < numero }.maxByOrNull { it.numero }?.let { return it.cargaKg to it.reps }
         return if (antiga != null) antiga.cargaKg to antiga.reps else 0.0 to ex.repsMin
     }
 
