@@ -78,7 +78,7 @@ fun TelaConta(fechar: () -> Unit) {
         Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Marca(64)
             Titulo(if (criar) "Criar conta" else "Entrar")
-            Suave("Seus treinos ficam guardados e voltam em outro celular.")
+            Suave("Bora pro próximo treino.")
         }
         BotaoMenor("Continuar com Google", Modifier.fillMaxWidth()) {
             escopo.launch { if (Conta.entrar(context as Activity)) fechar() }

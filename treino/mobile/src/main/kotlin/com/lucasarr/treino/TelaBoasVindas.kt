@@ -58,8 +58,8 @@ fun TelaBoasVindas(semConta: () -> Unit, entrou: () -> Unit) {
         Marca(96)
         Text("Treino", Modifier.padding(top = 20.dp), fontSize = 40.sp, fontWeight = FontWeight.ExtraBold)
         Text(
-            "Musculação e corrida,\nno celular e no relógio.",
-            Modifier.padding(top = 8.dp), color = Cores.suave, fontSize = 17.sp, textAlign = TextAlign.Center,
+            "Constância vence.",
+            Modifier.padding(top = 8.dp), color = Cores.suave, fontSize = 19.sp, textAlign = TextAlign.Center,
         )
         Spacer(Modifier.weight(1.3f))
         Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp), horizontalAlignment = Alignment.CenterHorizontally) {
