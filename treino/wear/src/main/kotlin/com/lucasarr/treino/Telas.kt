@@ -477,6 +477,6 @@ private fun Ajustar(rotulo: String, valor: String, menos: () -> Unit, mais: () -
             Pilula("  −  ", aoTocar = menos)
             Pilula("  +  ", aoTocar = mais)
         }
-        Pilula("OK", Modifier.padding(top = 8.dp), destaque, pronto)
+        Pilula("OK", Modifier.padding(top = 8.dp), destaque, aoTocar = pronto)
     }
 }
