@@ -71,11 +71,10 @@ private val abas = listOf(
 
 /** Calendário, gráficos, peso e cardio. */
 @Composable
-private fun Progresso() {
-    var parte by rememberSaveable { mutableIntStateOf(0) }
+private fun Progresso(parte: Int, escolher: (Int) -> Unit) {
     Column {
         Box(Modifier.padding(start = 14.dp, end = 14.dp, top = 10.dp)) {
-            Seletor(listOf(0 to "Diário", 1 to "Treinos", 2 to "Corpo e cardio"), parte) { parte = it }
+            Seletor(listOf(0 to "Diário", 1 to "Treinos", 2 to "Corpo e cardio"), parte, escolher)
         }
         when (parte) {
             0 -> TelaDiario()
@@ -97,6 +96,9 @@ private fun App() {
         Aviso()
         return
     }
+    // Antes das telas cheias, para fechar uma delas voltar à mesma aba.
+    var aba by rememberSaveable { mutableIntStateOf(0) }
+    var parte by rememberSaveable { mutableIntStateOf(0) }
     Postagem.cartaz?.let { cartaz ->
         Surface(Modifier.fillMaxSize(), color = Cores.fundo, contentColor = Color.White) {
             Box(Modifier.systemBarsPadding()) { TelaPostar(cartaz) { Postagem.cartaz = null; Postagem.foto = null } }
@@ -118,7 +120,6 @@ private fun App() {
         Aviso()
         return
     }
-    var aba by rememberSaveable { mutableIntStateOf(0) }
     var menu by remember { mutableStateOf(false) }
     val noAlto = Repositorio.dados.ajustes.menuNoAlto
     BackHandler(enabled = aba != 0) { aba = 0 }
@@ -152,7 +153,7 @@ private fun App() {
                 when (aba) {
                     0 -> TelaInicio({ aba = 1 }, { aba = 2 })
                     1 -> TelaTreino()
-                    2 -> Progresso()
+                    2 -> Progresso(parte) { parte = it }
                     else -> TelaPerfil()
                 }
             }
