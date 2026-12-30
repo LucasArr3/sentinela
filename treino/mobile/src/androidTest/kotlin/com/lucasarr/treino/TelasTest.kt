@@ -139,9 +139,24 @@ class TelasTest {
             foto("09b-progresso")
             rolar()
             foto("09c-progresso")
+            desc("Início").click()
+            tocar("Corrida")
+            aparelho.wait(Until.findObject(By.text("Concluir")), 20_000)
+            instrumento.runOnMainSync {
+                listOf(0.0 to 0.0, 0.002 to 0.001, 0.003 to 0.003, 0.001 to 0.004, -0.001 to 0.002).forEachIndexed { i, (a, o) ->
+                    CardioCelular.medirPonto(instrumento.targetContext, Rota.Ponto(-27.6 + a, -48.5 + o), 5f, System.currentTimeMillis() + i * 90_000L)
+                }
+            }
+            foto("14-cardio")
+            tocar("Descartar")
+            aparelho.wait(Until.findObject(By.text("Descartar o cardio?")), 20_000)
+            aparelho.findObjects(By.text("Descartar")).maxByOrNull { it.visibleBounds.centerX() }!!.click()
             desc("Perfil").click()
             foto("10-perfil")
             rolar()
+            desc("Outra cor").click()
+            foto("15-outra-cor")
+            tocar("Voltar")
             Thread.sleep(1500)
             tocar("Estilo e personalização")
             foto("11-visuais")

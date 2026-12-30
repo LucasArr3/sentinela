@@ -60,9 +60,10 @@ class TelasTest {
 
     @Test fun fotografarTelas() {
         ActivityScenario.launch(MainActivity::class.java).use {
-            aparelho.wait(Until.findObject(By.text("Monte seu treino no celular.")), 30_000)
-            foto("relogio-0-sem-treino")
+            aparelho.wait(Until.findObject(By.text("Musculação")), 30_000)
+            foto("relogio-0-inicio")
             instrumento.runOnMainSync { Acoes.usarPrograma(Ficha.inicial) }
+            tocar("Musculação")
             aparelho.wait(Until.findObject(By.text("Peito e tríceps")), 30_000)
             foto("relogio-1-treinos")
             tocar("Peito e tríceps")

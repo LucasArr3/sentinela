@@ -116,6 +116,29 @@ enum class CorTema(val nome: String, val destaque: Long, val descanso: Long) {
     ROXO("Roxo", 0xFFB79CFF, 0xFF5EEAD4),
     ROSA("Rosa", 0xFFFF86C0, 0xFF93C5FD),
     AMARELO("Amarelo", 0xFFFFD84D, 0xFF60A5FA),
+    AZUL_FORTE("Azul forte", 0xFF0A5CFF, 0xFF0A5CFF),
+}
+
+/** Os cardios que se gravam com GPS. */
+object Atividades {
+    const val CORRIDA = "Corrida leve"
+    const val CAMINHADA = "Caminhada"
+    const val BICICLETA = "Bicicleta"
+
+    fun rotulo(tipo: String) = if (tipo == CORRIDA) "Corrida" else tipo
+}
+
+/** Contas de cor: sobre um fundo escuro o texto vai branco; sobre um claro, preto. */
+object Tons {
+    fun brilho(argb: Long): Double {
+        fun canal(v: Long): Double {
+            val c = v / 255.0
+            return if (c <= 0.03928) c / 12.92 else Math.pow((c + 0.055) / 1.055, 2.4)
+        }
+        return 0.2126 * canal(argb shr 16 and 0xFF) + 0.7152 * canal(argb shr 8 and 0xFF) + 0.0722 * canal(argb and 0xFF)
+    }
+
+    fun textoBranco(argb: Long): Boolean = brilho(argb) < 0.25
 }
 
 @Serializable
@@ -143,7 +166,12 @@ data class Ajustes(
     val mostrarCarga: Boolean = true,
     /** Zonas dos batimentos em cinco cores; desligado, fica escuro, só com a zona atual em vermelho. */
     val zonasColoridas: Boolean = false,
-)
+    /** Cor escolhida livremente, fora das prontas; vazio = usa [cor]. */
+    val corLivre: Long? = null,
+) {
+    val corPrincipal: Long get() = corLivre ?: cor.destaque
+    val corDoDescanso: Long get() = corLivre ?: cor.descanso
+}
 
 @Serializable
 data class Dados(

@@ -1,12 +1,24 @@
 package com.lucasarr.treino
 
+import kotlin.math.asin
 import kotlin.math.cos
+import kotlin.math.pow
+import kotlin.math.sin
+import kotlin.math.sqrt
 import kotlin.math.roundToInt
 import kotlin.math.roundToLong
 
 /** Caminho gravado pelo GPS. Fica compactado em texto para sincronizar leve. */
 object Rota {
     data class Ponto(val lat: Double, val lon: Double)
+
+    /** Distância em metros entre dois pontos (fórmula de haversine). */
+    fun distancia(a: Ponto, b: Ponto): Double {
+        val dLat = Math.toRadians(b.lat - a.lat)
+        val dLon = Math.toRadians(b.lon - a.lon)
+        val h = sin(dLat / 2).pow(2) + cos(Math.toRadians(a.lat)) * cos(Math.toRadians(b.lat)) * sin(dLon / 2).pow(2)
+        return 2 * 6_371_000 * asin(sqrt(h))
+    }
 
     /** Formato "polyline": cada ponto é a diferença para o anterior, com 5 casas. */
     fun codificar(pontos: List<Ponto>): String {

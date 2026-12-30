@@ -15,15 +15,15 @@ object DesenhoDescanso {
         context.assets.open("desenhos/${g.desenho}/1.png").use { BitmapFactory.decodeStream(it) }
     }
 
-    fun pintar(canvas: Canvas, lado: Float, tela: TelaDescanso, tema: CorTema, figura: Bitmap?) {
+    fun pintar(canvas: Canvas, lado: Float, tela: TelaDescanso, ajustes: Ajustes, figura: Bitmap?) {
         val tinta = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
         fun cor(c: Cor): Int = when (c) {
             Cor.BRANCO -> 0xFFFFFFFF.toInt()
             Cor.CLARO -> 0xFFD5DAE3.toInt()
             Cor.CINZA -> 0xFF8B93A1.toInt()
-            Cor.DESTAQUE -> tema.destaque.toInt()
-            Cor.AZUL -> tema.descanso.toInt()
-            Cor.TRILHO -> (tema.descanso.toInt() and 0x00FFFFFF) or 0x40000000
+            Cor.DESTAQUE -> ajustes.corPrincipal.toInt()
+            Cor.AZUL -> ajustes.corDoDescanso.toInt()
+            Cor.TRILHO -> (ajustes.corDoDescanso.toInt() and 0x00FFFFFF) or 0x40000000
             Cor.BOTAO -> 0xFF20242D.toInt()
             Cor.CORACAO -> 0xFFFF5A5F.toInt()
             Cor.APAGADO -> 0xFF2A303B.toInt()

@@ -1,6 +1,12 @@
 package com.lucasarr.treino
 
 import android.graphics.BitmapFactory
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.res.painterResource
+import com.lucasarr.treino.comum.R
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
@@ -46,6 +52,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
@@ -60,14 +67,14 @@ import kotlinx.coroutines.launch
 private val cinza = Color(0xFF8B93A1)
 private val botao = Color(0xFF20242D)
 private val vermelho = Color(0xFFFF8F8F)
-private val destaque get() = Color(Repositorio.dados.ajustes.cor.destaque)
+private val destaque get() = Color(Repositorio.dados.ajustes.corPrincipal)
 
 @Composable
 internal fun Pilula(texto: String, modifier: Modifier = Modifier, cor: Color = botao, aoTocar: () -> Unit) {
     Text(
         texto,
         modifier.background(cor, RoundedCornerShape(30.dp)).clickable(onClick = aoTocar).padding(horizontal = 12.dp, vertical = 7.dp),
-        color = if (cor == botao) Color.White else Color.Black,
+        color = if (cor == botao) Color.White else if (cor.alpha < 1f || cor.luminance() < 0.25f) Color.White else Color.Black,
         fontSize = 14.sp, fontWeight = FontWeight.ExtraBold, textAlign = TextAlign.Center, maxLines = 1,
     )
 }
@@ -177,13 +184,14 @@ private fun Comecar() {
     val context = LocalContext.current
     val proxima = Regras.proxima(d)
     var vendo by remember { mutableStateOf<String?>(null) }
-    var cardio by remember { mutableStateOf(false) }
+    var musculacao by remember { mutableStateOf(false) }
+    var contando by remember { mutableStateOf<String?>(null) }
     var estilos by remember { mutableStateOf(false) }
     BackHandler(enabled = vendo != null) { vendo = null }
     BackHandler(enabled = estilos) { estilos = false }
-    BackHandler(enabled = cardio) { cardio = false }
-    if (cardio) {
-        EscolherCardio { cardio = false }
+    BackHandler(enabled = musculacao && vendo == null && !estilos) { musculacao = false }
+    contando?.let { tipo ->
+        Contagem(tipo, cancelar = { contando = null }) { CardioEmAndamento.comecar(context, tipo) }
         return
     }
     if (estilos) {
@@ -192,7 +200,9 @@ private fun Comecar() {
     }
     val treino = d.fichas.firstOrNull { it.letra == vendo }
 
-    if (treino == null) {
+    if (!musculacao) {
+        Atividade({ musculacao = true }) { contando = it }
+    } else if (treino == null) {
         Lista {
             titulo("Meus treinos")
             if (d.fichas.isEmpty()) titulo("Monte seu treino no celular.")
@@ -204,8 +214,8 @@ private fun Comecar() {
                     if (sim) destaque.copy(alpha = 0.28f) else botao,
                 ) { vendo = t.letra }
             }
-            item { Cartao("Cardio", "Corrida, caminhada, bicicleta") { cardio = true } }
             item { Cartao("Visual do descanso", d.ajustes.estiloDescanso.nome) { estilos = true } }
+            item { Pilula("Voltar") { musculacao = false } }
         }
     } else {
         fun iniciar() {
@@ -221,6 +231,45 @@ private fun Comecar() {
             }
             if (treino.exercicios.size > 2) item { Pilula("▶ Iniciar treino", Modifier.fillMaxWidth(0.85f), destaque) { iniciar() } }
             item { Pilula("Voltar") { vendo = null } }
+        }
+    }
+}
+
+/** Primeira tela: o que vai fazer agora. */
+@Composable
+private fun Atividade(musculacao: () -> Unit, cardio: (String) -> Unit) {
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        val altura = maxHeight
+        val largo = maxWidth * 0.37f
+        val alto = maxHeight * 0.31f
+        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), horizontalAlignment = Alignment.CenterHorizontally) {
+            Column(
+                Modifier.fillMaxWidth().height(altura),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterVertically),
+            ) {
+                @Composable
+                fun Botao(nome: String, icone: Int, principal: Boolean = false, tocar: () -> Unit) {
+                    val frente = if (!principal || Tons.textoBranco(Repositorio.dados.ajustes.corPrincipal)) Color.White else Color.Black
+                    Column(
+                        Modifier.size(largo, alto).background(if (principal) destaque else botao, RoundedCornerShape(26.dp)).clickable(onClick = tocar),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.Center,
+                    ) {
+                        Image(painterResource(icone), null, Modifier.size(28.dp), colorFilter = ColorFilter.tint(frente))
+                        Text(nome, color = frente, fontSize = 11.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                    }
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Botao("Musculação", R.drawable.ic_musculacao, principal = true, tocar = musculacao)
+                    Botao("Corrida", R.drawable.ic_corrida) { cardio(CORRIDA) }
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Botao("Caminhada", R.drawable.ic_caminhada) { cardio(CAMINHADA) }
+                    Botao("Bicicleta", R.drawable.ic_bicicleta) { cardio(BICICLETA) }
+                }
+            }
+            Box(Modifier.fillMaxWidth().padding(start = 22.dp, end = 22.dp, bottom = 48.dp)) { BotaoSozinho() }
         }
     }
 }
@@ -489,14 +538,14 @@ private fun Estilos(pronto: () -> Unit) {
 @Composable
 private fun TelaDoDescanso(exercicioId: String?, tela: TelaDescanso) {
     val context = LocalContext.current
-    val tema = Repositorio.dados.ajustes.cor
+    val ajustes = Repositorio.dados.ajustes
     val figura = remember(exercicioId) { exercicioId?.let { DesenhoDescanso.figura(context, it) } }
     BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
         val lado = minOf(maxWidth, maxHeight)
         val unidade = lado / PainelDescanso.LADO
         Box(Modifier.size(lado)) {
             Canvas(Modifier.fillMaxSize()) {
-                drawIntoCanvas { DesenhoDescanso.pintar(it.nativeCanvas, size.minDimension, tela, tema, figura) }
+                drawIntoCanvas { DesenhoDescanso.pintar(it.nativeCanvas, size.minDimension, tela, ajustes, figura) }
             }
             tela.toques.forEach { t ->
                 Box(

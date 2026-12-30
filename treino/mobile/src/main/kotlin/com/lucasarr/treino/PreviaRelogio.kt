@@ -105,6 +105,6 @@ private fun Miniatura(estilo: EstiloDescanso, a: Ajustes, novo: Boolean, lado: D
         Modifier.size(lado).background(Color.Black, CircleShape)
             .border(2.dp, if (escolhido) Cores.destaque else Cores.botao, CircleShape),
     ) {
-        drawIntoCanvas { DesenhoDescanso.pintar(it.nativeCanvas, size.minDimension, tela, a.cor, figura) }
+        drawIntoCanvas { DesenhoDescanso.pintar(it.nativeCanvas, size.minDimension, tela, a, figura) }
     }
 }

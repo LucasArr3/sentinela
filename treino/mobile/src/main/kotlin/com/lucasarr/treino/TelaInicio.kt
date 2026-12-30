@@ -82,6 +82,8 @@ fun TelaInicio(irParaTreino: () -> Unit, irParaProgresso: () -> Unit) {
                 }
                 AvisoSemanas(d)
             }
+            Secao("Iniciar cardio")
+            AtalhosCardio()
             Secao("Meta da semana")
             Text("$naSemana de $meta treinos", fontSize = 18.sp, fontWeight = FontWeight.Bold)
             Spacer(Modifier.height(8.dp))
@@ -160,7 +162,7 @@ fun ListaDeTreinos(d: Dados) {
                     Box(
                         Modifier.size(44.dp).background(if (t.letra == proxima) Cores.destaque else Cores.botao, RoundedCornerShape(12.dp)),
                         contentAlignment = Alignment.Center,
-                    ) { Text(t.letra, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold, color = if (t.letra == proxima) Cores.fundo else androidx.compose.ui.graphics.Color.White) }
+                    ) { Text(t.letra, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold, color = if (t.letra == proxima) Cores.sobre else androidx.compose.ui.graphics.Color.White) }
                     Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
                         Text(t.titulo, fontSize = 17.sp, fontWeight = FontWeight.Bold)
                         val quando = ultimo?.let { "feito em ${dataCurta(diaDe(it.inicio))}" } ?: "ainda não feito"

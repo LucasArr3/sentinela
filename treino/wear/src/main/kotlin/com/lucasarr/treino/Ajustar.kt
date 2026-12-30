@@ -122,7 +122,7 @@ fun Ajustar(
                 Repetir("+${numero(salto)}", 48, 30, 13) { somar(salto) }
             }
             Text("Digitar", Modifier.clickable { digitando = true }.padding(horizontal = 14.dp, vertical = 3.dp), color = apagado, fontSize = 12.sp)
-            Pilula("OK", Modifier.width(90.dp), Color(Repositorio.dados.ajustes.cor.destaque), aoTocar = pronto)
+            Pilula("OK", Modifier.width(90.dp), Color(Repositorio.dados.ajustes.corPrincipal), aoTocar = pronto)
         }
     }
 }
@@ -152,6 +152,6 @@ private fun Teclado(rotulo: String, virgula: Boolean, pronto: (Double?) -> Unit)
                 }
             }
         }
-        Pilula("OK", Modifier.width(80.dp), Color(Repositorio.dados.ajustes.cor.destaque)) { pronto(lerNumero(texto)) }
+        Pilula("OK", Modifier.width(80.dp), Color(Repositorio.dados.ajustes.corPrincipal)) { pronto(lerNumero(texto)) }
     }
 }

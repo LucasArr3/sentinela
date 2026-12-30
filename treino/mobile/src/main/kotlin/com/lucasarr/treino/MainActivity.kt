@@ -56,6 +56,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         Sync.ligar(applicationContext)
         Lembrete.agendar(applicationContext)
+        CardioCelular.carregar(applicationContext)
         if (Build.VERSION.SDK_INT >= 33) pedirAviso.launch(Manifest.permission.POST_NOTIFICATIONS)
         setContent { Tema { App() } }
     }
@@ -95,6 +96,13 @@ private fun App() {
     Postagem.cartaz?.let { cartaz ->
         Surface(Modifier.fillMaxSize(), color = Cores.fundo, contentColor = Color.White) {
             Box(Modifier.systemBarsPadding()) { TelaPostar(cartaz) { Postagem.cartaz = null } }
+        }
+        Aviso()
+        return
+    }
+    if (CardioCelular.tipo != null) {
+        Surface(Modifier.fillMaxSize(), color = Cores.fundo, contentColor = Color.White) {
+            Box(Modifier.systemBarsPadding()) { TelaCardioCelular() }
         }
         Aviso()
         return
@@ -161,6 +169,7 @@ private fun App() {
                 TextButton(onClick = {
                     val d = Repositorio.dados
                     Postagem.cartaz = d.sessoes.firstOrNull { it.id == id }?.let { Cartaz.de(d, it) }
+                        ?: d.cardios.firstOrNull { it.id == id }?.let { Cartaz.de(it) }
                     Postagem.oferecer = null
                 }) { Text("Criar imagem") }
             },

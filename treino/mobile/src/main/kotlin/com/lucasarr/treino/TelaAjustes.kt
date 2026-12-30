@@ -49,6 +49,7 @@ fun TelaPerfil() {
     val ajustes = Repositorio.dados.ajustes
     val context = LocalContext.current
     var escolher by remember { mutableStateOf<String?>(null) }
+    var corNova by remember { mutableStateOf(false) }
     var nome by remember { mutableStateOf(ajustes.nome) }
     var visual by rememberSaveable { mutableStateOf(false) }
     val rolagem = rememberScrollState()
@@ -111,17 +112,21 @@ fun TelaPerfil() {
             Acoes.ajustar { it.copy(zonasColoridas = c) }
         }
         Secao("Cor (vale também no relógio)")
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            CorTema.entries.forEach { c ->
-                Box(
-                    Modifier.size(44.dp)
-                        .border(2.dp, if (ajustes.cor == c) Color.White else Color.Transparent, CircleShape)
-                        .padding(5.dp)
-                        .background(Color(c.destaque), CircleShape)
-                        .semantics { contentDescription = c.nome }
-                        .clickable { Acoes.ajustar { it.copy(cor = c) } }
-                )
+        CorTema.entries.chunked(4).forEach { fileira ->
+            Row(Modifier.fillMaxWidth().padding(bottom = 8.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+                fileira.forEach { c ->
+                    Bolinha(Color(c.destaque), c.nome, ajustes.corLivre == null && ajustes.cor == c) {
+                        Acoes.ajustar { it.copy(cor = c, corLivre = null) }
+                    }
+                }
+                // A última fileira ganha o botão da cor livre.
+                if (fileira.size < 4) Bolinha(ajustes.corLivre?.let { Color(it) } ?: Cores.botao, "Outra cor", ajustes.corLivre != null, "+") { corNova = true }
+                repeat(3 - fileira.size) { Box(Modifier.size(44.dp)) }
             }
+        }
+        if (corNova) EscolherCor(ajustes.corPrincipal, { corNova = false }) { nova ->
+            Acoes.ajustar { it.copy(corLivre = nova) }
+            corNova = false
         }
         Secao("Trabalho em escala (opcional)")
         val plantao = ajustes.plantaoDia

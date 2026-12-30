@@ -27,6 +27,17 @@ class RotaTest {
         assertEquals(emptyList(), Rota.desenhar(caminho.take(1), 10f, 10f))
     }
 
+    @Test fun medeADistancia() {
+        val metros = Rota.distancia(Rota.Ponto(-27.0, -48.0), Rota.Ponto(-27.001, -48.0))
+        assertTrue(metros in 110.0..112.0, "$metros")
+    }
+
+    @Test fun textoConformeOBrilho() {
+        assertTrue(Tons.textoBranco(0xFF0A5CFF))
+        assertTrue(!Tons.textoBranco(0xFFB6F23C))
+        assertEquals(0xFF0A5CFF, Ajustes(cor = CorTema.VERDE, corLivre = 0xFF0A5CFF).corPrincipal)
+    }
+
     @Test fun ritmoEZona() {
         assertEquals("6:00", Ritmo.porKm(1800, 5000.0))
         assertEquals(null, Ritmo.porKm(10, 20.0))

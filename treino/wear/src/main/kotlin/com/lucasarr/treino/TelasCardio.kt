@@ -74,7 +74,7 @@ private fun corDoArco(i: Int, atual: Int?) = when {
 private val coracao get() = if (coloridas) vermelho else apagado
 private val nomesZonas = listOf("leve", "queima", "aeróbico", "forte", "máximo")
 
-private val azul get() = Color(Repositorio.dados.ajustes.cor.descanso)
+private val azul get() = Color(Repositorio.dados.ajustes.corDoDescanso)
 
 private fun atividade(tipo: String?) = when (tipo) {
     CORRIDA -> "Correndo"
@@ -82,10 +82,10 @@ private fun atividade(tipo: String?) = when (tipo) {
     else -> "Caminhando"
 }
 
+/** Liga e desliga o começo automático, pedindo as permissões que faltam. */
 @Composable
-fun EscolherCardio(voltar: () -> Unit) {
+fun BotaoSozinho() {
     val context = LocalContext.current
-    var contando by remember { mutableStateOf<String?>(null) }
     Automatico.carregar(context)
 
     // Começar sozinho precisa medir com o app fechado. O Android pede essas permissões uma de cada vez.
@@ -94,31 +94,19 @@ fun EscolherCardio(voltar: () -> Unit) {
         if (Build.VERSION.SDK_INT >= 29) localSempre.launch(Manifest.permission.ACCESS_BACKGROUND_LOCATION)
         else Automatico.mudar(context, true)
     }
-
-    contando?.let { tipo ->
-        Contagem(tipo, cancelar = { contando = null }) { CardioEmAndamento.comecar(context, tipo) }
-        return
-    }
-    Lista {
-        titulo("Cardio")
-        listOf(CORRIDA, CAMINHADA, BICICLETA).forEach { t -> item { Cartao(t) { contando = t } } }
-        item {
-            Cartao("Começar sozinho", if (Automatico.ligado) "Ligado" else "Desligado") {
-                when {
-                    Automatico.ligado -> Automatico.mudar(context, false)
-                    Build.VERSION.SDK_INT >= 33 -> sensoresSempre.launch(Manifest.permission.BODY_SENSORS_BACKGROUND)
-                    Build.VERSION.SDK_INT >= 29 -> localSempre.launch(Manifest.permission.ACCESS_BACKGROUND_LOCATION)
-                    else -> Automatico.mudar(context, true)
-                }
-            }
+    Cartao("Começar sozinho", if (Automatico.ligado) "Cardio: ligado" else "Cardio: desligado") {
+        when {
+            Automatico.ligado -> Automatico.mudar(context, false)
+            Build.VERSION.SDK_INT >= 33 -> sensoresSempre.launch(Manifest.permission.BODY_SENSORS_BACKGROUND)
+            Build.VERSION.SDK_INT >= 29 -> localSempre.launch(Manifest.permission.ACCESS_BACKGROUND_LOCATION)
+            else -> Automatico.mudar(context, true)
         }
-        item { Pilula("Voltar", aoTocar = voltar) }
     }
 }
 
 /** 3, 2, 1 antes de gravar. */
 @Composable
-private fun Contagem(tipo: String, cancelar: () -> Unit, comecar: () -> Unit) {
+internal fun Contagem(tipo: String, cancelar: () -> Unit, comecar: () -> Unit) {
     var falta by remember { mutableIntStateOf(3) }
     BackHandler(onBack = cancelar)
     LaunchedEffect(tipo) {

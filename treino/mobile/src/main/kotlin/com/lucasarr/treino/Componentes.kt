@@ -40,8 +40,11 @@ object Cores {
     val fundo = Color(0xFF0D0F13)
     val cartao = Color(0xFF171A21)
     val botao = Color(0xFF262B35)
-    val destaque get() = Color(Repositorio.dados.ajustes.cor.destaque)
-    val planilha get() = Color(Repositorio.dados.ajustes.cor.descanso)
+    val destaque get() = Color(Repositorio.dados.ajustes.corPrincipal)
+
+    /** Cor do texto que vai por cima do destaque. */
+    val sobre get() = if (Tons.textoBranco(Repositorio.dados.ajustes.corPrincipal)) Color.White else fundo
+    val planilha get() = Color(Repositorio.dados.ajustes.corDoDescanso)
     val suave = Color(0xFF8B93A1)
     val alerta = Color(0xFFFFD66B)
     val alertaFundo = Color(0xFF2A2410)
@@ -52,7 +55,7 @@ fun Tema(conteudo: @Composable () -> Unit) {
     MaterialTheme(
         colorScheme = darkColorScheme(
             primary = Cores.destaque,
-            onPrimary = Color(0xFF0B0D10),
+            onPrimary = Cores.sobre,
             secondaryContainer = Cores.botao,
             background = Cores.fundo,
             surface = Cores.fundo,
@@ -92,7 +95,7 @@ fun <T> Seletor(opcoes: List<Pair<T, String>>, escolhido: T, aoEscolher: (T) -> 
                     .background(if (sim) Cores.destaque else Color.Transparent, RoundedCornerShape(11.dp))
                     .clickable { aoEscolher(valor) }
                     .padding(vertical = 11.dp),
-                color = if (sim) Cores.fundo else Cores.suave, textAlign = TextAlign.Center, fontWeight = FontWeight.Bold,
+                color = if (sim) Cores.sobre else Cores.suave, textAlign = TextAlign.Center, fontWeight = FontWeight.Bold,
             )
         }
     }
@@ -106,7 +109,7 @@ fun BotaoGrande(texto: String, modifier: Modifier = Modifier, cor: Color = Cores
         shape = RoundedCornerShape(16.dp),
         colors = ButtonDefaults.buttonColors(
             containerColor = cor,
-            contentColor = if (cor == Cores.destaque) Cores.fundo else Color.White,
+            contentColor = if (cor == Cores.destaque) Cores.sobre else Color.White,
         ),
     ) { Text(texto, fontSize = 19.sp, fontWeight = FontWeight.ExtraBold) }
 }

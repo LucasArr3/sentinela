@@ -29,9 +29,9 @@ import androidx.health.services.client.data.ExerciseType
 import androidx.health.services.client.data.ExerciseUpdate
 import com.lucasarr.treino.comum.R
 
-const val CORRIDA = "Corrida leve"
-const val CAMINHADA = "Caminhada"
-const val BICICLETA = "Bicicleta"
+const val CORRIDA = Atividades.CORRIDA
+const val CAMINHADA = Atividades.CAMINHADA
+const val BICICLETA = Atividades.BICICLETA
 
 fun Context.permitido(permissao: String) = checkSelfPermission(permissao) == PackageManager.PERMISSION_GRANTED
 

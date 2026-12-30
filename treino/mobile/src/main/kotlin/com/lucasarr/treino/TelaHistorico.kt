@@ -141,7 +141,7 @@ private fun Calendario(d: Dados) {
                                 .background(fundo, RoundedCornerShape(8.dp))
                                 .border(2.dp, if (dia == hoje()) Color.White else Color.Transparent, RoundedCornerShape(8.dp))
                                 .padding(vertical = 7.dp),
-                            color = if (fundo == Color.Transparent) Color.White else Cores.fundo,
+                            color = if (fundo == Color.Transparent) Color.White else if (fundo == Cores.destaque) Cores.sobre else Cores.fundo,
                             textAlign = TextAlign.Center, fontSize = 13.sp,
                         )
                     }

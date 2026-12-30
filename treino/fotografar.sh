@@ -3,6 +3,9 @@
 m=$1
 adb install -r $m/build/outputs/apk/debug/$m-debug.apk
 adb install -r $m/build/outputs/apk/androidTest/debug/$m-debug-androidTest.apk
+if [ "$m" = mobile ]; then
+  adb shell pm grant com.lucasarr.treino android.permission.ACCESS_FINE_LOCATION
+fi
 if [ "$m" = wear ]; then
   for p in BODY_SENSORS ACTIVITY_RECOGNITION ACCESS_FINE_LOCATION; do adb shell pm grant com.lucasarr.treino android.permission.$p; done
 fi

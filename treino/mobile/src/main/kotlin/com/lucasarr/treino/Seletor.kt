@@ -93,7 +93,7 @@ fun SeletorExercicios(
                             .background(if (m == musculo) Cores.destaque else Cores.cartao, RoundedCornerShape(20.dp))
                             .clickable { musculo = m }
                             .padding(horizontal = 14.dp, vertical = 8.dp),
-                        color = if (m == musculo) Cores.fundo else androidx.compose.ui.graphics.Color.White,
+                        color = if (m == musculo) Cores.sobre else androidx.compose.ui.graphics.Color.White,
                         fontWeight = FontWeight.Bold,
                     )
                 }

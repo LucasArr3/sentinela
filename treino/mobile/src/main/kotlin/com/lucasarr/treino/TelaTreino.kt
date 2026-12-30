@@ -447,7 +447,7 @@ private fun ModeloFoco(d: Dados, sessao: Sessao, ex: Exercicio, feitas: List<Ser
                     )
                     .clickable { atual = n }
                     .padding(vertical = 6.dp),
-                color = if (n == atual) Cores.fundo else Color.White,
+                color = if (n == atual) Cores.sobre else Color.White,
                 textAlign = TextAlign.Center, fontWeight = FontWeight.Bold,
             )
         }
