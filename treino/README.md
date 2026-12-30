@@ -5,7 +5,7 @@
 - `mobile/`: app do celular.
 - `wear/`: app do relógio.
 
-O GitHub Actions compila e publica o APK na versão `treino-latest`.
+O GitHub Actions compila a cada envio e só publica o APK em `treino-latest` quando a mensagem do commit tem `[publicar]`.
 Segredos necessários: `TREINO_KEYSTORE_BASE64` e `TREINO_KEYSTORE_PASSWORD`.
 A chave nunca entra no código.
 - `mobile/src/main/assets/desenhos/`: figuras CC BY-SA 4.0 (ver CREDITOS.md).
