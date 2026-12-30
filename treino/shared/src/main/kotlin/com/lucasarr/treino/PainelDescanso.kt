@@ -57,7 +57,14 @@ data class EstadoDescanso(
     /** Séries já feitas do exercício. */
     val feitas: Int,
     val aSeguir: ASeguir,
+    /** Tempo total do treino, por exemplo "42:10". */
+    val total: String = "",
 )
+
+/** Minutos e segundos; com horas quando passa de uma. */
+fun duracao(segundos: Long): String =
+    if (segundos < 3600) "%d:%02d".format(segundos / 60, segundos % 60)
+    else "%d:%02d:%02d".format(segundos / 3600, segundos / 60 % 60, segundos % 60)
 
 enum class Cor { BRANCO, CLARO, CINZA, DESTAQUE, AZUL, TRILHO, BOTAO, CORACAO, APAGADO }
 
@@ -145,7 +152,12 @@ object PainelDescanso {
 
         fun proximo(y: Float) = info(y, "PRÓXIMO EXERCÍCIO", 9f, Cor.CINZA, 700, rotulo = true)
 
-        fun coracao(y: Float) { e.fc?.let { texto(C, y, "♥ $it", 11f, Cor.CORACAO) } }
+        // Batimentos e tempo total do treino, lado a lado.
+        fun coracao(y: Float) {
+            val dois = e.fc != null && e.total.isNotBlank()
+            if (e.total.isNotBlank()) texto(if (dois) C - 22f else C, y, e.total, 11f, Cor.CINZA, max = 42f)
+            e.fc?.let { texto(if (dois) C + 22f else C, y, "♥ $it", 11f, Cor.CORACAO, max = 38f) }
+        }
 
         fun tempo(y: Float, tam: Float = 32f) = texto(C, y, e.tempo, tam, Cor.BRANCO, 900, max = 170f)
 

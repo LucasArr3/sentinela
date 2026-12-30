@@ -335,8 +335,8 @@ private fun Treinando(sessao: Sessao) {
 
         Painel.ESTILO -> Estilos { voltarAoTreino() }
 
-        Painel.CARGA -> Ajustar("Carga (kg)", numero(carga), { mudarCarga((carga - 1).coerceAtLeast(0.0)) }, { mudarCarga(carga + 1) }) { voltarAoTreino() }
-        Painel.REPS -> Ajustar("Repetições", "$reps", { mudarReps((reps - 1).coerceAtLeast(0)) }, { mudarReps(reps + 1) }) { voltarAoTreino() }
+        Painel.CARGA -> Ajustar("Carga (kg)", carga, 1.0, 5.0, virgula = true, { mudarCarga(it) }) { voltarAoTreino() }
+        Painel.REPS -> Ajustar(if (ex?.emSegundos == true) "Segundos" else "Repetições", reps.toDouble(), 1.0, 5.0, virgula = false, { mudarReps(it.toInt()) }) { voltarAoTreino() }
 
         Painel.FIM -> Perguntar(
             if (feitas.isEmpty()) "Descartar o treino?" else "Concluir o treino?", "${feitas.size} séries feitas", { voltarAoTreino() },
@@ -414,6 +414,7 @@ private fun Treinando(sessao: Sessao) {
                                 Sync.aoVivo.fc,
                                 ex?.let { quantas(it) } ?: 0,
                                 if (ex == null) aSeguir.copy(novo = true) else aSeguir,
+                                duracao((relogio - sessao.inicio) / 1000),
                             )
                             TelaDoDescanso(ex?.id, PainelDescanso.montar(d.ajustes.estiloDescanso, d.ajustes, estado))
                         }
@@ -430,7 +431,7 @@ private fun Treinando(sessao: Sessao) {
                                 val segundos = (relogio - sessao.inicio) / 1000
                                 val vivo = Sync.aoVivo
                                 Text(
-                                    "%d:%02d".format(segundos / 60, segundos % 60) +
+                                    duracao(segundos) +
                                         (vivo.fc?.let { "  ♥ $it" } ?: "") + (vivo.kcal?.let { "  $it kcal" } ?: ""),
                                     color = cinza, fontSize = 11.sp,
                                 )
@@ -550,18 +551,5 @@ private fun Valor(valor: String, unidade: String, aoTocar: () -> Unit) {
     ) {
         Text(valor, color = Color.White, fontSize = 21.sp, fontWeight = FontWeight.ExtraBold)
         Text(unidade, color = cinza, fontSize = 10.sp, lineHeight = 11.sp)
-    }
-}
-
-@Composable
-private fun Ajustar(rotulo: String, valor: String, menos: () -> Unit, mais: () -> Unit, pronto: () -> Unit) {
-    Centro {
-        Text(rotulo, color = cinza, fontSize = 13.sp)
-        Text(valor, color = Color.White, fontSize = 46.sp, fontWeight = FontWeight.ExtraBold)
-        Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-            Pilula("  −  ", aoTocar = menos)
-            Pilula("  +  ", aoTocar = mais)
-        }
-        Pilula("OK", Modifier.padding(top = 8.dp), destaque, aoTocar = pronto)
     }
 }
