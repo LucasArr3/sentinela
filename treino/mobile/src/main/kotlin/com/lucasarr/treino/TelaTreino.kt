@@ -220,7 +220,9 @@ private fun TreinoAberto(d: Dados, sessao: Sessao) {
     }
     if (concluir) ResumoDoTreino(d, sessao, { concluir = false }) {
         Descanso.cancelar(context)
+        val temSeries = Regras.seriesDaSessao(Repositorio.dados, sessao.id).isNotEmpty()
         Acoes.encerrar(sessao)
+        if (temSeries) Postagem.oferecer = sessao.id
     }
 }
 

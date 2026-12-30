@@ -88,6 +88,7 @@ fun TelaHistorico() {
                         Text(lista.first().nomeExercicio, fontWeight = FontWeight.Bold)
                         Suave(lista.sortedBy { it.numero }.joinToString("  •  ") { "${numero(it.cargaKg)} kg × ${it.reps}" })
                     }
+                    BotaoMenor("Criar imagem para postar", Modifier.fillMaxWidth()) { Postagem.cartaz = Cartaz.de(Repositorio.dados, s) }
                     BotaoMenor("Apagar este treino", Modifier.fillMaxWidth()) { apagar = s.id }
                 }
             }

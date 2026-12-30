@@ -110,6 +110,26 @@ class TelasTest {
             tocar("Concluir")
             foto("07-resumo-dor")
             tocar("Salvar treino")
+            tocar("Criar imagem")
+            foto("07b-postar", 4000)
+            // Guarda também as imagens finais, para conferir o desenho.
+            instrumento.runOnMainSync {
+                val contexto = instrumento.targetContext
+                val desenho = Desenho(contexto)
+                val rota = List(60) { Rota.Ponto(-27.6 + 0.004 * kotlin.math.sin(it / 9.5), -48.5 + 0.006 * kotlin.math.cos(it / 9.5)) }
+                val cardio = Cartaz.de(Cardio("x", "Corrida leve", 32, 5.02, System.currentTimeMillis(), kcal = 356, fcMedia = 148, segundos = 1900, rota = Rota.codificar(rota), parciais = listOf(385, 372, 380, 391, 362)))
+                val d = Repositorio.dados
+                val forca = Cartaz.de(d, d.sessoes.last { it.fim != null })
+                val pasta = File(contexto.filesDir, "telas").apply { mkdirs() }
+                Modelo.entries.forEach { m ->
+                    listOf("forca" to forca, "cardio" to cardio).forEach { (nome, cartaz) ->
+                        File(pasta, "postar-$nome-${m.ordinal}.png").outputStream().use {
+                            desenho.imagem(m, Formato.FEED, cartaz, null, 0xFFB6F23C.toInt(), 0.4f).compress(Bitmap.CompressFormat.PNG, 100, it)
+                        }
+                    }
+                }
+            }
+            tocar("Fechar")
             desc("Início").click()
             foto("08-inicio-depois")
             desc("Progresso").click()

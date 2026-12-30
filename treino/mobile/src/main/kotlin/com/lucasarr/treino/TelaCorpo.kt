@@ -68,6 +68,7 @@ fun TelaCorpo() {
                 val distancia = (c.km?.let { " • ${numero(it)} km" } ?: "") +
                     (c.fcMedia?.let { " • ♥ $it" } ?: "") + (c.kcal?.let { " • $it kcal" } ?: "")
                 Text("${data(diaDe(c.data))} — ${c.tipo}, ${c.minutos} min$distancia", Modifier.weight(1f))
+                TextButton(onClick = { Postagem.cartaz = Cartaz.de(c) }) { Text("Postar") }
                 TextButton(onClick = { Acoes.apagarCardio(c.id) }) { Text("Apagar") }
             }
         }

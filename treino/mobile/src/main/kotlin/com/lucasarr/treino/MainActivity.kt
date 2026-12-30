@@ -92,6 +92,13 @@ private fun App() {
         Aviso()
         return
     }
+    Postagem.cartaz?.let { cartaz ->
+        Surface(Modifier.fillMaxSize(), color = Cores.fundo, contentColor = Color.White) {
+            Box(Modifier.systemBarsPadding()) { TelaPostar(cartaz) { Postagem.cartaz = null } }
+        }
+        Aviso()
+        return
+    }
     var aba by rememberSaveable { mutableIntStateOf(0) }
     var menu by remember { mutableStateOf(false) }
     val noAlto = Repositorio.dados.ajustes.menuNoAlto
@@ -144,6 +151,21 @@ private fun App() {
                 }
             }
         }
+    }
+    Postagem.oferecer?.let { id ->
+        AlertDialog(
+            onDismissRequest = { Postagem.oferecer = null },
+            title = { Text("Treino salvo") },
+            text = { Text("Quer criar uma imagem para postar?") },
+            confirmButton = {
+                TextButton(onClick = {
+                    val d = Repositorio.dados
+                    Postagem.cartaz = d.sessoes.firstOrNull { it.id == id }?.let { Cartaz.de(d, it) }
+                    Postagem.oferecer = null
+                }) { Text("Criar imagem") }
+            },
+            dismissButton = { TextButton(onClick = { Postagem.oferecer = null }) { Text("Agora não") } },
+        )
     }
     Aviso()
 }
