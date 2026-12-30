@@ -165,6 +165,9 @@ object Tons {
 data class Ajustes(
     /** Altura informada no cadastro, para o IMC. */
     val alturaCm: Int? = null,
+    val anoNascimento: Int? = null,
+    /** A tela "Sobre você" já foi respondida ou pulada. */
+    val perfilFeito: Boolean = false,
     val modeloTela: ModeloTela = ModeloTela.PLANILHA,
     val cor: CorTema = CorTema.VERDE,
     /** Menu no botão ☰ em vez da barra de baixo. */

@@ -43,7 +43,7 @@ private fun Entrada(valor: String, nome: String, tipo: KeyboardType, escondido: 
     )
 }
 
-/** Entrar ou criar conta. Pede só o necessário; peso e altura são opcionais. */
+/** Entrar ou criar conta. Pede só o necessário. */
 @Composable
 fun TelaConta(fechar: () -> Unit) {
     val context = LocalContext.current
@@ -52,8 +52,6 @@ fun TelaConta(fechar: () -> Unit) {
     var nome by rememberSaveable { mutableStateOf(Repositorio.dados.ajustes.nome) }
     var email by rememberSaveable { mutableStateOf("") }
     var senha by remember { mutableStateOf("") }
-    var peso by rememberSaveable { mutableStateOf("") }
-    var altura by rememberSaveable { mutableStateOf("") }
     var recado by remember { mutableStateOf("") }
     var esperando by remember { mutableStateOf(false) }
     BackHandler(onBack = fechar)
@@ -69,14 +67,7 @@ fun TelaConta(fechar: () -> Unit) {
         escopo.launch {
             val erro = Conta.comSenha(context, email, senha, criar, nome)
             esperando = false
-            if (erro != null) recado = erro
-            else {
-                if (criar) {
-                    lerNumero(peso)?.takeIf { it in 20.0..400.0 }?.let { Acoes.registrarPeso(it) }
-                    lerNumero(altura)?.toInt()?.takeIf { it in 90..250 }?.let { cm -> Acoes.ajustar { it.copy(alturaCm = cm) } }
-                }
-                fechar()
-            }
+            if (erro != null) recado = erro else fechar()
         }
     }
 
@@ -93,10 +84,6 @@ fun TelaConta(fechar: () -> Unit) {
         if (criar) Entrada(nome, "Nome", KeyboardType.Text) { nome = it.take(40) }
         Entrada(email, "E-mail", KeyboardType.Email) { email = it.trim() }
         Entrada(senha, if (criar) "Senha (6 ou mais)" else "Senha", KeyboardType.Password, true) { senha = it }
-        if (criar) Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            CampoNumero("Peso em kg (opcional)", peso, Modifier.weight(1f)) { peso = it }
-            CampoNumero("Altura em cm (opcional)", altura, Modifier.weight(1f)) { altura = it }
-        }
         if (recado.isNotEmpty()) Suave(recado)
         BotaoGrande(if (criar) "Criar conta" else "Entrar") { enviar() }
         TextButton(onClick = { criar = !criar; recado = "" }, modifier = Modifier.align(Alignment.CenterHorizontally)) {
@@ -109,5 +96,42 @@ fun TelaConta(fechar: () -> Unit) {
             },
             modifier = Modifier.align(Alignment.CenterHorizontally),
         ) { Text("Esqueci a senha", color = Cores.suave) }
+    }
+}
+
+/** Primeiro acesso: os dados do corpo. Tudo opcional. */
+@Composable
+fun TelaSobreVoce() {
+    val ajustes = Repositorio.dados.ajustes
+    var nome by rememberSaveable { mutableStateOf(ajustes.nome) }
+    var idade by rememberSaveable { mutableStateOf("") }
+    var peso by rememberSaveable { mutableStateOf("") }
+    var altura by rememberSaveable { mutableStateOf("") }
+
+    fun terminar(salvar: Boolean) {
+        val anos = lerNumero(idade)?.toInt()?.takeIf { salvar && it in 10..100 }
+        val cm = lerNumero(altura)?.toInt()?.takeIf { salvar && it in 90..250 }
+        if (salvar) lerNumero(peso)?.takeIf { it in 20.0..400.0 }?.let { Acoes.registrarPeso(it) }
+        Acoes.ajustar {
+            it.copy(
+                nome = if (salvar) nome.trim() else it.nome,
+                anoNascimento = anos?.let { a -> java.time.LocalDate.now().year - a } ?: it.anoNascimento,
+                alturaCm = cm ?: it.alturaCm,
+                perfilFeito = true,
+            )
+        }
+    }
+
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Titulo("Sobre você")
+        Suave("Para acompanhar sua evolução. Preencha o que quiser.")
+        Entrada(nome, "Nome", KeyboardType.Text) { nome = it.take(40) }
+        CampoNumero("Idade", idade) { idade = it }
+        CampoNumero("Peso (kg)", peso) { peso = it }
+        CampoNumero("Altura (cm)", altura) { altura = it }
+        BotaoGrande("Continuar") { terminar(true) }
+        TextButton(onClick = { terminar(false) }, modifier = Modifier.align(Alignment.CenterHorizontally)) {
+            Text("Pular", color = Cores.suave)
+        }
     }
 }

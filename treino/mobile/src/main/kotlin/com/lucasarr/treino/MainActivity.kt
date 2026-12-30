@@ -123,6 +123,13 @@ private fun App() {
         Aviso()
         return
     }
+    if (!Repositorio.dados.ajustes.perfilFeito) {
+        Surface(Modifier.fillMaxSize(), color = Cores.fundo, contentColor = Color.White) {
+            Box(Modifier.systemBarsPadding().imePadding()) { TelaSobreVoce() }
+        }
+        Aviso()
+        return
+    }
     Postagem.cartaz?.let { cartaz ->
         Surface(Modifier.fillMaxSize(), color = Cores.fundo, contentColor = Color.White) {
             Box(Modifier.systemBarsPadding()) { TelaPostar(cartaz) { Postagem.cartaz = null; Postagem.foto = null; Postagem.pagina = 0 } }

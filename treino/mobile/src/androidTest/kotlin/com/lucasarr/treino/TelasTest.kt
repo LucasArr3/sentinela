@@ -72,6 +72,8 @@ class TelasTest {
             tocar("Montar meu treino")
             foto("00b-programa")
             tocar("Usar este programa")
+            foto("00b2-sobre-voce")
+            tocar("Pular")
             foto("00c-inicio-novo")
             // O resto das fotos usa a ficha de exemplo.
             instrumento.runOnMainSync { Acoes.usarPrograma(Ficha.inicial) }
