@@ -87,9 +87,9 @@ enum class ModeloTela { FOCO, PLANILHA }
 /** Cores que o usuário pode escolher: a principal e a do descanso. */
 @Serializable
 enum class CorTema(val nome: String, val destaque: Long, val descanso: Long) {
-    VERDE("Verde", 0xFFB6F23C, 0xFF4CC9F0),
-    AZUL("Azul", 0xFF4CC9F0, 0xFFB6F23C),
-    LARANJA("Laranja", 0xFFFFA24B, 0xFF4CC9F0),
+    VERDE("Verde", 0xFFB6F23C, 0xFF1E78FF),
+    AZUL("Azul", 0xFF3D8BFF, 0xFFB6F23C),
+    LARANJA("Laranja", 0xFFFFA24B, 0xFF1E78FF),
     ROXO("Roxo", 0xFFB79CFF, 0xFF5EEAD4),
     ROSA("Rosa", 0xFFFF86C0, 0xFF93C5FD),
     AMARELO("Amarelo", 0xFFFFD84D, 0xFF60A5FA),

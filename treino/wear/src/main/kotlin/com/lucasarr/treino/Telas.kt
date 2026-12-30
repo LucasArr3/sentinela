@@ -68,20 +68,22 @@ private fun Pilula(texto: String, modifier: Modifier = Modifier, cor: Color = bo
 
 @Composable
 private fun Redondo(sinal: String, aoTocar: () -> Unit) {
-    Box(Modifier.size(34.dp).background(botao, CircleShape).clickable(onClick = aoTocar), contentAlignment = Alignment.Center) {
-        Text(sinal, color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+    Box(Modifier.size(28.dp).background(botao, CircleShape).clickable(onClick = aoTocar), contentAlignment = Alignment.Center) {
+        Text(sinal, color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.Bold)
     }
 }
 
 /** Anel em volta da tela: progresso do treino ou do descanso. */
 @Composable
-private fun Anel(parte: Float, cor: Color) {
+private fun Anel(parte: Float, cor: Color, aberto: Boolean = false) {
+    val inicio = if (aberto) 130f else -90f
+    val volta = if (aberto) 280f else 360f
     Canvas(Modifier.fillMaxSize().padding(5.dp)) {
         val traco = Stroke(6.dp.toPx(), cap = StrokeCap.Round)
         val tamanho = Size(size.width - traco.width, size.height - traco.width)
         val canto = Offset(traco.width / 2, traco.width / 2)
-        drawArc(botao, 0f, 360f, false, canto, tamanho, style = traco)
-        drawArc(cor, -90f, 360f * parte.coerceIn(0f, 1f), false, canto, tamanho, style = traco)
+        drawArc(if (aberto) cor.copy(alpha = 0.22f) else botao, inicio, volta, false, canto, tamanho, style = traco)
+        drawArc(cor, inicio, volta * parte.coerceIn(0f, 1f), false, canto, tamanho, style = traco)
     }
 }
 
@@ -363,7 +365,7 @@ private fun Treinando(sessao: Sessao) {
                         }
 
                         falta > 0 -> {
-                            Anel((Descanso.fim - relogio).toFloat() / Descanso.total, corDescanso)
+                            Anel((Descanso.fim - relogio).toFloat() / Descanso.total, corDescanso, aberto = true)
                             // O nome do exercício só aparece quando o anterior acabou.
                             val mudou = ex != null && feitas.maxByOrNull { it.atualizadoEm }?.let { it.exercicioId != ex.id } == true
                             Centro {
@@ -371,13 +373,14 @@ private fun Treinando(sessao: Sessao) {
                                 Text("%02d:%02d".format(falta / 60, falta % 60), color = Color.White, fontSize = 34.sp, fontWeight = FontWeight.ExtraBold)
                                 if (ex != null) {
                                     if (mudou) {
+                                        Text("PRÓXIMO EXERCÍCIO", color = cinza, fontSize = 9.sp, fontWeight = FontWeight.Bold)
                                         Text(
-                                            "Próximo: ${ex.nome}", Modifier.padding(horizontal = 14.dp), color = Color.White,
-                                            fontSize = 12.sp, lineHeight = 14.sp, fontWeight = FontWeight.Bold,
+                                            ex.nome, Modifier.padding(horizontal = 16.dp), color = destaque,
+                                            fontSize = 14.sp, lineHeight = 16.sp, fontWeight = FontWeight.ExtraBold,
                                             textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis,
                                         )
                                         val alvo = if (ex.emSegundos) "$reps s" else "${ex.repsMin}–${ex.repsMax}"
-                                        Text("Série $numeroDaSerie/$previstas: ${numero(carga)} kg × $alvo", color = cinza, fontSize = 11.sp)
+                                        Text("Série $numeroDaSerie de $previstas • ${numero(carga)} kg × $alvo", color = cinza, fontSize = 10.sp)
                                     } else {
                                         Text("A seguir", color = cinza, fontSize = 11.sp)
                                         Text(rotuloSerie, color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Bold)
@@ -389,10 +392,10 @@ private fun Treinando(sessao: Sessao) {
                                     verticalAlignment = Alignment.CenterVertically,
                                 ) {
                                     Redondo("−") { Descanso.somar(context, -15) }
-                                    Text("15s", color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                                    Text("15s", color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Bold)
                                     Redondo("+") { Descanso.somar(context, 15) }
                                 }
-                                Pilula("Pular", Modifier.padding(top = 2.dp), lado = 20) { Descanso.cancelar(context) }
+                                Pilula("Pular", Modifier.padding(top = 4.dp), lado = 20) { Descanso.cancelar(context) }
                             }
                         }
 
