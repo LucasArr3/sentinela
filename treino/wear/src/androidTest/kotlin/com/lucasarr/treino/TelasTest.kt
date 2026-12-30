@@ -105,15 +105,16 @@ class TelasTest {
                 listOf(0.0 to 0.0, 0.002 to 0.001, 0.003 to 0.003, 0.001 to 0.004, -0.001 to 0.002).forEach { (a, o) ->
                     CardioEmAndamento.medirPonto(-27.6 + a, -48.5 + o)
                 }
+                CardioEmAndamento.medirFc(142)
             }
             foto("relogio-8a-cardio")
-            listOf("8b-zonas", "8c-campos", "8d-mapa").forEach {
+            listOf("8b-simples", "8c-batimentos", "8d-resumo", "8e-mapa").forEach {
                 subir()
                 foto("relogio-$it")
             }
             voltarPagina()
-            foto("relogio-8e-botoes")
-            tocar("■")
+            foto("relogio-8f-botoes")
+            tocar("⚑")
             foto("relogio-9-cardio-fim")
         }
     }

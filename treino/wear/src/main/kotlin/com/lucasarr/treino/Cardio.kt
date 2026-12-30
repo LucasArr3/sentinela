@@ -56,6 +56,10 @@ object CardioEmAndamento {
         private set
     val caminho = androidx.compose.runtime.mutableStateListOf<Rota.Ponto>()
     var fc by mutableStateOf<Int?>(null)
+    var fcMax by mutableStateOf<Int?>(null)
+    var passos by mutableStateOf<Long?>(null)
+    var cadencia by mutableStateOf<Int?>(null)
+    val fcMedia: Int? get() = if (amostras > 0) (somaFc / amostras).toInt() else null
     var kcal by mutableStateOf<Int?>(null)
     var metros by mutableStateOf<Double?>(null)
     var parciais by mutableStateOf<List<Int>>(emptyList())
@@ -96,6 +100,9 @@ object CardioEmAndamento {
 
     private fun zerar() {
         fc = null
+        fcMax = null
+        passos = null
+        cadencia = null
         kcal = null
         metros = null
         parciais = emptyList()
@@ -136,6 +143,7 @@ object CardioEmAndamento {
 
     fun medirFc(valor: Int) {
         fc = valor
+        if (valor > (fcMax ?: 0)) fcMax = valor
         somaFc += valor
         amostras++
     }
@@ -175,7 +183,7 @@ object CardioEmAndamento {
         val minutos = (tempo + 30) / 60
         if (salvar && minutos > 0) {
             val km = metros?.takeIf { it >= 10 }?.let { Math.round(it / 10) / 100.0 }
-            val media = if (amostras > 0) (somaFc / amostras).toInt() else null
+            val media = fcMedia
             val rota = if (caminho.size > 1) Rota.codificar(Rota.simplificar(caminho)) else ""
             Acoes.registrarCardio(atual, minutos, km, kcal, media, tempo, rota, parciais)
         }
@@ -205,6 +213,8 @@ class ServicoCardio : Service() {
             val c = CardioEmAndamento
             update.latestMetrics.getData(DataType.HEART_RATE_BPM).lastOrNull()?.value?.toInt()?.takeIf { it > 0 }?.let { c.medirFc(it) }
             update.latestMetrics.getData(DataType.CALORIES_TOTAL)?.total?.let { c.kcal = it.toInt() }
+            update.latestMetrics.getData(DataType.STEPS_TOTAL)?.total?.let { c.passos = it }
+            update.latestMetrics.getData(DataType.STEPS_PER_MINUTE).lastOrNull()?.value?.let { c.cadencia = it.toInt() }
             update.latestMetrics.getData(DataType.LOCATION).forEach { c.medirPonto(it.value.latitude, it.value.longitude) }
             update.latestMetrics.getData(DataType.DISTANCE_TOTAL)?.total?.let { c.medirDistancia(this@ServicoCardio, it) }
         }
@@ -311,6 +321,10 @@ class ServicoCardio : Service() {
         val gps = permitido(android.Manifest.permission.ACCESS_FINE_LOCATION)
         val dados = mutableSetOf<DataType<*, *>>(DataType.HEART_RATE_BPM, DataType.CALORIES_TOTAL, DataType.DISTANCE_TOTAL)
         if (gps) dados += DataType.LOCATION
+        if (tipo != BICICLETA) {
+            dados += DataType.STEPS_TOTAL
+            dados += DataType.STEPS_PER_MINUTE
+        }
         val forma = when (tipo) {
             CAMINHADA -> ExerciseType.WALKING
             BICICLETA -> ExerciseType.BIKING
