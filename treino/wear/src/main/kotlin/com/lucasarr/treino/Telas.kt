@@ -382,8 +382,12 @@ private fun Treinando(sessao: Sessao) {
                                         val alvo = if (ex.emSegundos) "$reps s" else "${ex.repsMin}–${ex.repsMax}"
                                         Text("Série $numeroDaSerie de $previstas • ${numero(carga)} kg × $alvo", color = cinza, fontSize = 10.sp, lineHeight = 12.sp)
                                     } else {
-                                        Text("A seguir", color = cinza, fontSize = 11.sp, lineHeight = 13.sp)
-                                        Text(rotuloSerie, color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                                        Text("A SEGUIR", color = cinza, fontSize = 9.sp, lineHeight = 11.sp, fontWeight = FontWeight.Bold)
+                                        Text(
+                                            "${numero(carga)} kg × $reps " + if (ex.emSegundos) "s" else "reps",
+                                            color = destaque, fontSize = 15.sp, lineHeight = 17.sp, fontWeight = FontWeight.ExtraBold,
+                                        )
+                                        Text(rotuloSerie, color = cinza, fontSize = 10.sp, lineHeight = 12.sp)
                                     }
                                 }
                                 Row(
