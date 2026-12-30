@@ -108,7 +108,7 @@ class TelasTest {
                 CardioEmAndamento.medirFc(142)
             }
             foto("relogio-8a-cardio")
-            listOf("8b-simples", "8c-batimentos", "8d-resumo", "8e-mapa").forEach {
+            listOf("8b-zonas", "8c-quatro", "8d-mapa", "8e-corrida", "8g-batimentos", "8h-resumo").forEach {
                 subir()
                 foto("relogio-$it")
             }

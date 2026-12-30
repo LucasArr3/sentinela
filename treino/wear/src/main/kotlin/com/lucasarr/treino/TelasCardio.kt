@@ -212,12 +212,15 @@ fun TelaCardio() {
                     VerticalPager(dados, Modifier.fillMaxSize()) { tela ->
                         // Um toque leva aos botões, para quem não lembrar do gesto.
                         Box(Modifier.fillMaxSize().clickable { irPara(0) }) {
+                            // As quatro primeiras são as escolhidas nos desenhos (A, B, C e D).
                             when (tela) {
-                                0 -> Campos(segundos)
-                                1 -> Simples(segundos)
-                                2 -> Batimentos()
-                                3 -> Resumo(segundos)
-                                else -> Mapa(segundos)
+                                0 -> Simples(segundos)
+                                1 -> Zonas(segundos)
+                                2 -> Quatro(segundos)
+                                3 -> Mapa(segundos)
+                                4 -> Campos(segundos)
+                                5 -> Batimentos()
+                                else -> Resumo(segundos)
                             }
                             Pequeno(
                                 if (c.pausadoDesde > 0) "pausado" else hora(relogio),
@@ -252,7 +255,7 @@ fun TelaCardio() {
     }
 }
 
-private const val TELAS = 5
+private const val TELAS = 7
 
 private fun hora(quando: Long) = SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date(quando))
 
@@ -368,7 +371,46 @@ private fun Campos(segundos: Int) {
     }
 }
 
-/** Tempo grande, distância em azul e o resto discreto. */
+/** B: batimentos no alto, tempo grande e as zonas em volta. */
+@Composable
+private fun Zonas(segundos: Int) {
+    val c = CardioEmAndamento
+    val zona = c.fc?.let { Ritmo.zona(it) }
+    Box(Modifier.fillMaxSize()) {
+        Canvas(Modifier.fillMaxSize().padding(10.dp)) {
+            repeat(5) { i ->
+                val atual = zona == i + 1
+                drawArc(corDoArco(i, zona), 142f + i * 52, 42f, false, style = Stroke((if (atual) 9.dp else 3.dp).toPx(), cap = StrokeCap.Round))
+            }
+        }
+        Centro {
+            Grande("$CORACAO ${c.fc ?: "—"}", 17, corDaZona(c.fc))
+            Pequeno(zona?.let { "zona $it • ${nomesZonas[it - 1]}" } ?: "medindo", tamanho = 10)
+            Grande(Ritmo.relogio(segundos), 40)
+            Dupla(
+                { Column(it, horizontalAlignment = Alignment.CenterHorizontally) { Grande(quilometros(c.metros), 20); Pequeno("km", tamanho = 10) } },
+                { Column(it, horizontalAlignment = Alignment.CenterHorizontally) { Grande(ritmo(segundos), 20); Pequeno("ritmo /km", tamanho = 10) } },
+            )
+            Pequeno("${c.kcal ?: "—"} kcal", tamanho = 10)
+        }
+    }
+}
+
+/** C: quatro campos separados por linhas. */
+@Composable
+private fun Quatro(segundos: Int) {
+    val c = CardioEmAndamento
+    Centro {
+        Campo("tempo", Ritmo.relogio(segundos), 30)
+        Divisor()
+        Dupla({ Campo("km", quilometros(c.metros), 26, it, azul) }, { Campo("ritmo", ritmo(segundos), 24, it) })
+        Divisor()
+        Grande("$CORACAO ${c.fc ?: "—"}", 26, if (coloridas) vermelho else Color.White)
+        Pequeno(c.fc?.let { "zona ${Ritmo.zona(it)}" } ?: "medindo", tamanho = 10)
+    }
+}
+
+/** A: tempo grande, distância em azul e o resto discreto. */
 @Composable
 private fun Simples(segundos: Int) {
     val c = CardioEmAndamento
