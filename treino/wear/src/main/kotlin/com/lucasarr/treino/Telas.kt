@@ -369,25 +369,25 @@ private fun Treinando(sessao: Sessao) {
                             // O nome do exercício só aparece quando o anterior acabou.
                             val mudou = ex != null && feitas.maxByOrNull { it.atualizadoEm }?.let { it.exercicioId != ex.id } == true
                             Centro {
-                                Sync.aoVivo.fc?.let { Text("♥ $it", color = Color(0xFFFF5A5F), fontSize = 12.sp) }
-                                Text("%02d:%02d".format(falta / 60, falta % 60), color = Color.White, fontSize = 34.sp, fontWeight = FontWeight.ExtraBold)
+                                Sync.aoVivo.fc?.let { Text("♥ $it", color = Color(0xFFFF5A5F), fontSize = 12.sp, lineHeight = 13.sp) }
+                                Text("%02d:%02d".format(falta / 60, falta % 60), color = Color.White, fontSize = 32.sp, lineHeight = 36.sp, fontWeight = FontWeight.ExtraBold)
                                 if (ex != null) {
                                     if (mudou) {
-                                        Text("PRÓXIMO EXERCÍCIO", color = cinza, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                                        Text("PRÓXIMO EXERCÍCIO", color = cinza, fontSize = 9.sp, lineHeight = 11.sp, fontWeight = FontWeight.Bold)
                                         Text(
                                             ex.nome, Modifier.padding(horizontal = 16.dp), color = destaque,
                                             fontSize = 14.sp, lineHeight = 16.sp, fontWeight = FontWeight.ExtraBold,
                                             textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis,
                                         )
                                         val alvo = if (ex.emSegundos) "$reps s" else "${ex.repsMin}–${ex.repsMax}"
-                                        Text("Série $numeroDaSerie de $previstas • ${numero(carga)} kg × $alvo", color = cinza, fontSize = 10.sp)
+                                        Text("Série $numeroDaSerie de $previstas • ${numero(carga)} kg × $alvo", color = cinza, fontSize = 10.sp, lineHeight = 12.sp)
                                     } else {
-                                        Text("A seguir", color = cinza, fontSize = 11.sp)
+                                        Text("A seguir", color = cinza, fontSize = 11.sp, lineHeight = 13.sp)
                                         Text(rotuloSerie, color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Bold)
                                     }
                                 }
                                 Row(
-                                    Modifier.padding(top = 4.dp),
+                                    Modifier.padding(top = 3.dp),
                                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                                     verticalAlignment = Alignment.CenterVertically,
                                 ) {
@@ -395,7 +395,7 @@ private fun Treinando(sessao: Sessao) {
                                     Text("15s", color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Bold)
                                     Redondo("+") { Descanso.somar(context, 15) }
                                 }
-                                Pilula("Pular", Modifier.padding(top = 4.dp), lado = 20) { Descanso.cancelar(context) }
+                                Pilula("Pular", Modifier.padding(top = 2.dp), lado = 20) { Descanso.cancelar(context) }
                             }
                         }
 
