@@ -56,10 +56,10 @@ private val destaque get() = Color(Repositorio.dados.ajustes.cor.destaque)
 private val corDescanso get() = Color(Repositorio.dados.ajustes.cor.descanso)
 
 @Composable
-private fun Pilula(texto: String, modifier: Modifier = Modifier, cor: Color = botao, aoTocar: () -> Unit) {
+private fun Pilula(texto: String, modifier: Modifier = Modifier, cor: Color = botao, lado: Int = 12, aoTocar: () -> Unit) {
     Text(
         texto,
-        modifier.background(cor, RoundedCornerShape(30.dp)).clickable(onClick = aoTocar).padding(horizontal = 12.dp, vertical = 7.dp),
+        modifier.background(cor, RoundedCornerShape(30.dp)).clickable(onClick = aoTocar).padding(horizontal = lado.dp, vertical = 7.dp),
         color = if (cor == botao) Color.White else Color.Black,
         fontSize = 14.sp, fontWeight = FontWeight.ExtraBold, textAlign = TextAlign.Center, maxLines = 1,
     )
@@ -371,10 +371,10 @@ private fun Treinando(sessao: Sessao) {
                                     )
                                     Text("$rotuloSerie • ${numero(carga)} kg × $reps", color = cinza, fontSize = 11.sp)
                                 }
-                                Row(horizontalArrangement = Arrangement.spacedBy(4.dp), modifier = Modifier.padding(top = 3.dp, bottom = 8.dp)) {
-                                    Pilula("−15") { Descanso.somar(context, -15) }
-                                    Pilula("Pular", cor = corDescanso) { Descanso.cancelar(context) }
-                                    Pilula("+15") { Descanso.somar(context, 15) }
+                                Row(horizontalArrangement = Arrangement.spacedBy(3.dp), modifier = Modifier.padding(top = 3.dp, bottom = 10.dp)) {
+                                    Pilula("−15", lado = 8) { Descanso.somar(context, -15) }
+                                    Pilula("Pular", cor = corDescanso, lado = 10) { Descanso.cancelar(context) }
+                                    Pilula("+15", lado = 8) { Descanso.somar(context, 15) }
                                 }
                             }
                         }
