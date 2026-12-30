@@ -1,0 +1,101 @@
+package com.lucasarr.treino
+
+import android.Manifest
+import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.health.services.client.ExerciseUpdateCallback
+import androidx.health.services.client.HealthServices
+import androidx.health.services.client.data.Availability
+import androidx.health.services.client.data.DataType
+import androidx.health.services.client.data.DataTypeAvailability
+import androidx.health.services.client.data.ExerciseLapSummary
+import androidx.health.services.client.data.ExerciseUpdate
+import androidx.health.services.client.data.LocationAvailability
+import androidx.health.services.client.data.WarmUpConfig
+import kotlinx.coroutines.delay
+
+/** Antes de começar: liga o GPS e o sensor de batimentos e mostra quando estão prontos. */
+@Composable
+fun PreparoCardio(tipo: String, cancelar: () -> Unit, comecar: () -> Unit) {
+    val context = LocalContext.current
+    var gps by remember { mutableStateOf(false) }
+    var coracao by remember { mutableStateOf(false) }
+    var contando by remember { mutableStateOf(false) }
+    var iniciou by remember { mutableStateOf(false) }
+    var permitiu by remember {
+        mutableStateOf(context.permitido(Manifest.permission.ACCESS_FINE_LOCATION) && context.permitido(Manifest.permission.ACTIVITY_RECOGNITION))
+    }
+    val pedir = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
+        permitiu = context.permitido(Manifest.permission.ACCESS_FINE_LOCATION) && context.permitido(Manifest.permission.ACTIVITY_RECOGNITION)
+    }
+    LaunchedEffect(Unit) {
+        if (!permitiu) pedir.launch(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACTIVITY_RECOGNITION, Manifest.permission.BODY_SENSORS))
+    }
+
+    DisposableEffect(permitiu) {
+        val cliente = HealthServices.getClient(context).exerciseClient
+        val retorno = object : ExerciseUpdateCallback {
+            override fun onAvailabilityChanged(dataType: DataType<*, *>, availability: Availability) {
+                if (availability is LocationAvailability) gps = availability.temSinal()
+                else if (dataType == DataType.HEART_RATE_BPM) coracao = availability == DataTypeAvailability.AVAILABLE
+            }
+
+            override fun onExerciseUpdateReceived(update: ExerciseUpdate) {}
+            override fun onLapSummaryReceived(lapSummary: ExerciseLapSummary) {}
+            override fun onRegistered() {}
+            override fun onRegistrationFailed(throwable: Throwable) {}
+        }
+        // Se já houver uma medição (começo automático), não mexe nela.
+        val aquecer = permitiu && CardioEmAndamento.tipo == null
+        if (aquecer) runCatching {
+            cliente.setUpdateCallback(retorno)
+            cliente.prepareExerciseAsync(WarmUpConfig(formaDe(tipo), setOf(DataType.HEART_RATE_BPM, DataType.LOCATION)))
+        }
+        onDispose {
+            if (aquecer) runCatching {
+                cliente.clearUpdateCallbackAsync(retorno)
+                if (!iniciou) cliente.endExerciseAsync()
+            }
+        }
+    }
+
+    if (contando) {
+        Contagem(tipo, cancelar = { contando = false }) {
+            iniciou = true
+            comecar()
+        }
+        return
+    }
+    BackHandler(onBack = cancelar)
+    Centro {
+        Text(Atividades.rotulo(tipo), color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+        Text(
+            if (gps) "● GPS conectado" else "○ Conectando o GPS…",
+            color = if (gps) Color.White else Color(0xFF9AA0AC), fontSize = 13.sp,
+        )
+        Text(if (coracao) "● Batimentos prontos" else "○ Medindo batimentos…", color = Color(0xFF9AA0AC), fontSize = 11.sp)
+        Pilula(
+            if (gps) "Começar" else "Começar sem GPS",
+            Modifier.fillMaxWidth(0.8f).padding(top = 8.dp),
+            if (gps) Color(Repositorio.dados.ajustes.corPrincipal) else Color(0xFF20242D),
+        ) { contando = true }
+        Pilula("Voltar", aoTocar = cancelar)
+    }
+}

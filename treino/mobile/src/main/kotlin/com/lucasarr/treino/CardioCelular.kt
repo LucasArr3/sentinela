@@ -139,7 +139,7 @@ class ServicoCardioCelular : Service() {
     private val gps by lazy { getSystemService(LocationManager::class.java) }
     private val ouvinte = object : LocationListener {
         override fun onLocationChanged(l: Location) {
-            CardioCelular.medirPonto(this@ServicoCardioCelular, Rota.Ponto(l.latitude, l.longitude), if (l.hasAccuracy()) l.accuracy else 100f)
+            CardioCelular.medirPonto(this@ServicoCardioCelular, Rota.Ponto(l.latitude, l.longitude), if (l.hasAccuracy()) l.accuracy else 100f, l.time)
         }
 
         override fun onProviderEnabled(provider: String) {}

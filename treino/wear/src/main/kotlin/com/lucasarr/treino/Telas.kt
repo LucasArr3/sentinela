@@ -191,7 +191,7 @@ private fun Comecar() {
     BackHandler(enabled = estilos) { estilos = false }
     BackHandler(enabled = musculacao && vendo == null && !estilos) { musculacao = false }
     contando?.let { tipo ->
-        Contagem(tipo, cancelar = { contando = null }) { CardioEmAndamento.comecar(context, tipo) }
+        PreparoCardio(tipo, cancelar = { contando = null }) { CardioEmAndamento.comecar(context, tipo) }
         return
     }
     if (estilos) {

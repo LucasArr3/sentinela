@@ -211,8 +211,8 @@ fun TelaCardio() {
                                 else -> Resumo(segundos)
                             }
                             Pequeno(
-                                if (c.pausadoDesde > 0) "pausado" else hora(relogio),
-                                if (c.pausadoDesde > 0) Color.White else apagado,
+                                if (c.pausadoDesde > 0) "pausado" else if (!c.gpsPronto) "conectando GPS" else hora(relogio),
+                                if (c.pausadoDesde > 0 || !c.gpsPronto) Color.White else apagado,
                                 11,
                                 Modifier.align(Alignment.TopCenter).padding(top = 6.dp),
                             )

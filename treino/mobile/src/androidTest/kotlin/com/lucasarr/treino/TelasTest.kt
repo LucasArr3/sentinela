@@ -141,6 +141,9 @@ class TelasTest {
             foto("09c-progresso")
             desc("Início").click()
             tocar("Corrida")
+            aparelho.wait(Until.findObject(By.textStartsWith("Começar")), 20_000)
+            foto("14a-gps")
+            aparelho.findObject(By.textStartsWith("Começar")).click()
             aparelho.wait(Until.findObject(By.text("Concluir")), 20_000)
             instrumento.runOnMainSync {
                 listOf(0.0 to 0.0, 0.002 to 0.001, 0.003 to 0.003, 0.001 to 0.004, -0.001 to 0.002).forEachIndexed { i, (a, o) ->

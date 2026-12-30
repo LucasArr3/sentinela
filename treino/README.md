@@ -21,4 +21,7 @@ A chave nunca entra no código.
 - Instalação nova começa sem treino: o app faz 6 perguntas e sugere um programa (regras fixas, sem internet), ou a pessoa monta o seu.
 - Biblioteca com cerca de 290 exercícios, com busca por nome, músculo ou aparelho.
 - No relógio: cardio (corrida leve, caminhada ou bicicleta) com GPS, rota, zonas de batimento, pausa e início automático opcional.
+- Cardio fácil: ao abrir o relógio aparecem Musculação, Corrida, Caminhada e Bicicleta; no celular, os botões ficam na tela inicial e a gravação usa o GPS do aparelho.
+- Antes de começar, o app mostra "Conectando o GPS" e avisa quando o sinal está bom.
+- Cor do app: prontas (inclui azul forte) ou qualquer outra, em Perfil.
 - No celular: imagens do treino para postar, em oito modelos e três formatos.

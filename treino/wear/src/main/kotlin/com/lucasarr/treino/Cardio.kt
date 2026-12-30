@@ -27,6 +27,7 @@ import androidx.health.services.client.data.ExerciseLapSummary
 import androidx.health.services.client.data.ExerciseTrackedStatus
 import androidx.health.services.client.data.ExerciseType
 import androidx.health.services.client.data.ExerciseUpdate
+import androidx.health.services.client.data.LocationAvailability
 import com.lucasarr.treino.comum.R
 
 const val CORRIDA = Atividades.CORRIDA
@@ -37,6 +38,8 @@ fun Context.permitido(permissao: String) = checkSelfPermission(permissao) == Pac
 
 /** Cardio em andamento. Fica guardado no relógio para não se perder se o app fechar. */
 object CardioEmAndamento {
+    /** Falso enquanto o relógio ainda procura os satélites. */
+    var gpsPronto by mutableStateOf(true)
     var tipo by mutableStateOf<String?>(null)
         private set
     var inicio = 0L
@@ -114,6 +117,7 @@ object CardioEmAndamento {
         provisorio = false
         automatico = false
         perguntando = false
+        gpsPronto = true
     }
 
     fun preparar(context: Context, novoTipo: String, sozinho: Boolean) {
@@ -156,6 +160,7 @@ object CardioEmAndamento {
     }
 
     fun medirPonto(lat: Double, lon: Double) {
+        gpsPronto = true
         if (pausadoDesde == 0L) caminho += Rota.Ponto(lat, lon)
         // Evita crescer sem fim em passeios muito longos.
         if (caminho.size > 4000) Rota.simplificar(caminho, 2000).let { caminho.clear(); caminho += it }
@@ -194,6 +199,15 @@ object CardioEmAndamento {
     }
 }
 
+fun LocationAvailability.temSinal() =
+    this == LocationAvailability.ACQUIRED_TETHERED || this == LocationAvailability.ACQUIRED_UNTETHERED
+
+fun formaDe(tipo: String) = when (tipo) {
+    CAMINHADA -> ExerciseType.WALKING
+    BICICLETA -> ExerciseType.BIKING
+    else -> ExerciseType.RUNNING
+}
+
 /** Mede batimentos, calorias, distância e o caminho enquanto o cardio está ativo. */
 class ServicoCardio : Service() {
     private var medindo = false
@@ -222,7 +236,9 @@ class ServicoCardio : Service() {
         override fun onLapSummaryReceived(lapSummary: ExerciseLapSummary) {}
         override fun onRegistered() {}
         override fun onRegistrationFailed(throwable: Throwable) {}
-        override fun onAvailabilityChanged(dataType: DataType<*, *>, availability: Availability) {}
+        override fun onAvailabilityChanged(dataType: DataType<*, *>, availability: Availability) {
+            if (availability is LocationAvailability) CardioEmAndamento.gpsPronto = availability.temSinal()
+        }
     }
 
     private fun avisos() = getSystemService(NotificationManager::class.java)
@@ -325,11 +341,7 @@ class ServicoCardio : Service() {
             dados += DataType.STEPS_TOTAL
             dados += DataType.STEPS_PER_MINUTE
         }
-        val forma = when (tipo) {
-            CAMINHADA -> ExerciseType.WALKING
-            BICICLETA -> ExerciseType.BIKING
-            else -> ExerciseType.RUNNING
-        }
+        val forma = formaDe(tipo)
         runCatching {
             val atual = cliente.getCurrentExerciseInfoAsync()
             atual.addListener({

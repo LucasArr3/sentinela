@@ -1,6 +1,13 @@
 package com.lucasarr.treino
 
 import android.Manifest
+import androidx.compose.runtime.DisposableEffect
+import android.provider.Settings
+import android.os.Looper
+import android.location.LocationListener
+import android.location.Location
+import android.content.Intent
+import android.annotation.SuppressLint
 import android.content.pm.PackageManager
 import android.location.LocationManager
 import androidx.activity.compose.BackHandler
@@ -44,7 +51,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.lucasarr.treino.comum.R
@@ -84,22 +90,74 @@ fun AtalhosCardio() {
         }
     }
     contando?.let { tipo ->
-        var falta by remember { mutableIntStateOf(3) }
-        LaunchedEffect(tipo) {
-            while (falta > 0) {
-                delay(1000)
-                falta--
-            }
+        PreparoCelular(tipo, cancelar = { contando = null }) {
             contando = null
             CardioCelular.comecar(context, tipo)
         }
-        AlertDialog(
-            onDismissRequest = { contando = null },
-            title = { Text(Atividades.rotulo(tipo)) },
-            text = { Text("$falta", Modifier.fillMaxWidth(), fontSize = 76.sp, fontWeight = FontWeight.ExtraBold, textAlign = TextAlign.Center) },
-            confirmButton = { TextButton(onClick = { contando = null }) { Text("Cancelar") } },
-        )
     }
+}
+
+/** Antes de começar: liga o GPS, mostra quando o sinal está bom e conta 3, 2, 1. */
+@SuppressLint("MissingPermission")
+@Composable
+private fun PreparoCelular(tipo: String, cancelar: () -> Unit, comecar: () -> Unit) {
+    val context = LocalContext.current
+    val gps = remember { context.getSystemService(LocationManager::class.java) }
+    var precisao by remember { mutableStateOf<Float?>(null) }
+    var ligado by remember { mutableStateOf(true) }
+    var falta by remember { mutableIntStateOf(0) }
+    DisposableEffect(Unit) {
+        val ouvinte = object : LocationListener {
+            override fun onLocationChanged(l: Location) { precisao = if (l.hasAccuracy()) l.accuracy else null }
+            override fun onProviderEnabled(provider: String) {}
+            override fun onProviderDisabled(provider: String) { precisao = null }
+
+            @Deprecated("Exigido em Android antigo")
+            override fun onStatusChanged(provider: String?, status: Int, extras: android.os.Bundle?) {}
+        }
+        runCatching { gps.requestLocationUpdates(LocationManager.GPS_PROVIDER, 1000L, 0f, ouvinte, Looper.getMainLooper()) }
+        onDispose { gps.removeUpdates(ouvinte) }
+    }
+    LaunchedEffect(Unit) {
+        while (true) {
+            ligado = gps.isProviderEnabled(LocationManager.GPS_PROVIDER)
+            delay(500)
+        }
+    }
+    if (falta > 0) LaunchedEffect(Unit) {
+        while (falta > 1) {
+            delay(1000)
+            falta--
+        }
+        delay(1000)
+        comecar()
+    }
+    val pronto = precisao.let { it != null && it <= 25f }
+    AlertDialog(
+        onDismissRequest = cancelar,
+        title = { Text(Atividades.rotulo(tipo)) },
+        text = {
+            Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+                if (falta > 0) Text("$falta", fontSize = 76.sp, fontWeight = FontWeight.ExtraBold)
+                else {
+                    Icon(painterResource(iconeDe(tipo)), null, Modifier.size(56.dp), tint = if (pronto) Cores.destaque else Cores.suave)
+                    Text(
+                        when {
+                            !ligado -> "A localização está desligada"
+                            pronto -> "● GPS conectado"
+                            else -> "○ Conectando o GPS…"
+                        },
+                        Modifier.padding(top = 10.dp), fontSize = 18.sp, fontWeight = FontWeight.Bold,
+                    )
+                    if (ligado && !pronto) Suave("Ao ar livre conecta mais rápido.")
+                    if (!ligado) TextButton(onClick = { context.startActivity(Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS)) }) { Text("Ligar localização") }
+                    Spacer(Modifier.height(14.dp))
+                    BotaoGrande(if (pronto) "Começar" else "Começar sem GPS", cor = if (pronto) Cores.destaque else Cores.botao) { falta = 3 }
+                }
+            }
+        },
+        confirmButton = { TextButton(onClick = cancelar) { Text("Cancelar") } },
+    )
 }
 
 @Composable
@@ -120,8 +178,11 @@ fun TelaCardioCelular() {
     var descartando by remember { mutableStateOf(false) }
     var gpsLigado by remember { mutableStateOf(true) }
     val vista = LocalView.current
-    LaunchedEffect(Unit) {
+    DisposableEffect(Unit) {
         vista.keepScreenOn = true
+        onDispose { vista.keepScreenOn = false }
+    }
+    LaunchedEffect(Unit) {
         ServicoCardioCelular.iniciar(context)
         val gps = context.getSystemService(LocationManager::class.java)
         while (true) {
