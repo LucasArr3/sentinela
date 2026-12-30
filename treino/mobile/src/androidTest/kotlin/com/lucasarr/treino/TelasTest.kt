@@ -124,7 +124,7 @@ class TelasTest {
                 Modelo.entries.forEach { m ->
                     listOf("forca" to forca, "cardio" to cardio).forEach { (nome, cartaz) ->
                         File(pasta, "postar-$nome-${m.ordinal}.png").outputStream().use {
-                            desenho.imagem(m, Formato.FEED, cartaz, null, 0xFFB6F23C.toInt(), 0.4f).compress(Bitmap.CompressFormat.PNG, 100, it)
+                            desenho.imagem(m, Formato.FEED, cartaz, null, if (m.ordinal % 2 == 0) 0xFFFFFFFF.toInt() else 0xFFC1121F.toInt(), 0.4f).compress(Bitmap.CompressFormat.PNG, 100, it)
                         }
                     }
                 }

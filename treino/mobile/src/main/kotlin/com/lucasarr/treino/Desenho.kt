@@ -3,6 +3,7 @@ package com.lucasarr.treino
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Canvas
+import android.graphics.Color
 import android.graphics.LinearGradient
 import android.graphics.Paint
 import android.graphics.Path
@@ -109,7 +110,7 @@ class Desenho(context: Context) {
 
         private val itens: List<Pair<String, String>>
             get() {
-                val calorias = d.kcal?.let { "Calorias" to "$it" } ?: d.fcMedia?.let { "♥ médio" to "$it" }
+                val calorias = d.kcal?.let { "Calorias" to "$it" } ?: d.fcMedia?.let { "♥\uFE0E médio" to "$it" }
                 val base = if (d.cardio) listOf("Tempo" to d.tempo, "Ritmo /km" to d.ritmo)
                 else listOf("Tempo" to d.tempo, "Séries" to "${d.series}")
                 return base + listOfNotNull(calorias)
@@ -140,7 +141,7 @@ class Desenho(context: Context) {
             p.color = cor
             c.drawPath(caminho, p)
             p.style = Paint.Style.FILL
-            listOf(pontos.first() to 0xFF4ADE80.toInt(), pontos.last() to 0xFFFF5A5F.toInt()).forEach { (ponto, c2) ->
+            listOf(pontos.first() to branco, pontos.last() to cinza).forEach { (ponto, c2) ->
                 p.color = c2
                 c.drawCircle(x + ponto.first, y + ponto.second, grossura * 1.5f, p)
             }
@@ -151,7 +152,7 @@ class Desenho(context: Context) {
             d.musculos.take(5).forEachIndexed { i, (nome, n) ->
                 val base = y + i * minOf(130f, h * 0.09f)
                 texto(nome, x, base, 44f)
-                texto("$n séries", x + largura, base, 40f, cinza, Paint.Align.RIGHT)
+                texto(if (n == 1) "1 série" else "$n séries", x + largura, base, 40f, cinza, Paint.Align.RIGHT)
                 caixa(x, base + 20, largura, 22f, 0xFF232833.toInt())
                 caixa(x, base + 20, largura * n / maior, 22f, destaque)
             }
@@ -163,6 +164,8 @@ class Desenho(context: Context) {
 
         fun desenhar(modelo: Modelo) {
             val (numero, unidade) = principal
+            // Sobre a cor escolhida, o texto precisa contrastar.
+            val sobre = if (Color.luminance(destaque) > 0.25f) escuro else branco
             when (modelo) {
                 Modelo.ADESIVO -> {
                     sombraNoTexto = true
@@ -171,7 +174,7 @@ class Desenho(context: Context) {
                     val passo = h * 0.17f
                     lista.forEachIndexed { i, (rotulo, valor) ->
                         meio(rotulo, w / 2, h * 0.16f + 90 + i * passo, 36f, branco, normal)
-                        meio(valor, w / 2, h * 0.16f + 200 + i * passo, 120f, branco, anton)
+                        meio(valor, w / 2, h * 0.16f + 222 + i * passo, 120f, branco, anton)
                     }
                     if (d.cardio) percurso(w * 0.3f, h * 0.72f, w * 0.4f, h * 0.18f, destaque, 9f)
                     marca(h - 40, branco)
@@ -191,7 +194,7 @@ class Desenho(context: Context) {
                     if (d.cardio && d.rota.size > 1) percurso(90f, h * 0.2f, w - 180, h * 0.56f, destaque, 14f)
                     else if (d.cardio) meio(d.nome, w / 2, h / 2, 64f, claro)
                     else {
-                        meio("${d.volume} kg • ${d.series} séries", w / 2, h * 0.12f + 130, 46f, destaque)
+                        meio("${d.volume} kg • ${d.series} ${if (d.series == 1) "série" else "séries"}", w / 2, h * 0.12f + 130, 46f, destaque)
                         barras(90f, h * 0.34f, w - 180)
                     }
                     fileira(h - 170)
@@ -199,19 +202,19 @@ class Desenho(context: Context) {
                 }
                 Modelo.PLACAR -> {
                     caixa(0f, 0f, w, h, destaque)
-                    meio(numero, w / 2, h * 0.46f, if (numero.length > 4) 330f else 420f, escuro, anton, w - 60)
-                    meio(unidade.uppercase(), w / 2, h * 0.46f + 130, 80f, escuro, anton)
+                    meio(numero, w / 2, h * 0.46f, if (numero.length > 4) 330f else 420f, sobre, anton, w - 60)
+                    meio(unidade.uppercase(), w / 2, h * 0.46f + 130, 80f, sobre, anton)
                     caixa(0f, h * 0.66f, w, h * 0.34f, escuro)
-                    meio(d.nome.uppercase(), w / 2, h * 0.66f + 80, 52f, destaque)
+                    meio(d.nome.uppercase(), w / 2, h * 0.66f + 80, 52f)
                     fileira(h * 0.66f + 160)
-                    marca(h - 30)
+                    marca(h - 30, branco)
                 }
                 Modelo.FICHA -> {
                     val comFoto = fundo()
                     caixa(0f, 0f, w, h, if (comFoto) 0xAA000000.toInt() else 0xFF000000.toInt())
                     val topo = h * 0.07f
                     texto(d.nome, 70f, topo + 50, 70f, max = w - 140)
-                    texto(itens.joinToString("  •  ") { (r, v) -> if (r == "Séries") "$v séries" else if (r == "Calorias") "$v kcal" else v }, 70f, topo + 120, 38f, claro, fonte = normal, max = w - 140)
+                    texto(itens.joinToString("  •  ") { (r, v) -> if (r == "Séries") (if (v == "1") "1 série" else "$v séries") else if (r == "Calorias") "$v kcal" else v }, 70f, topo + 120, 38f, claro, fonte = normal, max = w - 140)
                     val lista = linhas.take(10).ifEmpty { itens }
                     val passo = minOf(120f, (h - topo - 340) / lista.size)
                     lista.forEachIndexed { i, (nome, valor) ->
@@ -220,7 +223,7 @@ class Desenho(context: Context) {
                         texto(nome, 80f, y + 8, 40f, max = w * 0.55f)
                         texto(valor, w - 80, y + 8, 40f, destaque, Paint.Align.RIGHT)
                     }
-                    if (d.recordes > 0) meio("🏆 ${d.recordes} ${if (d.recordes == 1) "recorde" else "recordes"}", w / 2, h - 90, 44f, 0xFFFBBF24.toInt())
+                    if (d.recordes > 0) meio("🏆 ${d.recordes} ${if (d.recordes == 1) "recorde" else "recordes"}", w / 2, h - 90, 44f, branco)
                     marca(h - 30)
                 }
                 Modelo.RECIBO -> {
@@ -274,7 +277,7 @@ class Desenho(context: Context) {
                     // Os pedaços do anel são os músculos treinados; no cardio, os quilômetros.
                     val partes = if (d.cardio) d.parciais.map { it.toFloat() } else d.musculos.map { it.second.toFloat() }
                     val valores = partes.ifEmpty { listOf(1f) }
-                    val cores = listOf(destaque, 0xFF3D8BFF.toInt(), 0xFF4ADE80.toInt(), 0xFFFBBF24.toInt(), 0xFFFF5A5F.toInt())
+                    val cores = listOf(destaque, 0xFFE5E7EB.toInt(), 0xFF8B93A1.toInt(), 0xFF5B616E.toInt(), 0xFF3A404C.toInt())
                     var inicio = -90f
                     valores.forEachIndexed { i, v ->
                         val volta = 360f * v / valores.sum()
@@ -285,7 +288,7 @@ class Desenho(context: Context) {
                     meio(numero, cx, cy + 40, 150f, branco, anton, r * 1.6f)
                     meio(unidade, cx, cy + 105, 40f, claro)
                     meio(d.nome, cx, h * 0.08f + 30, 58f)
-                    d.fcMedia?.let { meio("♥ $it bpm médio", cx, cy + r + 100, 42f, 0xFFFF8F93.toInt()) }
+                    d.fcMedia?.let { meio("♥\uFE0E $it bpm médio", cx, cy + r + 100, 42f, claro) }
                     fileira(h - 190)
                     marca(h - 35)
                 }

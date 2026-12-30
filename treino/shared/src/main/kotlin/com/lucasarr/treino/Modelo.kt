@@ -141,6 +141,8 @@ data class Ajustes(
     val negritoTexto: NegritoTexto = NegritoTexto.ESTILO,
     val formatoSerie: FormatoSerie = FormatoSerie.ESTILO,
     val mostrarCarga: Boolean = true,
+    /** Zonas dos batimentos em cinco cores; desligado, fica escuro, só com a zona atual em vermelho. */
+    val zonasColoridas: Boolean = false,
 )
 
 @Serializable

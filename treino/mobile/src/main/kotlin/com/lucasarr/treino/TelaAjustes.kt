@@ -106,6 +106,10 @@ fun TelaPerfil() {
         }
         Secao("Descanso no relógio")
         Linha("Estilo e personalização", "${ajustes.estiloDescanso.nome} ›") { visual = true }
+        Secao("Cardio no relógio")
+        Seletor(listOf(false to "Escuro", true to "Colorido"), ajustes.zonasColoridas) { c ->
+            Acoes.ajustar { it.copy(zonasColoridas = c) }
+        }
         Secao("Cor (vale também no relógio)")
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
             CorTema.entries.forEach { c ->

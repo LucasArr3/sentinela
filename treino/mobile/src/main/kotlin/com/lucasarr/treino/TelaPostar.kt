@@ -94,7 +94,9 @@ fun TelaPostar(cartaz: Cartaz, fechar: () -> Unit) {
     var formato by remember { mutableStateOf(Formato.STORIES) }
     var foto by remember { mutableStateOf<Bitmap?>(null) }
     val paginas = rememberPagerState { Modelo.entries.size }
-    val destaque = Cores.destaque.toArgb()
+    // Começa no branco, mais sóbrio; as outras cores ficam à escolha.
+    var destaque by remember { mutableStateOf(0xFFFFFFFF.toInt()) }
+    val coresDaImagem = listOf(0xFFFFFFFF.toInt() to "Branco", 0xFFC1121F.toInt() to "Vermelho", 0xFF1E78FF.toInt() to "Azul", Cores.destaque.toArgb() to "Do app").distinctBy { it.first }
     val escolher = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
         if (uri != null) foto = abrirFoto(context, uri)
     }
@@ -108,8 +110,9 @@ fun TelaPostar(cartaz: Cartaz, fechar: () -> Unit) {
             TextButton(onClick = fechar) { Text("Fechar") }
         }
         Box(Modifier.padding(horizontal = 14.dp)) { Seletor(Formato.entries.map { it to it.nome }, formato) { formato = it } }
+        Box(Modifier.padding(horizontal = 14.dp)) { Seletor(coresDaImagem, destaque) { destaque = it } }
         HorizontalPager(paginas, Modifier.fillMaxWidth().weight(1f), contentPadding = PaddingValues(horizontal = 36.dp), pageSpacing = 12.dp) { i ->
-            val previa = remember(i, formato, foto) { desenho.imagem(Modelo.entries[i], formato, cartaz, foto, destaque, 0.4f).asImageBitmap() }
+            val previa = remember(i, formato, foto, destaque) { desenho.imagem(Modelo.entries[i], formato, cartaz, foto, destaque, 0.4f).asImageBitmap() }
             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                 // O fundo claro mostra o que é transparente no adesivo.
                 Image(previa, Modelo.entries[i].nome, Modifier.background(Cores.botao), contentScale = ContentScale.Fit)

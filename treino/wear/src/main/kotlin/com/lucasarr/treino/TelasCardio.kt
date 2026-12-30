@@ -59,7 +59,19 @@ private val apagado = Color(0xFF9AA0AC)
 private val escuro = Color(0xFF20242D)
 private val vermelho = Color(0xFFFF5A5F)
 private val verde = Color(0xFF4ADE80)
-private val zonas = listOf(Color(0xFF8B93A1), Color(0xFF3D8BFF), verde, Color(0xFFFBBF24), vermelho)
+private val coloridas get() = Repositorio.dados.ajustes.zonasColoridas
+private val cores = listOf(Color(0xFF8B93A1), Color(0xFF3D8BFF), verde, Color(0xFFFBBF24), vermelho)
+private val intenso = Color(0xFFC1121F)
+
+/** No visual escuro só a zona atual acende. */
+private fun corDoArco(i: Int, atual: Int?) = when {
+    coloridas -> cores[i]
+    atual == i + 1 -> intenso
+    else -> Color(0xFF3A404C)
+}
+
+/** Cor das informações de batimento fora do arco. */
+private val coracao get() = if (coloridas) vermelho else apagado
 private val nomesZonas = listOf("leve", "queima", "aeróbico", "forte", "máximo")
 
 private val azul get() = Color(Repositorio.dados.ajustes.cor.descanso)
@@ -209,7 +221,7 @@ fun TelaCardio() {
                             }
                             Pequeno(
                                 if (c.pausadoDesde > 0) "pausado" else hora(relogio),
-                                if (c.pausadoDesde > 0) Color(0xFFFBBF24) else apagado,
+                                if (c.pausadoDesde > 0) Color.White else apagado,
                                 11,
                                 Modifier.align(Alignment.TopCenter).padding(top = 6.dp),
                             )
@@ -222,6 +234,11 @@ fun TelaCardio() {
                     if (c.parciais.isEmpty()) titulo("A primeira aparece em 1 km")
                     c.parciais.forEachIndexed { i, s -> item { Text("Km ${i + 1} • ${Ritmo.relogio(s)}", color = Color.White, fontSize = 14.sp) } }
                     titulo("Ajustes")
+                    item {
+                        Cartao("Cores das zonas", if (coloridas) "Colorido" else "Escuro") {
+                            Acoes.ajustar { it.copy(zonasColoridas = !it.zonasColoridas) }
+                        }
+                    }
                     item {
                         Cartao("Começar sozinho", if (Automatico.ligado) "Ligado" else "Desligado") {
                             // Aqui só dá para desligar; ligar pede permissões e fica na lista do cardio.
@@ -258,7 +275,7 @@ private fun ComecouSozinho(segundos: Int) {
     Centro {
         Text("Percebi que você está", color = apagado, fontSize = 11.sp)
         Text(atividade(c.tipo), color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.ExtraBold)
-        Text("● gravando  ${Ritmo.relogio(segundos)}", color = vermelho, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+        Text("● gravando  ${Ritmo.relogio(segundos)}", color = coracao, fontSize = 12.sp, fontWeight = FontWeight.Bold)
         c.metros?.let { Text("${numero(Math.round(it / 10) / 100.0)} km", color = apagado, fontSize = 12.sp) }
         Pilula("Continuar", Modifier.fillMaxWidth(0.65f).padding(top = 6.dp), azul) { c.aceitar(context) }
         Text("Cancelar e apagar", Modifier.clickable { c.terminar(context, salvar = false) }.padding(8.dp), color = Color(0xFFFF8F8F), fontSize = 11.sp)
@@ -293,10 +310,11 @@ private fun posicao(fc: Int) = ((fc - 95) / 95f).coerceIn(0f, 1f)
 /** Arco das cinco zonas na parte de baixo, da esquerda para a direita, com o marcador. */
 @Composable
 private fun ArcoZonas(fc: Int?, abertura: Float) {
-    Canvas(Modifier.fillMaxSize().padding(9.dp)) {
+    Canvas(Modifier.fillMaxSize().padding(13.dp)) {
         val cada = abertura / 5
         val inicio = 90f + abertura / 2
-        zonas.forEachIndexed { i, cor ->
+        repeat(5) { i ->
+            val cor = corDoArco(i, fc?.let { Ritmo.zona(it) })
             drawArc(cor, inicio - (i + 1) * cada + 2f, cada - 4f, false, style = Stroke(6.dp.toPx(), cap = StrokeCap.Round))
         }
         if (fc != null) {
@@ -307,7 +325,10 @@ private fun ArcoZonas(fc: Int?, abertura: Float) {
     }
 }
 
-private fun corDaZona(fc: Int?) = fc?.let { zonas[Ritmo.zona(it) - 1] } ?: apagado
+private fun corDaZona(fc: Int?) = if (coloridas && fc != null) cores[Ritmo.zona(fc) - 1] else Color.White
+
+/** O \uFE0E faz o coração respeitar a cor, em vez de virar figurinha vermelha. */
+private const val CORACAO = "♥\uFE0E"
 
 @Composable
 private fun Campo(rotulo: String, valor: String, tamanho: Int, modifier: Modifier = Modifier, cor: Color = Color.White) {
@@ -342,7 +363,7 @@ private fun Campos(segundos: Int) {
             Divisor()
             Dupla({ Campo("Distância", quilometros(c.metros), 24, it) }, { Campo("Ritmo", ritmo(segundos), 22, it) })
             Divisor()
-            Grande("♥ ${c.fc ?: "—"}", 22, corDaZona(c.fc))
+            Grande("$CORACAO ${c.fc ?: "—"}", 22, corDaZona(c.fc))
         }
     }
 }
@@ -357,7 +378,7 @@ private fun Simples(segundos: Int) {
         Grande("${quilometros(c.metros)} km", 22, azul)
         Pequeno("${ritmo(segundos)} /km")
         Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-            Pequeno("♥ ${c.fc ?: "—"}", vermelho, 13)
+            Pequeno("$CORACAO ${c.fc ?: "—"}", coracao, 13)
             Pequeno("${c.kcal ?: "—"} kcal", tamanho = 13)
         }
     }
@@ -373,7 +394,7 @@ private fun Batimentos() {
             Dupla({ Campo("FC média", "${c.fcMedia ?: "—"}", 18, it) }, { Campo("FC máx.", "${c.fcMax ?: "—"}", 18, it) })
             Divisor()
             Grande("${c.fc ?: "—"}", 46)
-            Grande("♥", 18, corDaZona(c.fc))
+            Grande(CORACAO, 18, corDaZona(c.fc))
             Pequeno(c.fc?.let { "zona ${Ritmo.zona(it)} • ${nomesZonas[Ritmo.zona(it) - 1]}" } ?: "medindo", tamanho = 10)
         }
     }
@@ -386,9 +407,9 @@ private fun Resumo(segundos: Int) {
     Centro {
         Dupla({ Campo("Ritmo médio", ritmo(segundos), 20, it) }, { Campo("Cadência", "${c.cadencia ?: "—"}", 22, it) })
         Divisor()
-        Dupla({ Campo("Passos", "${c.passos ?: "—"}", 22, it) }, { Campo("Calorias", "${c.kcal ?: "—"}", 22, it, verde) })
+        Dupla({ Campo("Passos", "${c.passos ?: "—"}", 22, it) }, { Campo("Calorias", "${c.kcal ?: "—"}", 22, it) })
         Divisor()
-        Grande("♥ ${c.fc ?: "—"}", 20, corDaZona(c.fc))
+        Grande("$CORACAO ${c.fc ?: "—"}", 20, corDaZona(c.fc))
     }
 }
 
@@ -398,7 +419,7 @@ private fun Mapa(segundos: Int) {
     val c = CardioEmAndamento
     Centro {
         Grande(Ritmo.relogio(segundos), 20)
-        Pequeno("♥ ${c.fc ?: "—"}", vermelho)
+        Pequeno("$CORACAO ${c.fc ?: "—"}", coracao)
         val cor = azul
         val pontos = c.caminho.toList()
         Box(Modifier.size(120.dp, 82.dp), contentAlignment = Alignment.Center) {
@@ -411,7 +432,7 @@ private fun Mapa(segundos: Int) {
                     tela.drop(1).forEach { lineTo(it.first, it.second) }
                 }
                 drawPath(trajeto, cor, style = Stroke(4.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
-                drawCircle(verde, 4.dp.toPx(), Offset(tela.first().first, tela.first().second))
+                drawCircle(apagado, 4.dp.toPx(), Offset(tela.first().first, tela.first().second))
                 drawCircle(Color.White, 4.dp.toPx(), Offset(tela.last().first, tela.last().second))
             }
         }
