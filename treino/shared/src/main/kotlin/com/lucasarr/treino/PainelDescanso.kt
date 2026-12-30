@@ -301,6 +301,7 @@ object PainelDescanso {
                         info(90f, serie(false), 12f, Cor.CLARO, 700, x = 95f, noInicio = true)
                         info(108f, feito, 11f, x = 95f, noInicio = true)
                     }
+                    if (!p.novo) coracao(137f)
                     controles()
                 }
                 EstiloDescanso.MEIA_LUA -> {
