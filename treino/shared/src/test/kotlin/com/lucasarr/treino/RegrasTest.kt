@@ -61,7 +61,7 @@ class RegrasTest {
     }
 
     @Test fun fichaCompleta() {
-        assertEquals(listOf(8, 7, 6, 9), Ficha.inicial.map { it.exercicios.size })
+        assertEquals(listOf(9, 8, 8, 8), Ficha.inicial.map { it.exercicios.size })
         val ids = Ficha.inicial.flatMap { t -> t.exercicios.map { it.id } }
         assertEquals(ids.size, ids.toSet().size)
     }

@@ -16,6 +16,8 @@ data class Exercicio(
     val porLado: Boolean = false,
     /** Anotação do usuário, por exemplo a altura do banco. */
     val nota: String = "",
+    /** Carga que aparece preenchida antes do primeiro registro. */
+    val cargaInicial: Double = 0.0,
 ) {
     val alvo: String
         get() {

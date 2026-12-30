@@ -32,6 +32,7 @@ object Repositorio {
         }
         // Quem nunca mexeu nos ajustes passa para o modelo novo (tabela).
         if (dados.ajustes.atualizadoEm == 0L) dados = dados.copy(ajustes = dados.ajustes.copy(modeloTela = ModeloTela.PLANILHA))
+        dados = Ficha.atualizar(dados)
         carregado = true
     }
 

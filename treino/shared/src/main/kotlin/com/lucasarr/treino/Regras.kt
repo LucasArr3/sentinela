@@ -58,7 +58,7 @@ object Regras {
         val antiga = ultimaVez(d, ex.id, numero, sessaoId)
         // O que já foi feito hoje se repete nas próximas séries.
         hoje.filter { it.numero < numero }.maxByOrNull { it.numero }?.let { return it.cargaKg to it.reps }
-        return if (antiga != null) antiga.cargaKg to antiga.reps else 0.0 to ex.repsMin
+        return if (antiga != null) antiga.cargaKg to antiga.reps else ex.cargaInicial to ex.repsMin
     }
 
     /** Recorde de 1 repetição estimado (fórmula de Epley). */

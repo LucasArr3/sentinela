@@ -197,7 +197,6 @@ private fun TreinoAberto(d: Dados, sessao: Sessao) {
                 }
             }
             item {
-                Ficha.cardioDoTreino(sessao.letra)?.let { Suave("Cardio de hoje: $it (registre na aba Corpo).") }
                 BotaoMenor("+ Adicionar exercício", Modifier.fillMaxWidth()) { adicionar = true }
                 TextButton(onClick = { descartar = true }, modifier = Modifier.fillMaxWidth()) {
                     Text("Descartar treino", color = Cores.suave)

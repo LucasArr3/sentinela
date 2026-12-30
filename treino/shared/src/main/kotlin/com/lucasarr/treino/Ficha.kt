@@ -2,33 +2,40 @@ package com.lucasarr.treino
 
 /** Ficha inicial. Tudo pode ser editado no app. */
 object Ficha {
+    /** Quando esta ficha passou a valer. Treinos salvos antes disso são trocados por ela. */
+    const val VERSAO = 1798626522000L
+
     private const val COMPOSTO = 105
     private const val ISOLADOR = 75
     private const val ABDOMEN = 60
 
-    private fun e(id: String, nome: String, series: Int, min: Int, max: Int, descanso: Int, seg: Boolean = false, lado: Boolean = false) =
-        Exercicio(id, nome, series, min, max, descanso, seg, lado)
+    private fun e(
+        id: String, nome: String, series: Int, min: Int, max: Int, descanso: Int,
+        seg: Boolean = false, lado: Boolean = false, kg: Double = 0.0, nota: String = "",
+    ) = Exercicio(id, nome, series, min, max, descanso, seg, lado, nota, kg)
 
     val inicial: List<Treino> = listOf(
         Treino("A", listOf(
             e("supino-inclinado-halteres", "Supino inclinado com halteres", 4, 8, 12, COMPOSTO),
             e("supino-maquina", "Supino na máquina", 4, 8, 10, COMPOSTO),
-            e("crucifixo-inclinado", "Crucifixo inclinado", 3, 12, 15, ISOLADOR),
-            e("crossover", "Crossover", 2, 12, 15, ISOLADOR),
+            e("crucifixo-inclinado", "Crucifixo inclinado", 2, 12, 15, ISOLADOR),
+            e("crossover", "Crossover de cima para baixo", 2, 12, 15, ISOLADOR),
             e("triceps-testa", "Tríceps testa", 3, 10, 12, ISOLADOR),
-            e("triceps-corda", "Tríceps na corda", 2, 12, 12, ISOLADOR),
-            e("prancha", "Prancha", 3, 40, 40, ABDOMEN, seg = true),
+            e("triceps-frances", "Tríceps francês sentado", 2, 10, 12, ISOLADOR),
+            e("triceps-corda", "Tríceps na corda", 3, 12, 12, ISOLADOR),
+            e("prancha", "Prancha", 3, 60, 60, ABDOMEN, seg = true),
             e("dead-bug", "Dead bug", 3, 10, 10, ABDOMEN, lado = true),
-        )),
+        ), VERSAO),
         Treino("B", listOf(
             e("sentar-levantar-halter", "Sentar e levantar com halter", 3, 10, 10, COMPOSTO),
             e("leg-press", "Leg press", 4, 10, 12, COMPOSTO),
-            e("extensora", "Cadeira extensora", 3, 12, 15, ISOLADOR),
             e("stiff", "Stiff leve", 3, 10, 10, COMPOSTO),
+            e("extensora", "Extensora leve", 3, 12, 15, ISOLADOR),
             e("mesa-flexora", "Mesa flexora", 3, 10, 12, ISOLADOR),
-            e("cadeira-flexora", "Cadeira flexora", 3, 12, 15, ISOLADOR),
+            e("cadeira-flexora", "Cadeira flexora", 2, 12, 15, ISOLADOR),
             e("panturrilha-em-pe", "Panturrilha em pé", 4, 12, 15, ISOLADOR),
-        )),
+            e("panturrilha-sentado", "Panturrilha sentado", 3, 15, 20, ISOLADOR),
+        ), VERSAO),
         Treino("C", listOf(
             e("barra-graviton", "Barra fixa no graviton", 4, 6, 10, COMPOSTO),
             e("puxada-alta", "Puxada alta", 3, 10, 12, COMPOSTO),
@@ -36,23 +43,23 @@ object Ficha {
             e("remada-baixa-triangulo", "Remada baixa com triângulo", 3, 10, 12, COMPOSTO),
             e("rosca-banco-inclinado", "Rosca no banco inclinado", 3, 10, 12, ISOLADOR),
             e("rosca-martelo", "Rosca martelo", 3, 10, 12, ISOLADOR),
-        )),
+            e("abdominal-bicicleta", "Abdominal bicicleta", 3, 20, 20, ABDOMEN, nota = "10 por lado"),
+            e("prancha-lateral", "Prancha lateral", 3, 30, 30, ABDOMEN, seg = true, lado = true),
+        ), VERSAO),
         Treino("D", listOf(
-            e("desenvolvimento-maquina", "Desenvolvimento na máquina", 4, 8, 10, COMPOSTO),
-            e("elevacao-lateral", "Elevação lateral", 4, 12, 15, ISOLADOR),
-            e("crucifixo-invertido", "Crucifixo invertido", 3, 12, 15, ISOLADOR),
-            e("elevacao-quadril", "Elevação de quadril", 3, 8, 12, COMPOSTO),
+            e("desenvolvimento-maquina", "Desenvolvimento na máquina", 4, 8, 10, COMPOSTO, kg = 20.0),
+            e("elevacao-lateral", "Elevação lateral", 4, 12, 15, ISOLADOR, kg = 8.0),
+            e("crucifixo-invertido", "Crucifixo invertido", 3, 12, 15, ISOLADOR, kg = 32.0),
+            e("elevacao-quadril", "Elevação pélvica", 3, 8, 12, COMPOSTO, kg = 30.0),
             e("adutora", "Cadeira adutora", 3, 12, 15, ISOLADOR),
-            e("panturrilha-sentado", "Panturrilha sentado", 3, 15, 20, ISOLADOR),
-            e("extensao-lombar", "Extensão lombar sem carga", 2, 10, 10, ISOLADOR),
-            e("abdominal-maquina", "Abdominal na máquina", 3, 15, 15, ABDOMEN),
-            e("pallof-press", "Pallof press", 3, 10, 10, ABDOMEN, lado = true),
-        )),
+            e("extensao-lombar", "Extensão lombar sem carga", 2, 15, 15, ISOLADOR),
+            e("abdominal-maquina", "Abdominal na máquina", 3, 15, 15, ABDOMEN, kg = 10.0),
+            e("elevacao-pernas", "Elevação de pernas com joelhos dobrados", 3, 10, 10, ABDOMEN),
+        ), VERSAO),
     )
 
-    fun cardioDoTreino(letra: String): String? = when (letra) {
-        "A", "C" -> "Corrida leve"
-        "D" -> "Só caminhada"
-        else -> null
-    }
+    /** Treinos salvos de uma ficha anterior passam para a atual; o que foi mexido depois fica. */
+    fun atualizar(d: Dados): Dados = d.copy(
+        treinos = d.treinos.map { t -> if (t.atualizadoEm < VERSAO) inicial.first { it.letra == t.letra } else t },
+    )
 }
