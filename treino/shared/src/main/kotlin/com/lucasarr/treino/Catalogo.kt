@@ -11,13 +11,17 @@ data class Guia(
     val desenho: String,
     val passos: List<String>,
     val obs: String? = null,
+    val musculo: String = "",
+    val equipamento: String = "",
+    val emSegundos: Boolean = false,
+    val porLado: Boolean = false,
 )
 
 object Catalogo {
     private fun g(id: String, grupo: String, nome: String, desenho: String, vararg passos: String, obs: String? = null) =
         Guia(id, grupo, nome, desenho, passos.toList(), obs)
 
-    val todos: List<Guia> = listOf(
+    private val curados: List<Guia> = listOf(
         g("supino-inclinado-halteres", "peito", "Supino inclinado com halteres", "incline-dumbbell-press",
             "Banco inclinado, pés firmes no chão e ombros apoiados para trás.",
             "Desça os halteres até a altura do peito, cotovelos um pouco abaixo dos ombros.",
@@ -210,12 +214,55 @@ object Catalogo {
             "Suba só até alinhar com as pernas, sem passar."),
     )
 
-    private val porId = todos.associateBy { it.id }
+    private val emTempo = setOf("prancha", "prancha-lateral")
+    private val dosDoisLados = setOf("dead-bug", "prancha-lateral")
+
+    /** Primeiro os exercícios com instruções detalhadas, depois o resto da biblioteca. */
+    val todos: List<Guia> by lazy {
+        curados.map {
+            it.copy(
+                musculo = Estatisticas.musculoDoGrupo(it.grupo),
+                equipamento = Biblioteca.equipamento[it.desenho] ?: "Outro",
+                emSegundos = it.id in emTempo,
+                porLado = it.id in dosDoisLados,
+            )
+        } + Biblioteca.todos
+    }
+
+    /** Músculos na ordem em que aparecem nos filtros. */
+    val musculos = listOf(
+        "Peito", "Costas", "Ombros", "Bíceps", "Tríceps", "Abdômen", "Quadríceps", "Posterior de coxa", "Glúteos",
+        "Adutores", "Panturrilha", "Lombar", "Antebraço", "Corpo todo", "Alongamento",
+    )
+
+    private val apelidos = mapOf(
+        "abs" to "abdomen", "abdominal" to "abdomen", "abdominais" to "abdomen", "barriga" to "abdomen",
+        "perna" to "pernas", "braco" to "bracos", "gluteo" to "gluteos", "bumbum" to "gluteos",
+    )
+
+    private val pernas = setOf("Quadríceps", "Posterior de coxa", "Glúteos", "Adutores", "Panturrilha")
+    private val bracos = setOf("Bíceps", "Tríceps", "Antebraço")
+
+    fun semAcento(t: String): String =
+        java.text.Normalizer.normalize(t.lowercase(), java.text.Normalizer.Form.NFD).replace(Regex("\\p{Mn}+"), "")
+
+    /** Busca por nome, músculo ou aparelho, sem ligar para acentos. "abs" acha os abdominais. */
+    fun buscar(texto: String, musculo: String? = null): List<Guia> {
+        val palavras = semAcento(texto).split(' ').filter { it.isNotBlank() }.map { apelidos[it] ?: it }
+        return todos.filter { g ->
+            if (musculo != null && g.musculo != musculo) return@filter false
+            val onde = semAcento("${g.nome} ${g.musculo} ${g.equipamento}") +
+                (if (g.musculo in pernas) " pernas" else "") + (if (g.musculo in bracos) " bracos" else "")
+            palavras.all { it in onde }
+        }.sortedBy { semAcento(it.nome) }
+    }
+
+    private val porId by lazy { todos.associateBy { it.id } }
 
     fun guia(id: String): Guia? = porId[id]
 
     fun equivalentes(id: String): List<Guia> {
-        val grupo = porId[id]?.grupo ?: return emptyList()
-        return todos.filter { it.grupo == grupo && it.id != id }
+        val g = porId[id] ?: return emptyList()
+        return todos.filter { it.id != id && (it.grupo == g.grupo || (g.grupo.startsWith("lib:") && it.musculo == g.musculo)) }
     }
 }

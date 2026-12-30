@@ -9,7 +9,8 @@ import java.io.File
 
 /** Todos os dados ficam num arquivo no celular. Funciona sem internet e sem login. */
 object Repositorio {
-    var dados by mutableStateOf(Dados())
+    // Instalação nova começa sem nenhum treino.
+    var dados by mutableStateOf(Dados(treinos = emptyList()))
         private set
     var aviso by mutableStateOf<String?>(null)
 
@@ -24,7 +25,7 @@ object Repositorio {
         val f = File(context.filesDir, "dados.json")
         arquivo = AtomicFile(f)
         if (f.exists()) {
-            runCatching { dados = ler(arquivo.readFully().decodeToString()) }.onFailure {
+            runCatching { dados = Ficha.atualizar(ler(arquivo.readFully().decodeToString())) }.onFailure {
                 // Guarda o arquivo com problema em vez de gravar por cima dele.
                 f.copyTo(File(context.filesDir, "dados-com-erro-${System.currentTimeMillis()}.json"))
                 aviso = "Não consegui ler os dados salvos. Restaure um backup em Ajustes."
@@ -32,7 +33,6 @@ object Repositorio {
         }
         // Quem nunca mexeu nos ajustes passa para o modelo novo (tabela).
         if (dados.ajustes.atualizadoEm == 0L) dados = dados.copy(ajustes = dados.ajustes.copy(modeloTela = ModeloTela.PLANILHA))
-        dados = Ficha.atualizar(dados)
         carregado = true
     }
 

@@ -13,7 +13,9 @@ object Estatisticas {
         "gluteo" to "Glúteos", "adutor" to "Adutores", "panturrilha" to "Panturrilha",
     )
 
-    fun musculo(exercicioId: String): String = musculos[Catalogo.guia(exercicioId)?.grupo] ?: "Outros"
+    fun musculoDoGrupo(grupo: String): String = musculos[grupo] ?: "Outros"
+
+    fun musculo(exercicioId: String): String = Catalogo.guia(exercicioId)?.musculo ?: "Outros"
 
     fun concluidas(d: Dados): List<Sessao> = d.sessoes.filter { !it.apagada && it.fim != null }
 

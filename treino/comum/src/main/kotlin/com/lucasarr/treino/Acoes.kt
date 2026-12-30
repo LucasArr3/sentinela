@@ -59,7 +59,18 @@ object Acoes {
     }
 
     /** Exercício do catálogo com os valores padrão. */
-    fun novoExercicio(g: Guia) = Exercicio(g.id, g.nome, 3, 10, 12, 75)
+    fun novoExercicio(g: Guia) = Exercicio(
+        g.id, g.nome, 3, if (g.emSegundos) 30 else 10, if (g.emSegundos) 30 else 12,
+        if (g.musculo == "Abdômen") 60 else 75, g.emSegundos, g.porLado,
+    )
+
+    /** Coloca outro exercício no lugar, mantendo séries e descanso. */
+    fun trocado(atual: Exercicio, g: Guia): Exercicio {
+        val base = atual.copy(id = g.id, nome = g.nome, nota = "", cargaInicial = 0.0, porLado = g.porLado)
+        if (g.emSegundos == atual.emSegundos) return base
+        val padrao = novoExercicio(g)
+        return base.copy(emSegundos = g.emSegundos, repsMin = padrao.repsMin, repsMax = padrao.repsMax)
+    }
 
     fun adicionarSerie(sessaoId: String, exercicioId: String) = repo.mudar { d ->
         d.copy(sessoes = d.sessoes.map {
@@ -76,15 +87,38 @@ object Acoes {
     }
 
     fun salvarTreino(letra: String, exercicios: List<Exercicio>) = repo.mudar { d ->
-        d.copy(treinos = d.treinos.map { if (it.letra == letra) Treino(letra, exercicios, agora()) else it })
+        d.copy(treinos = d.treinos.map { if (it.letra == letra) it.copy(exercicios = exercicios, atualizadoEm = agora()) else it })
+    }
+
+    fun renomearTreino(letra: String, nome: String) = repo.mudar { d ->
+        d.copy(treinos = d.treinos.map { if (it.letra == letra) it.copy(nome = nome.trim(), atualizadoEm = agora()) else it })
+    }
+
+    fun removerTreino(letra: String) = repo.mudar { d ->
+        d.copy(treinos = d.treinos.map { if (it.letra == letra) it.copy(removido = true, atualizadoEm = agora()) else it })
+    }
+
+    /** Acrescenta um treino vazio na primeira letra livre. */
+    fun novoTreino(nome: String) = repo.mudar { d ->
+        val letra = Professor.LETRAS_POSSIVEIS.firstOrNull { l -> d.fichas.none { it.letra == l } } ?: return@mudar d
+        val novo = Treino(letra, emptyList(), agora(), nome.trim().ifBlank { "Treino $letra" })
+        d.copy(treinos = (d.treinos.filterNot { it.letra == letra } + novo).sortedBy { it.letra })
+    }
+
+    /** Troca o programa inteiro. O histórico não muda. */
+    fun usarPrograma(novos: List<Treino>) = repo.mudar { d ->
+        val quando = agora()
+        val letras = novos.map { it.letra }.toSet()
+        val tirados = d.treinos.filterNot { it.letra in letras }.map { it.copy(removido = true, atualizadoEm = quando) }
+        d.copy(treinos = (novos.map { it.copy(atualizadoEm = quando, removido = false) } + tirados).sortedBy { it.letra })
     }
 
     fun ajustar(transformar: (Ajustes) -> Ajustes) = repo.mudar { d ->
         d.copy(ajustes = transformar(d.ajustes).copy(atualizadoEm = agora()))
     }
 
-    fun registrarCardio(tipo: String, minutos: Int, km: Double?) = repo.mudar { d ->
-        d.copy(cardios = d.cardios + Cardio(novoId(), tipo, minutos, km, agora()))
+    fun registrarCardio(tipo: String, minutos: Int, km: Double?, kcal: Int? = null, fcMedia: Int? = null) = repo.mudar { d ->
+        d.copy(cardios = d.cardios + Cardio(novoId(), tipo, minutos, km, agora(), kcal = kcal, fcMedia = fcMedia))
     }
 
     fun apagarCardio(id: String) = repo.mudar { d ->

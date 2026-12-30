@@ -27,7 +27,17 @@ data class Exercicio(
 }
 
 @Serializable
-data class Treino(val letra: String, val exercicios: List<Exercicio>, val atualizadoEm: Long = 0)
+data class Treino(
+    val letra: String,
+    val exercicios: List<Exercicio>,
+    val atualizadoEm: Long = 0,
+    /** Nome escolhido pela pessoa ou pelo professor; vazio = nome padrão. */
+    val nome: String = "",
+    /** Treino tirado do programa. Fica marcado para não voltar pela sincronização. */
+    val removido: Boolean = false,
+) {
+    val titulo: String get() = nome.ifBlank { Grupos.nome(letra) }
+}
 
 @Serializable
 data class Sessao(
@@ -72,6 +82,9 @@ data class Cardio(
     val data: Long,
     val atualizadoEm: Long = data,
     val apagado: Boolean = false,
+    /** Medidos pelo relógio; vazios no registro manual. */
+    val kcal: Int? = null,
+    val fcMedia: Int? = null,
 )
 
 @Serializable
@@ -131,4 +144,9 @@ data class Dados(
     val cardios: List<Cardio> = emptyList(),
     val pesos: List<Peso> = emptyList(),
     val ajustes: Ajustes = Ajustes(),
-)
+) {
+    /** Treinos do programa atual. */
+    val fichas: List<Treino> get() = treinos.filter { !it.removido }
+
+    fun tituloDe(letra: String): String = treinos.firstOrNull { it.letra == letra }?.titulo ?: Grupos.nome(letra)
+}

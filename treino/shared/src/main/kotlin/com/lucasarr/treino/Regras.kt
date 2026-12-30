@@ -9,11 +9,14 @@ object Escala {
 
 object Regras {
     /** Quem faltou continua no mesmo treino: só um treino concluído faz a fila andar. */
-    fun proximaLetra(sessoes: List<Sessao>): String {
+    fun proximaLetra(sessoes: List<Sessao>, letras: List<String> = LETRAS): String {
         val ultima = sessoes.filter { !it.apagada && it.fim != null }.maxByOrNull { it.inicio }
-            ?: return LETRAS.first()
-        return LETRAS[(LETRAS.indexOf(ultima.letra) + 1) % LETRAS.size]
+            ?: return letras.firstOrNull() ?: LETRAS.first()
+        if (letras.isEmpty()) return LETRAS.first()
+        return letras[(letras.indexOf(ultima.letra) + 1) % letras.size]
     }
+
+    fun proxima(d: Dados): String = proximaLetra(d.sessoes, d.fichas.map { it.letra })
 
     /** Semana do programa (1, 2, 3...). */
     fun semana(diaHoje: Long, diaInicio: Long?): Int =

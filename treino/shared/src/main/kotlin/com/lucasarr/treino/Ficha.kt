@@ -60,6 +60,6 @@ object Ficha {
 
     /** Treinos salvos de uma ficha anterior passam para a atual; o que foi mexido depois fica. */
     fun atualizar(d: Dados): Dados = d.copy(
-        treinos = d.treinos.map { t -> if (t.atualizadoEm < VERSAO) inicial.first { it.letra == t.letra } else t },
+        treinos = d.treinos.map { t -> if (t.atualizadoEm < VERSAO) inicial.firstOrNull { it.letra == t.letra } ?: t else t },
     )
 }
