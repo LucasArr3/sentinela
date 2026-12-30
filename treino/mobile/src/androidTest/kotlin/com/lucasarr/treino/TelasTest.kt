@@ -116,7 +116,7 @@ class TelasTest {
             foto("06-anilhas")
             tocar("Fechar")
             aparelho.swipe(aparelho.displayWidth / 2, aparelho.displayHeight * 70 / 100, aparelho.displayWidth / 2, aparelho.displayHeight * 30 / 100, 40)
-            rolar()
+            repeat(4) { if (aparelho.wait(Until.findObject(By.text("+ Adicionar exercício")), 1500) == null) rolar() }
             tocar("+ Adicionar exercício")
             foto("06b-biblioteca")
             tocar("Buscar: supino, abs, halteres…")
