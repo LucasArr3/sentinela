@@ -111,6 +111,7 @@ data class Ajustes(
     val metaSemanal: Int = 3,
     /** Hora do lembrete diário; vazio = desligado. */
     val lembreteHora: Int? = null,
+    val estiloDescanso: EstiloDescanso = EstiloDescanso.ORIGINAL,
 )
 
 @Serializable

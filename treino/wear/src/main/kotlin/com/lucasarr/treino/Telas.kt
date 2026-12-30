@@ -171,7 +171,13 @@ private fun Comecar() {
     val context = LocalContext.current
     val proxima = Regras.proximaLetra(d.sessoes)
     var vendo by remember { mutableStateOf<String?>(null) }
+    var estilos by remember { mutableStateOf(false) }
     BackHandler(enabled = vendo != null) { vendo = null }
+    BackHandler(enabled = estilos) { estilos = false }
+    if (estilos) {
+        Estilos { estilos = false }
+        return
+    }
     val treino = d.treinos.firstOrNull { it.letra == vendo }
 
     if (treino == null) {
@@ -185,6 +191,7 @@ private fun Comecar() {
                     if (sim) destaque.copy(alpha = 0.28f) else botao,
                 ) { vendo = t.letra }
             }
+            item { Cartao("Visual do descanso", d.ajustes.estiloDescanso.nome) { estilos = true } }
         }
     } else {
         fun iniciar() {
@@ -203,7 +210,7 @@ private fun Comecar() {
     }
 }
 
-private enum class Painel { SERIE, LISTA, CARGA, REPS, FIM, DESCARTAR, TEMPO, TROCAR, ADICIONAR, REMOVER }
+private enum class Painel { SERIE, LISTA, CARGA, REPS, FIM, DESCARTAR, TEMPO, TROCAR, ADICIONAR, REMOVER, ESTILO }
 
 @Composable
 private fun Treinando(sessao: Sessao) {
@@ -302,6 +309,8 @@ private fun Treinando(sessao: Sessao) {
             }
         }
 
+        Painel.ESTILO -> Estilos { voltarAoTreino() }
+
         Painel.CARGA -> Ajustar("Carga (kg)", numero(carga), { mudarCarga((carga - 1).coerceAtLeast(0.0)) }, { mudarCarga(carga + 1) }) { voltarAoTreino() }
         Painel.REPS -> Ajustar("Repetições", "$reps", { mudarReps((reps - 1).coerceAtLeast(0)) }, { mudarReps(reps + 1) }) { voltarAoTreino() }
 
@@ -362,6 +371,7 @@ private fun Treinando(sessao: Sessao) {
                             }
                             item { Cartao("Adicionar exercício") { painel = Painel.ADICIONAR } }
                             item { Cartao("Ver exercícios") { painel = Painel.LISTA } }
+                            item { Cartao("Visual do descanso", d.ajustes.estiloDescanso.nome) { painel = Painel.ESTILO } }
                         }
 
                         falta > 0 -> {
@@ -372,22 +382,22 @@ private fun Treinando(sessao: Sessao) {
                                 Sync.aoVivo.fc?.let { Text("♥ $it", color = Color(0xFFFF5A5F), fontSize = 12.sp, lineHeight = 13.sp) }
                                 Text("%02d:%02d".format(falta / 60, falta % 60), color = Color.White, fontSize = 32.sp, lineHeight = 36.sp, fontWeight = FontWeight.ExtraBold)
                                 if (ex != null) {
-                                    if (mudou) {
-                                        Text("PRÓXIMO EXERCÍCIO", color = cinza, fontSize = 9.sp, lineHeight = 11.sp, fontWeight = FontWeight.Bold)
+                                    val aSeguir = ASeguir(
+                                        mudou, ex.nome, numeroDaSerie, previstas, numero(carga), reps,
+                                        ex.repsMin, ex.repsMax, ex.emSegundos,
+                                    )
+                                    PainelDescanso.linhas(d.ajustes.estiloDescanso, aSeguir).forEach { l ->
                                         Text(
-                                            ex.nome, Modifier.padding(horizontal = 16.dp), color = destaque,
-                                            fontSize = 14.sp, lineHeight = 16.sp, fontWeight = FontWeight.ExtraBold,
-                                            textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis,
+                                            l.texto, Modifier.padding(horizontal = 16.dp),
+                                            color = when (l.cor) {
+                                                CorLinha.CINZA -> cinza
+                                                CorLinha.BRANCO -> Color.White
+                                                CorLinha.DESTAQUE -> destaque
+                                            },
+                                            fontSize = l.tamanho.sp, lineHeight = (l.tamanho + 2).sp,
+                                            fontWeight = if (l.negrito) FontWeight.ExtraBold else FontWeight.Normal,
+                                            textAlign = TextAlign.Center, maxLines = l.linhas, overflow = TextOverflow.Ellipsis,
                                         )
-                                        val alvo = if (ex.emSegundos) "$reps s" else "${ex.repsMin}–${ex.repsMax}"
-                                        Text("Série $numeroDaSerie de $previstas • ${numero(carga)} kg × $alvo", color = cinza, fontSize = 10.sp, lineHeight = 12.sp)
-                                    } else {
-                                        Text("A SEGUIR", color = cinza, fontSize = 9.sp, lineHeight = 11.sp, fontWeight = FontWeight.Bold)
-                                        Text(
-                                            "${numero(carga)} kg × $reps " + if (ex.emSegundos) "s" else "reps",
-                                            color = destaque, fontSize = 15.sp, lineHeight = 17.sp, fontWeight = FontWeight.ExtraBold,
-                                        )
-                                        Text(rotuloSerie, color = cinza, fontSize = 10.sp, lineHeight = 12.sp)
                                     }
                                 }
                                 Row(
@@ -450,6 +460,21 @@ private fun Treinando(sessao: Sessao) {
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun Estilos(pronto: () -> Unit) {
+    val atual = Repositorio.dados.ajustes.estiloDescanso
+    Lista {
+        titulo("Visual do descanso")
+        items(EstiloDescanso.entries.toList(), key = { it.name }) { e ->
+            Cartao(e.nome, cor = if (e == atual) destaque.copy(alpha = 0.28f) else botao) {
+                Acoes.ajustar { it.copy(estiloDescanso = e) }
+                pronto()
+            }
+        }
+        item { Pilula("Voltar", aoTocar = pronto) }
     }
 }
 

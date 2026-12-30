@@ -93,6 +93,8 @@ class TelasTest {
             foto("09c-progresso")
             desc("Perfil").click()
             foto("10-perfil")
+            rolar()
+            foto("11-visuais")
         }
     }
 }

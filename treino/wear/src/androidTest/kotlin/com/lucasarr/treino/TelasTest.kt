@@ -54,6 +54,17 @@ class TelasTest {
                 tocar("Concluir")
             }
             foto("relogio-5-proximo")
+            EstiloDescanso.entries.forEach { e ->
+                Acoes.ajustar { it.copy(estiloDescanso = e) }
+                foto("relogio-estilo-novo-${e.ordinal}")
+            }
+            tocar("Pular")
+            tocar("Concluir")
+            EstiloDescanso.entries.forEach { e ->
+                Acoes.ajustar { it.copy(estiloDescanso = e) }
+                foto("relogio-estilo-serie-${e.ordinal}")
+            }
+            Acoes.ajustar { it.copy(estiloDescanso = EstiloDescanso.ORIGINAL) }
             deslizar()
             foto("relogio-6-como-fazer")
             deslizar()

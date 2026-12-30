@@ -96,6 +96,8 @@ fun TelaPerfil() {
         Seletor(listOf(false to "Embaixo", true to "No alto ☰"), ajustes.menuNoAlto) { m ->
             Acoes.ajustar { it.copy(menuNoAlto = m) }
         }
+        Secao("Descanso no relógio")
+        EstilosDoRelogio(ajustes)
         Secao("Cor (vale também no relógio)")
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
             CorTema.entries.forEach { c ->
