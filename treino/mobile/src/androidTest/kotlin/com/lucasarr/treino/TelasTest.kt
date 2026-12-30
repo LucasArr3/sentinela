@@ -195,6 +195,9 @@ class TelasTest {
             foto("09j-editor-frase", 3000)
             desc("Fechar").click()
             Thread.sleep(900)
+            // Fecha também a tela de salvar a atividade, que está por baixo do editor.
+            desc("Fechar").click()
+            Thread.sleep(900)
             desc("Início").click()
             tocar("Corrida")
             aparelho.wait(Until.findObject(By.text("INICIAR")), 20_000)
