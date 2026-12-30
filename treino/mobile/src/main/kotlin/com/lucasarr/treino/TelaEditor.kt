@@ -61,7 +61,7 @@ fun TelaEditor(cartaz: Cartaz, fechar: () -> Unit) {
     var foto by remember { mutableStateOf<Bitmap?>(Postagem.foto) }
     var m by remember { mutableStateOf(Montagem.inicial(cartaz)) }
     var formato by remember { mutableStateOf(Formato.STORIES) }
-    var parte by remember { mutableIntStateOf(0) }
+    var parte by remember { mutableIntStateOf(1) }
     val escolher = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
         if (uri != null) abrirFoto(context, uri)?.let { foto = it }
     }
@@ -106,24 +106,14 @@ fun TelaEditor(cartaz: Cartaz, fechar: () -> Unit) {
                     },
             )
         }
-        Suave("Arraste para mover • dois dedos para aumentar", Modifier.align(Alignment.CenterHorizontally))
-        Seletor(listOf(0 to "Dados", 1 to "Frase", 2 to "Estilo"), parte) { parte = it }
-        Column(Modifier.fillMaxWidth().height(116.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Seletor(listOf(0 to "Modelo", 1 to "Dados", 2 to "Frase"), parte) { parte = it }
+        Column(Modifier.fillMaxWidth().height(108.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             when (parte) {
-                0 -> Fila {
-                    camposDe(cartaz).forEach { (nome, _) ->
-                        FilterChip(nome in m.campos, { m = m.copy(campos = if (nome in m.campos) m.campos - nome else m.campos + nome) }, { Text(nome) })
-                    }
-                }
-                1 -> {
+                0 -> {
                     Fila {
-                        FilterChip(m.frase.isBlank(), { m = m.copy(frase = "") }, { Text("Sem frase") })
-                        frasesDe(cartaz).forEach { f -> FilterChip(m.frase == f, { m = m.copy(frase = f) }, { Text(f) }) }
+                        Formato.entries.forEach { f -> FilterChip(formato == f, { formato = f }, { Text(f.nome) }) }
+                        Montagem.letras.forEachIndexed { i, nome -> FilterChip(m.letra == i, { m = m.copy(letra = i) }, { Text(nome) }) }
                     }
-                    OutlinedTextField(m.frase, { m = m.copy(frase = it.take(60)) }, Modifier.fillMaxWidth(), placeholder = { Text("Ou escreva a sua") }, singleLine = true)
-                }
-                else -> {
-                    Fila { Montagem.letras.forEachIndexed { i, nome -> FilterChip(m.letra == i, { m = m.copy(letra = i) }, { Text(nome) }) } }
                     Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
                         listOf(0xFFFFFFFF.toInt(), Cores.destaque.toArgb(), 0xFFFF3B47.toInt(), 0xFFFFD54A.toInt(), 0xFF3D8BFF.toInt()).distinct().forEach { cor ->
                             Box(
@@ -134,9 +124,23 @@ fun TelaEditor(cartaz: Cartaz, fechar: () -> Unit) {
                         }
                     }
                 }
+                1 -> {
+                    Fila {
+                        camposDe(cartaz).forEach { (nome, _) ->
+                            FilterChip(nome in m.campos, { m = m.copy(campos = if (nome in m.campos) m.campos - nome else m.campos + nome) }, { Text(nome) })
+                        }
+                    }
+                    Suave("Na foto: arraste para mover, dois dedos para aumentar.")
+                }
+                else -> {
+                    Fila {
+                        FilterChip(m.frase.isBlank(), { m = m.copy(frase = "") }, { Text("Sem frase") })
+                        frasesDe(cartaz).forEach { f -> FilterChip(m.frase == f, { m = m.copy(frase = f) }, { Text(f) }) }
+                    }
+                    OutlinedTextField(m.frase, { m = m.copy(frase = it.take(60)) }, Modifier.fillMaxWidth(), placeholder = { Text("Ou escreva a sua") }, singleLine = true)
+                }
             }
         }
-        Seletor(Formato.entries.map { it to it.nome }, formato) { formato = it }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(bottom = 8.dp)) {
             if (Build.VERSION.SDK_INT >= 29) BotaoMenor("Baixar imagem", Modifier.weight(1f)) {
                 Repositorio.aviso = if (salvarNaGaleria(context, pronta())) "Imagem baixada. Está na galeria, na pasta Treino." else "Não consegui baixar a imagem."

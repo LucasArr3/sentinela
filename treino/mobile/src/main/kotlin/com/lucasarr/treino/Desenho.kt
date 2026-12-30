@@ -209,20 +209,20 @@ class Desenho(context: Context) {
             sombraNoTexto = true
             val lista = camposDe(d).filter { it.first in m.campos }
             val colunas = if (lista.size < 2) 1 else if (lista.size == 3) 3 else 2
-            val celulaL = (if (colunas == 3) 330f else 420f) * m.dadosTamanho
-            val celulaA = 170f * m.dadosTamanho
+            val celulaL = (if (colunas == 3) 345f else 460f) * m.dadosTamanho
+            val celulaA = 190f * m.dadosTamanho
             val linhas = (lista.size + colunas - 1) / colunas
             val topo = m.dadosY * h - linhas * celulaA / 2
             lista.forEachIndexed { i, (rotulo, valor) ->
                 val naLinha = minOf(colunas, lista.size - i / colunas * colunas)
                 val x = m.dadosX * w - naLinha * celulaL / 2 + (i % colunas + 0.5f) * celulaL
                 val y = topo + (i / colunas) * celulaA
-                meio(rotulo.uppercase(), x, y + 40 * m.dadosTamanho, 32f * m.dadosTamanho, branco, forte, celulaL - 16)
-                meio(valor, x, y + 130 * m.dadosTamanho, 86f * m.dadosTamanho, m.cor, anton, celulaL - 16)
+                meio(rotulo.uppercase(), x, y + 42 * m.dadosTamanho, 42f * m.dadosTamanho, branco, forte, celulaL - 16)
+                meio(valor, x, y + 150 * m.dadosTamanho, 112f * m.dadosTamanho, m.cor, anton, celulaL - 16)
             }
             if (m.frase.isNotBlank()) {
                 val fonte = listOf(anton, manuscrita, forte)[m.letra.coerceIn(0, 2)]
-                val tamanho = listOf(120f, 140f, 80f)[m.letra.coerceIn(0, 2)] * m.fraseTamanho
+                val tamanho = listOf(140f, 160f, 92f)[m.letra.coerceIn(0, 2)] * m.fraseTamanho
                 val texto = if (m.letra == 0) m.frase.uppercase() else m.frase
                 // Quebra a frase em linhas que cabem na imagem.
                 p.typeface = fonte

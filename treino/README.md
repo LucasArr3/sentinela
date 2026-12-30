@@ -21,11 +21,14 @@ A chave nunca entra no código.
 - Instalação nova começa sem treino: o app faz 6 perguntas e sugere um programa (regras fixas, sem internet), ou a pessoa monta o seu.
 - Biblioteca com cerca de 290 exercícios, com busca por nome, músculo ou aparelho.
 - No relógio: cardio (corrida leve, caminhada ou bicicleta) com GPS, rota, zonas de batimento, pausa e início automático opcional.
-- Ao terminar: foto ou arte para deslizar, texto, local, compartilhar, baixar imagem e salvar. Tudo aparece em Progresso → Atividades.
+- Ao terminar: foto ou arte para deslizar, texto, local, compartilhar, baixar imagem e salvar. Tudo aparece em Progresso → Histórico. Os números e gráficos ficam em Progresso → Evolução.
 - Conta opcional (e-mail ou Google) pelo Firebase, plano gratuito: os dados voltam em outro celular. Fotos ficam só no celular.
 - Ficha compacta (tocar edita, segurar arrasta) e bi-set: dois exercícios alternados, com descanso só no fim da volta.
 - Histórico: corrigir uma série digitada errada e ver o caminho, o ritmo e cada km do cardio.
 - Cardio fácil: ao abrir o relógio aparecem Musculação, Corrida, Caminhada e Bicicleta; no celular, os botões ficam na tela inicial e a gravação usa o GPS do aparelho.
-- Antes de começar, o app mostra "Conectando o GPS" e avisa quando o sinal está bom.
+- Antes de começar, o app mostra "Conectando GPS" e avisa quando o sinal está bom. O ritmo aparece depois de 100 m.
 - Cor do app: prontas (inclui azul forte) ou qualquer outra, em Perfil.
-- No celular: imagens do treino para postar, em oito modelos e três formatos.
+- No celular: imagens do treino para postar, em vários modelos e três formatos.
+- "Montar foto": foto ao fundo, dados e frase que se arrastam e aumentam com dois dedos.
+- Primeira abertura: criar conta, entrar com Google ou usar sem conta.
+- Celular e relógio juntos no cardio: começar em um mostra no outro; pausar e concluir também. Só um grava (o relógio, quando conectado).
