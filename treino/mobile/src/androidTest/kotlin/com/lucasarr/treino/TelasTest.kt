@@ -148,9 +148,13 @@ class TelasTest {
                 }
             }
             foto("14-cardio")
+            instrumento.runOnMainSync { Acoes.ajustar { it.copy(cor = CorTema.AZUL_FORTE) } }
+            foto("14b-cardio-azul")
             tocar("Descartar")
             aparelho.wait(Until.findObject(By.text("Descartar o cardio?")), 20_000)
             aparelho.findObjects(By.text("Descartar")).maxByOrNull { it.visibleBounds.centerX() }!!.click()
+            foto("14c-inicio-azul")
+            instrumento.runOnMainSync { Acoes.ajustar { it.copy(cor = CorTema.VERDE) } }
             desc("Perfil").click()
             foto("10-perfil")
             rolar()

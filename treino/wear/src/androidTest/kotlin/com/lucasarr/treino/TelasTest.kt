@@ -62,6 +62,9 @@ class TelasTest {
         ActivityScenario.launch(MainActivity::class.java).use {
             aparelho.wait(Until.findObject(By.text("Musculação")), 30_000)
             foto("relogio-0-inicio")
+            instrumento.runOnMainSync { Acoes.ajustar { it.copy(cor = CorTema.AZUL_FORTE) } }
+            foto("relogio-0b-inicio-azul")
+            instrumento.runOnMainSync { Acoes.ajustar { it.copy(cor = CorTema.VERDE) } }
             instrumento.runOnMainSync { Acoes.usarPrograma(Ficha.inicial) }
             tocar("Musculação")
             aparelho.wait(Until.findObject(By.text("Peito e tríceps")), 30_000)
