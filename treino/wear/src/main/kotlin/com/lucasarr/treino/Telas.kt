@@ -428,7 +428,7 @@ private fun Treinando(sessao: Sessao) {
                 }
             }
             // Pontinhos das páginas.
-            Box(Modifier.fillMaxSize().padding(bottom = 7.dp), contentAlignment = Alignment.BottomCenter) {
+            if (falta <= 0 || paginas.currentPage != 0) Box(Modifier.fillMaxSize().padding(bottom = 7.dp), contentAlignment = Alignment.BottomCenter) {
                 Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                     repeat(3) { i ->
                         Box(Modifier.size(5.dp).background(if (paginas.currentPage == i) Color.White else cinza.copy(alpha = 0.4f), CircleShape))

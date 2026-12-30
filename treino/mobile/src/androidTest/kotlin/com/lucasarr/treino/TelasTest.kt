@@ -94,6 +94,7 @@ class TelasTest {
             desc("Perfil").click()
             foto("10-perfil")
             rolar()
+            Thread.sleep(1500)
             tocar("Estilo e personalização")
             foto("11-visuais")
             rolar()
