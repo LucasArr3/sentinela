@@ -182,6 +182,15 @@ class TelasTest {
             tocar("✎ Montar foto com os dados")
             foto("09i-editor", 3000)
             tocar("Frase")
+            // As frases ficam numa fileira que corre para o lado.
+            repeat(4) {
+                if (aparelho.wait(Until.findObject(By.text("Constância vence.")), 1500) == null) {
+                    val y = aparelho.findObject(By.text("Sem frase"))?.visibleBounds?.centerY()
+                        ?: aparelho.findObject(By.textStartsWith("Mais forte"))?.visibleBounds?.centerY()
+                        ?: aparelho.findObject(By.textStartsWith("Hoje foi"))!!.visibleBounds.centerY()
+                    aparelho.swipe(aparelho.displayWidth * 85 / 100, y, aparelho.displayWidth * 30 / 100, y, 40)
+                }
+            }
             tocar("Constância vence.")
             foto("09j-editor-frase", 3000)
             desc("Fechar").click()
