@@ -8,7 +8,6 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Add
@@ -90,9 +89,9 @@ object FotoDiario {
 }
 
 /** Uma atividade do diário: treino de musculação ou cardio. */
-private class Feito(val id: String, val titulo: String, val quando: Long, val numeros: List<Pair<String, String>>, val rota: String = "")
+internal class Feito(val id: String, val titulo: String, val quando: Long, val numeros: List<Pair<String, String>>, val rota: String = "")
 
-private fun feitos(d: Dados): List<Feito> {
+internal fun feitos(d: Dados): List<Feito> {
     val series = d.series.filter { !it.apagada && it.numero > 0 }.groupBy { it.sessaoId }
     val treinos = d.sessoes.filter { !it.apagada && it.fim != null }.map { s ->
         val doDia = series[s.id].orEmpty()
@@ -161,34 +160,68 @@ private fun Caminho(rota: String) {
     if (pontos.size > 1) DesenhoDaRota(pontos, Modifier.fillMaxWidth().height(160.dp).padding(14.dp))
 }
 
-/** O registro pessoal de tudo que foi feito, do mais novo para o mais antigo. */
+/** Uma atividade na lista do histórico. */
 @Composable
-fun TelaDiario() {
+internal fun CartaoAtividade(d: Dados, f: Feito) {
     val context = LocalContext.current
+    val nota = d.registros.firstOrNull { it.id == f.id }
+    val foto = remember(f.id, FotoDiario.versao) { FotoDiario.ler(context, f.id) }
+    Cartao(Modifier.clickable { Postagem.oferecer = f.id }) {
+        Column {
+            Text(f.titulo, fontWeight = FontWeight.Bold, fontSize = 16.sp)
+            Suave(listOfNotNull(data(diaDe(f.quando)), nota?.local?.ifBlank { null }).joinToString(" • "))
+        }
+        nota?.texto?.ifBlank { null }?.let { Text(it, fontSize = 14.sp) }
+        val cartaz = remember(d, f.id) { if ((nota?.arte ?: -1) >= 0) cartazDe(d, f.id) else null }
+        val arte = rememberArte(cartaz, nota?.arte ?: -1, foto, 0.5f)
+        if (arte != null) Arte(arte) else {
+            foto?.let { Retrato(it.asImageBitmap()) }
+            Caminho(f.rota)
+            Numeros(f.numeros)
+        }
+    }
+}
+
+/** Séries do treino (tocar corrige) ou os dados do cardio, e o botão de apagar. */
+@Composable
+private fun Detalhes(id: String, apagou: () -> Unit) {
     val d = Repositorio.dados
-    val lista = remember(d) { feitos(d) }
-    var mostrar by rememberSaveable { mutableIntStateOf(20) }
-    LazyColumn(Modifier.fillMaxSize().padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        if (lista.isEmpty()) item { Suave("Seus treinos e cardios aparecem aqui, com foto e anotação.") }
-        items(lista.take(mostrar), key = { it.id }) { f ->
-            val nota = d.registros.firstOrNull { it.id == f.id }
-            val foto = remember(f.id, FotoDiario.versao) { FotoDiario.ler(context, f.id) }
-            Cartao(Modifier.clickable { Postagem.oferecer = f.id }) {
-                Column {
-                    Text(f.titulo, fontWeight = FontWeight.Bold, fontSize = 17.sp)
-                    Suave(listOfNotNull(data(diaDe(f.quando)), nota?.local?.ifBlank { null }).joinToString(" • "))
+    var corrigir by remember { mutableStateOf<Serie?>(null) }
+    var apagar by remember { mutableStateOf(false) }
+    val sessao = d.sessoes.firstOrNull { it.id == id }
+    val cardio = d.cardios.firstOrNull { it.id == id }
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        if (sessao != null) {
+            val medidas = listOfNotNull(sessao.fcMedia?.let { "♥ média $it" }, sessao.fcMax?.let { "máx. $it" }, sessao.kcal?.let { "$it kcal" })
+            if (medidas.isNotEmpty()) Suave(medidas.joinToString(" • "))
+            if (sessao.dores.isNotEmpty()) Suave("Dor: " + sessao.dores.entries.joinToString { "${it.key.lowercase()} ${if (it.value > 1) "forte" else "leve"}" })
+            d.series.filter { !it.apagada && it.numero > 0 && it.sessaoId == id }.groupBy { it.exercicioId }.values.forEach { lista ->
+                Text(Nomes.curto(lista.first().nomeExercicio), Modifier.padding(top = 8.dp), fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                lista.sortedBy { it.numero }.forEach { serie ->
+                    Row(Modifier.fillMaxWidth().clickable { corrigir = serie }.padding(vertical = 3.dp)) {
+                        Suave("Série ${serie.numero}", Modifier.weight(1f))
+                        Text("${numero(serie.cargaKg)} kg × ${serie.reps}", fontSize = 14.sp)
+                    }
                 }
-                nota?.texto?.ifBlank { null }?.let { Text(it, fontSize = 15.sp) }
-                val cartaz = remember(d, f.id) { if ((nota?.arte ?: -1) >= 0) cartazDe(d, f.id) else null }
-                val arte = rememberArte(cartaz, nota?.arte ?: -1, foto, 0.5f)
-                if (arte != null) Arte(arte) else {
-                    foto?.let { Retrato(it.asImageBitmap()) }
-                    Caminho(f.rota)
-                    Numeros(f.numeros)
+            }
+            Suave("Toque numa série para corrigir.")
+        }
+        if (cardio != null) {
+            val dados = listOfNotNull(cardio.fcMedia?.let { "♥ média $it" }, cardio.kcal?.let { "$it kcal" })
+            if (dados.isNotEmpty()) Suave(dados.joinToString(" • "))
+            cardio.parciais.forEachIndexed { i, s ->
+                Row(Modifier.fillMaxWidth()) {
+                    Suave("Km ${i + 1}", Modifier.weight(1f))
+                    Text(Ritmo.relogio(s), fontSize = 14.sp)
                 }
             }
         }
-        if (lista.size > mostrar) item { BotaoMenor("Ver mais", Modifier.fillMaxWidth()) { mostrar += 20 } }
+        TextButton(onClick = { apagar = true }) { Text("Apagar esta atividade", color = Color(0xFFFF8F8F)) }
+    }
+    corrigir?.let { DialogoCorrigir(it) { corrigir = null } }
+    if (apagar) Confirmar("Apagar esta atividade?", "Apagar", { apagar = false }) {
+        apagou()
+        if (cardio != null) Acoes.apagarCardio(id) else Acoes.apagarSessao(id)
     }
 }
 
@@ -219,7 +252,7 @@ private fun Campo(valor: String, dica: String, linhas: Int, icone: ImageVector?,
 fun TelaRegistrar(id: String, fechar: () -> Unit) {
     val context = LocalContext.current
     val d = Repositorio.dados
-    val feito = remember(id) { feitos(Repositorio.dados).firstOrNull { it.id == id } }
+    val feito = remember(id, Repositorio.dados) { feitos(Repositorio.dados).firstOrNull { it.id == id } }
     BackHandler(onBack = fechar)
     if (feito == null) {
         fechar()
@@ -231,7 +264,7 @@ fun TelaRegistrar(id: String, fechar: () -> Unit) {
     var foto by remember(id) { mutableStateOf(FotoDiario.ler(context, id)) }
     var mudouFoto by remember(id) { mutableStateOf(false) }
     var escolherFoto by remember { mutableStateOf(false) }
-    val cartaz = remember(id) { cartazDe(Repositorio.dados, id) }
+    val cartaz = remember(id, Repositorio.dados) { cartazDe(Repositorio.dados, id) }
     // Primeira página: a foto (ou os dados simples); depois, uma por arte.
     val paginas = rememberPagerState((nota?.arte ?: -1) + 1) { Modelo.entries.size + 1 }
     val arte = paginas.currentPage - 1
@@ -295,22 +328,25 @@ fun TelaRegistrar(id: String, fechar: () -> Unit) {
                 }
             }
             Column(Modifier.padding(horizontal = 18.dp)) {
-                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                    TextButton(onClick = { escolherFoto = true }) { Text(if (foto == null) "Foto" else "Trocar foto") }
-                    TextButton(onClick = { imagem()?.let { compartilhar(context, it) } }) {
-                        Icon(Icons.Filled.Share, null, Modifier.padding(end = 6.dp).size(16.dp))
-                        Text("Compartilhar")
-                    }
+                BotaoMenor("✎ Montar foto com os dados", Modifier.fillMaxWidth()) {
+                    guardar()
+                    Postagem.foto = foto
+                    Postagem.editar = cartaz
+                }
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
+                    TextButton(onClick = { escolherFoto = true }) { Text(if (foto == null) "Adicionar foto" else "Trocar foto") }
+                    TextButton(onClick = { imagem()?.let { compartilhar(context, it) } }) { Text("Compartilhar") }
                     if (Build.VERSION.SDK_INT >= 29) TextButton(onClick = {
                         val salvou = imagem()?.let { salvarNaGaleria(context, it) } == true
                         Repositorio.aviso = if (salvou) "Imagem baixada. Está na galeria, na pasta Treino." else "Não consegui baixar a imagem."
-                    }) { Text("Baixar imagem") }
+                    }) { Text("Baixar") }
                 }
                 Campo(texto, "Como foi o treino?", 2, null) { texto = it.take(500) }
                 Campo(local, "Adicionar local", 1, Icons.Filled.LocationOn) { local = it.take(60) }
                 if (local.isEmpty() && lugares.isNotEmpty()) Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     lugares.forEach { FilterChip(selected = false, onClick = { local = it }, label = { Text(it) }) }
                 }
+                Detalhes(id, fechar)
                 TextButton(onClick = {
                     guardar()
                     Postagem.foto = foto

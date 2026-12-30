@@ -60,6 +60,13 @@ class TelasTest {
     @Test fun fotografarTelas() {
         ActivityScenario.launch(MainActivity::class.java).use {
             // Instalação nova: perguntas do professor.
+            aparelho.wait(Until.findObject(By.text("Usar sem conta")), 30_000)
+            foto("00-boas-vindas")
+            tocar("Já tenho conta")
+            foto("00-entrar")
+            desc("Fechar").click()
+            Thread.sleep(700)
+            tocar("Usar sem conta")
             aparelho.wait(Until.findObject(By.text("Quero ajuda do professor")), 30_000)
             foto("00-montar")
             tocar("Quero ajuda do professor")
@@ -154,67 +161,68 @@ class TelasTest {
                 Acoes.registrarCardio(Atividades.CORRIDA, 32, 5.02, 356, 148, 1900, Rota.codificar(rota), listOf(385, 372, 380, 391, 362))
             }
             // Troca de aba e volta, para a lista começar do alto com o cardio recém-criado.
-            tocar("Treinos")
-            tocar("Atividades")
-            foto("09f-diario")
+            tocar("Histórico")
+            foto("09f-historico")
             instrumento.runOnMainSync {
                 val c = Repositorio.dados.cardios.last()
                 Acoes.anotar(c.id, "Corrida leve no fim da tarde. Perna respondeu bem.", "Praça da Matriz")
             }
             Thread.sleep(800)
-            foto("09g-diario")
+            tocar("Evolução")
+            foto("09b-evolucao")
+            rolar()
+            foto("09c-evolucao")
+            rolar()
+            foto("09d-evolucao")
+            tocar("Histórico")
+            rolar()
+            foto("09g-historico")
             tocar("Corrida leve no fim da tarde. Perna respondeu bem.")
-            foto("09h-registrar")
-            repeat(3) {
-                val y = aparelho.displayHeight * 45 / 100
-                aparelho.swipe(aparelho.displayWidth * 80 / 100, y, aparelho.displayWidth * 20 / 100, y, 15)
-                Thread.sleep(900)
-            }
-            foto("09i-arte", 3000)
-            tocar("Salvar")
-            foto("09j-diario-arte", 3000)
-            tocar("Treinos")
-            foto("09-progresso")
-            rolar()
-            foto("09b-progresso")
-            rolar()
-            foto("09c-progresso")
-            tocar("Corpo e cardio")
-            foto("09d-cardio")
-            tocar("Corrida")
-            foto("09e-cardio-aberto")
+            foto("09h-salvar")
+            tocar("✎ Montar foto com os dados")
+            foto("09i-editor", 3000)
+            tocar("Frase")
+            tocar("Constância vence.")
+            foto("09j-editor-frase", 3000)
+            desc("Fechar").click()
+            Thread.sleep(900)
             desc("Início").click()
             tocar("Corrida")
-            aparelho.wait(Until.findObject(By.textStartsWith("Começar")), 20_000)
-            foto("14a-gps")
-            aparelho.findObject(By.textStartsWith("Começar")).click()
-            aparelho.wait(Until.findObject(By.text("Concluir")), 20_000)
-            instrumento.runOnMainSync {
-                listOf(0.0 to 0.0, 0.002 to 0.001, 0.003 to 0.003, 0.001 to 0.004, -0.001 to 0.002).forEachIndexed { i, (a, o) ->
-                    CardioCelular.medirPonto(instrumento.targetContext, Rota.Ponto(-27.6 + a, -48.5 + o), 5f, System.currentTimeMillis() + i * 90_000L)
-                }
-            }
-            foto("14-cardio")
-            instrumento.runOnMainSync { Acoes.ajustar { it.copy(cor = CorTema.AZUL_FORTE) } }
-            foto("14b-cardio-azul")
+            aparelho.wait(Until.findObject(By.text("INICIAR")), 20_000)
+            foto("14a-preparo")
+            tocar("INICIAR")
+            aparelho.wait(Until.findObject(By.text("PAUSAR")), 30_000)
+            foto("14b-gravando")
+            tocar("PAUSAR")
+            foto("14b2-pausado")
             tocar("Descartar")
             aparelho.wait(Until.findObject(By.text("Descartar o cardio?")), 20_000)
             aparelho.findObjects(By.text("Descartar")).maxByOrNull { it.visibleBounds.centerX() }!!.click()
-            foto("14c-inicio-azul")
+            Thread.sleep(900)
+            instrumento.runOnMainSync { Sync.cardioRemoto = CardioRemoto(Atividades.CORRIDA, 754, 2150.0, false, 148, agora()) }
+            foto("14d-relogio")
+            instrumento.runOnMainSync { Sync.cardioRemoto = null }
+            Thread.sleep(900)
             instrumento.runOnMainSync { Acoes.ajustar { it.copy(cor = CorTema.VERDE) } }
             desc("Perfil").click()
             foto("10-perfil")
-            instrumento.runOnMainSync { Conta.telaAberta = true }
-            foto("10b-conta")
-            instrumento.runOnMainSync { Conta.telaAberta = false }
+            listOf("Conta", "Meus dados", "Treino", "Aparência", "Backup e sobre", "Relógio").forEachIndexed { i, secao ->
+                // "Treino" também é o nome de uma aba: o grupo é o que está mais alto na tela.
+                aparelho.wait(Until.findObject(By.text(secao)), 20_000)
+                aparelho.findObjects(By.text(secao)).minByOrNull { it.visibleBounds.top }!!.click()
+                Thread.sleep(900)
+                foto("10-perfil-$i")
+                if (secao == "Aparência") {
+                    desc("Outra cor").click()
+                    foto("15-outra-cor")
+                    tocar("Voltar")
+                    Thread.sleep(900)
+                }
+                if (secao != "Relógio") tocar("‹")
+                Thread.sleep(700)
+            }
+            tocar("Tela de descanso")
             Thread.sleep(900)
-            rolar()
-            Thread.sleep(1500)
-            desc("Outra cor").click()
-            foto("15-outra-cor")
-            tocar("Voltar")
-            Thread.sleep(1500)
-            tocar("Estilo e personalização")
             foto("11-visuais")
             rolar()
             foto("12-visuais")

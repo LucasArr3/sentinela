@@ -29,6 +29,44 @@ enum class Modelo(val nome: String) {
     RECIBO("Recibo"),
     ANEL("Anel"),
     REVISTA("Capa de revista"),
+    MONTAGEM("Minha montagem"),
+}
+
+/** Os dados que a pessoa pode pôr sobre a foto. */
+fun camposDe(d: Cartaz): List<Pair<String, String>> = listOfNotNull(
+    if (d.cardio) "Distância" to "${d.distancia} km" else null,
+    "Tempo" to d.tempo,
+    if (d.cardio) "Ritmo /km" to d.ritmo else "Volume" to "${d.volume} kg",
+    if (d.cardio) null else "Séries" to "${d.series}",
+    d.kcal?.let { "Calorias" to "$it" },
+    d.fcMedia?.let { "BPM médio" to "$it" },
+    if (d.recordes > 0) "Recordes" to "${d.recordes}" else null,
+)
+
+/** Frases prontas; a pessoa também pode escrever a sua. */
+fun frasesDe(d: Cartaz) = listOf(
+    "Treino feito.",
+    if (d.cardio) "Hoje foi dia de ${d.nome.lowercase()}." else "Hoje foi dia de ${d.nome.lowercase()}.",
+    "Mais forte que ontem.", "Constância vence.", "Sem desculpas.", "Um dia de cada vez.", "Só termina quando acaba.",
+)
+
+/** O que a pessoa arrumou na montagem. Posições em fração da imagem. */
+data class Montagem(
+    val campos: Set<String>,
+    val dadosX: Float = 0.5f,
+    val dadosY: Float = 0.76f,
+    val dadosTamanho: Float = 1f,
+    val frase: String = "Treino feito.",
+    val fraseX: Float = 0.5f,
+    val fraseY: Float = 0.16f,
+    val fraseTamanho: Float = 1f,
+    val letra: Int = 0,
+    val cor: Int = 0xFFFFFFFF.toInt(),
+) {
+    companion object {
+        val letras = listOf("Impacto", "Manuscrita", "Moderna")
+        fun inicial(d: Cartaz) = Montagem(camposDe(d).take(3).map { it.first }.toSet())
+    }
 }
 
 /** Desenha as imagens para postar. A mesma rotina serve para a prévia e para o arquivo final. */
@@ -46,11 +84,14 @@ class Desenho(context: Context) {
     private val tinta = 0xFF111111.toInt()
 
     /** [escala] 1 gera o tamanho final; menor que 1, a prévia. */
-    fun imagem(modelo: Modelo, formato: Formato, d: Cartaz, foto: Bitmap?, destaque: Int, escala: Float = 1f): Bitmap {
+    fun imagem(
+        modelo: Modelo, formato: Formato, d: Cartaz, foto: Bitmap?, destaque: Int, escala: Float = 1f, montagem: Montagem? = null,
+    ): Bitmap {
         val bitmap = Bitmap.createBitmap((formato.largura * escala).toInt(), (formato.altura * escala).toInt(), Bitmap.Config.ARGB_8888)
         val c = Canvas(bitmap)
         c.scale(escala, escala)
-        Folha(c, formato.largura.toFloat(), formato.altura.toFloat(), d, foto, destaque).desenhar(modelo)
+        val folha = Folha(c, formato.largura.toFloat(), formato.altura.toFloat(), d, foto, destaque)
+        if (modelo == Modelo.MONTAGEM) folha.montar(montagem ?: Montagem.inicial(d)) else folha.desenhar(modelo)
         return bitmap
     }
 
@@ -162,11 +203,47 @@ class Desenho(context: Context) {
         private val linhas: List<Pair<String, String>>
             get() = if (d.cardio) d.parciais.mapIndexed { i, s -> "Km ${i + 1}" to Ritmo.relogio(s) } else d.exercicios
 
+        /** A foto da pessoa, com os dados e a frase onde ela deixou. */
+        fun montar(m: Montagem) {
+            fundo()
+            sombraNoTexto = true
+            val lista = camposDe(d).filter { it.first in m.campos }
+            val colunas = if (lista.size < 2) 1 else if (lista.size == 3) 3 else 2
+            val celulaL = (if (colunas == 3) 330f else 420f) * m.dadosTamanho
+            val celulaA = 170f * m.dadosTamanho
+            val linhas = (lista.size + colunas - 1) / colunas
+            val topo = m.dadosY * h - linhas * celulaA / 2
+            lista.forEachIndexed { i, (rotulo, valor) ->
+                val naLinha = minOf(colunas, lista.size - i / colunas * colunas)
+                val x = m.dadosX * w - naLinha * celulaL / 2 + (i % colunas + 0.5f) * celulaL
+                val y = topo + (i / colunas) * celulaA
+                meio(rotulo.uppercase(), x, y + 40 * m.dadosTamanho, 32f * m.dadosTamanho, branco, forte, celulaL - 16)
+                meio(valor, x, y + 130 * m.dadosTamanho, 86f * m.dadosTamanho, m.cor, anton, celulaL - 16)
+            }
+            if (m.frase.isNotBlank()) {
+                val fonte = listOf(anton, manuscrita, forte)[m.letra.coerceIn(0, 2)]
+                val tamanho = listOf(120f, 140f, 80f)[m.letra.coerceIn(0, 2)] * m.fraseTamanho
+                val texto = if (m.letra == 0) m.frase.uppercase() else m.frase
+                // Quebra a frase em linhas que cabem na imagem.
+                p.typeface = fonte
+                p.textSize = tamanho
+                val prontas = mutableListOf("")
+                texto.split(" ").forEach { palavra ->
+                    val junta = (prontas.last() + " " + palavra).trim()
+                    if (p.measureText(junta) <= w * 0.86f || prontas.last().isEmpty()) prontas[prontas.lastIndex] = junta
+                    else prontas.add(palavra)
+                }
+                val inicio = m.fraseY * h - (prontas.size - 1) * tamanho * 0.55f
+                prontas.forEachIndexed { i, l -> meio(l, m.fraseX * w, inicio + i * tamanho * 1.1f, tamanho, m.cor, fonte, w * 0.92f) }
+            }
+        }
+
         fun desenhar(modelo: Modelo) {
             val (numero, unidade) = principal
             // Sobre a cor escolhida, o texto precisa contrastar.
             val sobre = if (Color.luminance(destaque) > 0.25f) escuro else branco
             when (modelo) {
+                Modelo.MONTAGEM -> Unit
                 Modelo.ADESIVO -> {
                     sombraNoTexto = true
                     meio(d.nome.uppercase(), w / 2, h * 0.16f, 50f)
@@ -189,7 +266,7 @@ class Desenho(context: Context) {
                     marca(70f, branco)
                 }
                 Modelo.MAPA -> {
-                    fundo(false)
+                    if (fundo(foto != null)) caixa(0f, 0f, w, h, 0x99000000.toInt())
                     meio(if (d.cardio) "$numero KM" else d.nome.uppercase(), w / 2, h * 0.12f + 40, if (d.cardio) 170f else 100f, branco, anton)
                     if (d.cardio && d.rota.size > 1) percurso(90f, h * 0.2f, w - 180, h * 0.56f, destaque, 14f)
                     else if (d.cardio) meio(d.nome, w / 2, h / 2, 64f, claro)
@@ -201,9 +278,10 @@ class Desenho(context: Context) {
                     marca(h - 30)
                 }
                 Modelo.PLACAR -> {
-                    caixa(0f, 0f, w, h, destaque)
-                    meio(numero, w / 2, h * 0.46f, if (numero.length > 4) 330f else 420f, sobre, anton, w - 60)
-                    meio(unidade.uppercase(), w / 2, h * 0.46f + 130, 80f, sobre, anton)
+                    val comFoto = foto != null && fundo()
+                    if (comFoto) sombraNoTexto = true else caixa(0f, 0f, w, h, destaque)
+                    meio(numero, w / 2, h * 0.46f, if (numero.length > 4) 330f else 420f, if (comFoto) branco else sobre, anton, w - 60)
+                    meio(unidade.uppercase(), w / 2, h * 0.46f + 130, 80f, if (comFoto) branco else sobre, anton)
                     caixa(0f, h * 0.66f, w, h * 0.34f, escuro)
                     meio(d.nome.uppercase(), w / 2, h * 0.66f + 80, 52f)
                     fileira(h * 0.66f + 160)

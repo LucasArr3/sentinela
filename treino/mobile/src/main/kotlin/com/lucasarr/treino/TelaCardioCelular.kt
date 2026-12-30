@@ -1,5 +1,11 @@
 package com.lucasarr.treino
 
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.material3.Switch
+import androidx.compose.material3.IconButton
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.Icons
+import androidx.compose.foundation.shape.CircleShape
 import android.Manifest
 import androidx.compose.runtime.DisposableEffect
 import android.provider.Settings
@@ -62,26 +68,13 @@ fun iconeDe(tipo: String) = when (tipo) {
     else -> R.drawable.ic_caminhada
 }
 
-/** Os três botões da tela inicial: pede a localização, conta 3, 2, 1 e começa a gravar. */
+/** Os três botões da tela inicial abrem a tela do cardio. */
 @Composable
 fun AtalhosCardio() {
-    val context = LocalContext.current
-    var pedido by remember { mutableStateOf<String?>(null) }
-    var contando by remember { mutableStateOf<String?>(null) }
-    val pedir = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
-        if (it[Manifest.permission.ACCESS_FINE_LOCATION] == true) contando = pedido
-        else Repositorio.aviso = "Para medir o caminho, permita a localização precisa."
-    }
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         listOf(Atividades.CORRIDA, Atividades.CAMINHADA, Atividades.BICICLETA).forEach { t ->
             Column(
-                Modifier.weight(1f).background(Cores.cartao, RoundedCornerShape(18.dp)).clickable {
-                    if (context.checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED) contando = t
-                    else {
-                        pedido = t
-                        pedir.launch(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION))
-                    }
-                }.padding(vertical = 14.dp),
+                Modifier.weight(1f).background(Cores.cartao, RoundedCornerShape(18.dp)).clickable { CardioCelular.preparando = t }.padding(vertical = 14.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 Icon(painterResource(iconeDe(t)), null, Modifier.size(34.dp), tint = Cores.destaque)
@@ -89,24 +82,55 @@ fun AtalhosCardio() {
             }
         }
     }
-    contando?.let { tipo ->
-        PreparoCelular(tipo, cancelar = { contando = null }) {
-            contando = null
-            CardioCelular.comecar(context, tipo)
+}
+
+/** Botão redondo grande, como nos aplicativos de corrida. */
+@Composable
+private fun Redondo(texto: String, cor: Color, sobre: Color, tamanho: Int = 112, aoTocar: () -> Unit) {
+    Box(Modifier.size(tamanho.dp).background(cor, CircleShape).clickable(onClick = aoTocar), contentAlignment = Alignment.Center) {
+        Text(texto, color = sobre, fontSize = 17.sp, fontWeight = FontWeight.ExtraBold)
+    }
+}
+
+@Composable
+private fun Painel(segundos: Int, metros: Double, extra: String? = null) {
+    Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+        Text(Ritmo.relogio(segundos), fontSize = 76.sp, fontWeight = FontWeight.ExtraBold)
+        Suave("tempo")
+        Row(Modifier.fillMaxWidth().padding(top = 14.dp)) {
+            Numero(numero(Math.round(metros / 10) / 100.0), "km", Modifier.weight(1f))
+            Numero(Ritmo.porKm(segundos, metros) ?: "--:--", "ritmo por km", Modifier.weight(1f))
+            if (extra != null) Numero(extra, "bpm", Modifier.weight(1f))
         }
     }
 }
 
-/** Antes de começar: liga o GPS, mostra quando o sinal está bom e conta 3, 2, 1. */
+/** Antes de começar: escolhe a atividade, mostra o GPS e inicia. */
 @SuppressLint("MissingPermission")
 @Composable
-private fun PreparoCelular(tipo: String, cancelar: () -> Unit, comecar: () -> Unit) {
+fun TelaPreparo(inicial: String) {
     val context = LocalContext.current
     val gps = remember { context.getSystemService(LocationManager::class.java) }
+    var tipo by rememberSaveable { mutableStateOf(inicial) }
+    var permitido by remember { mutableStateOf(context.checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED) }
     var precisao by remember { mutableStateOf<Float?>(null) }
     var ligado by remember { mutableStateOf(true) }
     var falta by remember { mutableIntStateOf(0) }
-    DisposableEffect(Unit) {
+    var relogio by remember { mutableStateOf(false) }
+    var comRelogio by rememberSaveable { mutableStateOf(true) }
+    var esperando by remember { mutableStateOf(false) }
+    fun sair() { CardioCelular.preparando = null }
+    BackHandler { sair() }
+
+    val pedir = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
+        permitido = it[Manifest.permission.ACCESS_FINE_LOCATION] == true
+        if (!permitido) Repositorio.aviso = "Para medir o caminho, permita a localização precisa."
+    }
+    LaunchedEffect(Unit) {
+        if (!permitido) pedir.launch(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION))
+        Sync.temRelogio(context) { relogio = it }
+    }
+    DisposableEffect(permitido) {
         val ouvinte = object : LocationListener {
             override fun onLocationChanged(l: Location) { precisao = if (l.hasAccuracy()) l.accuracy else null }
             override fun onProviderEnabled(provider: String) {}
@@ -115,7 +139,7 @@ private fun PreparoCelular(tipo: String, cancelar: () -> Unit, comecar: () -> Un
             @Deprecated("Exigido em Android antigo")
             override fun onStatusChanged(provider: String?, status: Int, extras: android.os.Bundle?) {}
         }
-        runCatching { gps.requestLocationUpdates(LocationManager.GPS_PROVIDER, 1000L, 0f, ouvinte, Looper.getMainLooper()) }
+        if (permitido) runCatching { gps.requestLocationUpdates(LocationManager.GPS_PROVIDER, 1000L, 0f, ouvinte, Looper.getMainLooper()) }
         onDispose { gps.removeUpdates(ouvinte) }
     }
     LaunchedEffect(Unit) {
@@ -124,50 +148,121 @@ private fun PreparoCelular(tipo: String, cancelar: () -> Unit, comecar: () -> Un
             delay(500)
         }
     }
+    fun gravarAqui() {
+        CardioCelular.comecar(context, tipo)
+        sair()
+    }
     if (falta > 0) LaunchedEffect(Unit) {
         while (falta > 1) {
             delay(1000)
             falta--
         }
         delay(1000)
-        comecar()
+        falta = 0
+        if (relogio && comRelogio) {
+            Sync.recusarRelogioAte = 0
+            Sync.comecarNoRelogio(context, tipo)
+            esperando = true
+        } else gravarAqui()
+    }
+    // Espera o relógio responder; se não responder, o próprio celular grava.
+    if (esperando) {
+        LaunchedEffect(Unit) {
+            delay(9000)
+            Sync.recusarRelogioAte = agora() + 60_000
+            Repositorio.aviso = "O relógio não respondeu. Gravando pelo celular."
+            gravarAqui()
+        }
+        if (Sync.cardioRemoto != null) LaunchedEffect(Unit) { sair() }
     }
     val pronto = precisao.let { it != null && it <= 25f }
-    AlertDialog(
-        onDismissRequest = cancelar,
-        title = { Text(Atividades.rotulo(tipo)) },
-        text = {
-            Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-                if (falta > 0) Text("$falta", fontSize = 76.sp, fontWeight = FontWeight.ExtraBold)
-                else {
-                    Icon(painterResource(iconeDe(tipo)), null, Modifier.size(56.dp), tint = if (pronto) Cores.destaque else Cores.suave)
-                    Text(
-                        when {
-                            !ligado -> "A localização está desligada"
-                            pronto -> "● GPS conectado"
-                            else -> "○ Conectando o GPS…"
-                        },
-                        Modifier.padding(top = 10.dp), fontSize = 18.sp, fontWeight = FontWeight.Bold,
-                    )
-                    if (ligado && !pronto) Suave("Ao ar livre conecta mais rápido.")
-                    if (!ligado) TextButton(onClick = { context.startActivity(Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS)) }) { Text("Ligar localização") }
-                    Spacer(Modifier.height(14.dp))
-                    BotaoGrande(if (pronto) "Começar" else "Começar sem GPS", cor = if (pronto) Cores.destaque else Cores.botao) { falta = 3 }
-                }
+
+    Column(Modifier.fillMaxSize().padding(20.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            IconButton(onClick = ::sair) { Icon(Icons.Filled.Close, "Fechar") }
+            Text("Cardio", Modifier.padding(start = 6.dp), fontSize = 20.sp, fontWeight = FontWeight.ExtraBold)
+        }
+        Spacer(Modifier.height(10.dp))
+        Seletor(listOf(Atividades.CORRIDA, Atividades.CAMINHADA, Atividades.BICICLETA).map { it to Atividades.rotulo(it) }, tipo) { tipo = it }
+        Text(
+            when {
+                !permitido -> "Sem permissão de localização"
+                !ligado -> "A localização está desligada"
+                pronto -> "● GPS conectado"
+                else -> "○ Conectando o GPS…"
+            },
+            Modifier.padding(top = 14.dp), color = if (pronto) Cores.destaque else Cores.suave, fontWeight = FontWeight.Bold,
+        )
+        if (permitido && !ligado) TextButton(onClick = { context.startActivity(Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS)) }) { Text("Ligar localização") }
+        Spacer(Modifier.weight(1f))
+        if (falta > 0) Text("$falta", fontSize = 120.sp, fontWeight = FontWeight.ExtraBold)
+        else if (esperando) Text("Iniciando no relógio…", fontSize = 18.sp, fontWeight = FontWeight.Bold)
+        else {
+            Icon(painterResource(iconeDe(tipo)), null, Modifier.size(72.dp), tint = Cores.suave)
+            Spacer(Modifier.height(16.dp))
+            Painel(0, 0.0)
+        }
+        Spacer(Modifier.weight(1f))
+        if (relogio && falta == 0 && !esperando) Row(Modifier.padding(bottom = 14.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text("Gravar com o relógio", Modifier.padding(end = 12.dp))
+            Switch(comRelogio, { comRelogio = it })
+        }
+        if (falta == 0 && !esperando) Redondo("INICIAR", Cores.destaque, Cores.sobre) {
+            if (!permitido) pedir.launch(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION))
+            else falta = 3
+        }
+        Spacer(Modifier.height(10.dp))
+    }
+}
+
+/** A corrida que o relógio está gravando, acompanhada e comandada pelo celular. */
+@Composable
+fun TelaEspelho(remoto: CardioRemoto, minimizar: () -> Unit) {
+    val context = LocalContext.current
+    var relogio by remember { mutableLongStateOf(agora()) }
+    var concluindo by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) {
+        while (true) {
+            relogio = agora()
+            delay(500)
+        }
+    }
+    BackHandler(onBack = minimizar)
+    val semContato = relogio - remoto.em > 15_000
+    // Entre um aviso e outro o tempo continua correndo na tela.
+    val segundos = remoto.segundos + if (remoto.pausado || semContato) 0 else ((relogio - remoto.em) / 1000).toInt().coerceAtLeast(0)
+    Column(Modifier.fillMaxSize().padding(20.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            IconButton(onClick = minimizar) { Icon(Icons.Filled.Close, "Minimizar") }
+            Column(Modifier.padding(start = 6.dp)) {
+                Text(Atividades.rotulo(remoto.tipo), fontSize = 20.sp, fontWeight = FontWeight.ExtraBold)
+                Suave(if (semContato) "Sem contato com o relógio" else if (remoto.pausado) "Pausado no relógio" else "Gravando no relógio")
             }
-        },
-        confirmButton = { TextButton(onClick = cancelar) { Text("Cancelar") } },
-    )
+        }
+        Spacer(Modifier.weight(1f))
+        Painel(segundos, remoto.metros, remoto.fc?.toString() ?: "--")
+        Spacer(Modifier.weight(1f))
+        if (semContato) BotaoGrande("Fechar", cor = Cores.botao) { Sync.cardioRemoto = null }
+        else Row(horizontalArrangement = Arrangement.spacedBy(24.dp)) {
+            if (remoto.pausado) {
+                Redondo("Continuar", Cores.botao, Color.White, 104) { Sync.comandarCardio(context, "continuar") }
+                Redondo("Concluir", Cores.destaque, Cores.sobre, 104) { concluindo = true }
+            } else Redondo("PAUSAR", Cores.destaque, Cores.sobre) { Sync.comandarCardio(context, "pausar") }
+        }
+        Spacer(Modifier.height(20.dp))
+    }
+    if (concluindo) Confirmar("Concluir o cardio?", "Salvar", { concluindo = false }) { Sync.comandarCardio(context, "concluir") }
 }
 
 @Composable
 private fun Numero(valor: String, rotulo: String, modifier: Modifier) {
     Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
-        Text(valor, fontSize = 34.sp, fontWeight = FontWeight.ExtraBold)
+        Text(valor, fontSize = 32.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1)
         Suave(rotulo)
     }
 }
 
+/** Gravando pelo celular: números grandes, o caminho e os botões redondos. */
 @Composable
 fun TelaCardioCelular() {
     val context = LocalContext.current
@@ -197,11 +292,7 @@ fun TelaCardioCelular() {
 
     Column(Modifier.fillMaxSize().padding(20.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         Text(Atividades.rotulo(tipo) + if (pausado) " • pausado" else "", color = Cores.suave, fontSize = 16.sp)
-        Text(Ritmo.relogio(segundos), fontSize = 76.sp, fontWeight = FontWeight.ExtraBold)
-        Row(Modifier.fillMaxWidth()) {
-            Numero(numero(Math.round(c.metros / 10) / 100.0), "km", Modifier.weight(1f))
-            Numero(Ritmo.porKm(segundos, c.metros) ?: "—", "ritmo por km", Modifier.weight(1f))
-        }
+        Painel(segundos, c.metros)
         Box(
             Modifier.fillMaxWidth().weight(1f).padding(vertical = 14.dp).background(Cores.cartao, RoundedCornerShape(18.dp)),
             contentAlignment = Alignment.Center,
@@ -210,13 +301,17 @@ fun TelaCardioCelular() {
             DesenhoDaRota(pontos, Modifier.fillMaxSize().padding(24.dp))
             if (pontos.size < 2) Suave(if (gpsLigado) "Procurando o GPS. O caminho aparece ao andar." else "Ligue a localização do celular.")
         }
-        if (c.parciais.isNotEmpty()) Suave("Último km em ${Ritmo.relogio(c.parciais.last())}")
-        Spacer(Modifier.height(8.dp))
-        BotaoGrande(if (pausado) "Continuar" else "Pausar", cor = Cores.botao) {
-            if (pausado) c.continuar(context) else c.pausar(context)
-        }
+        Suave(
+            if (c.parciais.isNotEmpty()) "Último km em ${Ritmo.relogio(c.parciais.last())}"
+            else if (c.metros < 100) "O ritmo aparece depois de 100 m" else "",
+        )
         Spacer(Modifier.height(10.dp))
-        BotaoGrande("Concluir") { concluindo = true }
+        Row(horizontalArrangement = Arrangement.spacedBy(24.dp)) {
+            if (pausado) {
+                Redondo("Continuar", Cores.botao, Color.White, 104) { c.continuar(context) }
+                Redondo("Concluir", Cores.destaque, Cores.sobre, 104) { concluindo = true }
+            } else Redondo("PAUSAR", Cores.destaque, Cores.sobre) { c.pausar(context) }
+        }
         TextButton(onClick = { descartando = true }) { Text("Descartar", color = Cores.suave) }
     }
     if (concluindo) AlertDialog(

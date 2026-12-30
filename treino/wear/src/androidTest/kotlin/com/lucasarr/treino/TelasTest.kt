@@ -66,7 +66,8 @@ class TelasTest {
             foto("relogio-0b-inicio-azul")
             tocar("Corrida")
             foto("relogio-0c-gps")
-            tocar("Voltar")
+            aparelho.pressBack()
+            Thread.sleep(900)
             instrumento.runOnMainSync { Acoes.ajustar { it.copy(cor = CorTema.VERDE) } }
             instrumento.runOnMainSync { Acoes.usarPrograma(Ficha.inicial) }
             tocar("Musculação")

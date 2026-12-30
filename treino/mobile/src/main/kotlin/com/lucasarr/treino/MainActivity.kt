@@ -1,5 +1,8 @@
 package com.lucasarr.treino
 
+import androidx.compose.foundation.layout.size
+import androidx.compose.ui.res.vectorResource
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.material.icons.filled.Home
 import android.Manifest
 import android.os.Build
@@ -23,14 +26,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.DateRange
-import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material.icons.filled.Person
-import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -74,33 +72,45 @@ class MainActivity : ComponentActivity() {
     }
 }
 
-private val abas = listOf(
-    Icons.Filled.Home to "Início",
-    Icons.Filled.PlayArrow to "Treino",
-    Icons.Filled.DateRange to "Progresso",
-    Icons.Filled.Person to "Perfil",
+private val nomes = listOf("Início", "Treino", "Progresso", "Perfil")
+
+@Composable
+private fun icones() = listOf(
+    Icons.Filled.Home,
+    ImageVector.vectorResource(com.lucasarr.treino.comum.R.drawable.ic_musculacao),
+    Icons.Filled.DateRange,
+    Icons.Filled.Person,
 )
 
-/** Calendário, gráficos, peso e cardio. */
+/** Histórico do que foi feito e a evolução em números. */
 @Composable
 private fun Progresso(parte: Int, escolher: (Int) -> Unit) {
     Column {
         Box(Modifier.padding(start = 14.dp, end = 14.dp, top = 10.dp)) {
-            Seletor(listOf(0 to "Atividades", 1 to "Treinos", 2 to "Corpo e cardio"), parte, escolher)
+            Seletor(listOf(0 to "Histórico", 1 to "Evolução"), parte, escolher)
         }
-        when (parte) {
-            0 -> TelaDiario()
-            1 -> TelaHistorico()
-            else -> TelaCorpo()
-        }
+        if (parte == 0) TelaHistorico() else TelaEvolucao()
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun App() {
     // Quem ainda não tem treino responde as perguntas ou monta o seu.
     var montando by rememberSaveable { mutableStateOf(Repositorio.dados.fichas.isEmpty()) }
+    // Primeira abertura de quem ainda não tem nada no celular.
+    var boasVindas by rememberSaveable { mutableStateOf(Repositorio.dados.fichas.isEmpty() && Conta.email == null) }
+    if (boasVindas && !Conta.telaAberta) {
+        Surface(Modifier.fillMaxSize(), color = Cores.fundo, contentColor = Color.White) {
+            Box(Modifier.systemBarsPadding()) {
+                TelaBoasVindas(semConta = { boasVindas = false }, entrou = {
+                    boasVindas = false
+                    if (Repositorio.dados.fichas.isNotEmpty()) montando = false
+                })
+            }
+        }
+        Aviso()
+        return
+    }
     if (montando && !Conta.telaAberta) {
         Surface(Modifier.fillMaxSize(), color = Cores.fundo, contentColor = Color.White) {
             Box(Modifier.systemBarsPadding().imePadding()) { TelaMontar { montando = false } }
@@ -111,11 +121,22 @@ private fun App() {
     // Antes das telas cheias, para fechar uma delas voltar à mesma aba.
     var aba by rememberSaveable { mutableIntStateOf(0) }
     var parte by rememberSaveable { mutableIntStateOf(0) }
+    var minimizado by rememberSaveable { mutableStateOf(false) }
+    val remoto = Sync.cardioRemoto
+    if (remoto == null) minimizado = false
+    // O relógio salvou o cardio: quando ele chegar, abre a tela para salvar com foto.
+    Sync.cardioSalvo?.let { id ->
+        if (Repositorio.dados.cardios.any { it.id == id }) {
+            Sync.cardioSalvo = null
+            Postagem.oferecer = id
+        }
+    }
     if (Conta.telaAberta) {
         Surface(Modifier.fillMaxSize(), color = Cores.fundo, contentColor = Color.White) {
             Box(Modifier.systemBarsPadding().imePadding()) {
                 TelaConta {
                     Conta.telaAberta = false
+                    if (Conta.email != null) boasVindas = false
                     if (Repositorio.dados.fichas.isNotEmpty()) montando = false
                 }
             }
@@ -126,6 +147,13 @@ private fun App() {
     if (!Repositorio.dados.ajustes.perfilFeito) {
         Surface(Modifier.fillMaxSize(), color = Cores.fundo, contentColor = Color.White) {
             Box(Modifier.systemBarsPadding().imePadding()) { TelaSobreVoce() }
+        }
+        Aviso()
+        return
+    }
+    Postagem.editar?.let { cartaz ->
+        Surface(Modifier.fillMaxSize(), color = Cores.fundo, contentColor = Color.White) {
+            Box(Modifier.systemBarsPadding().imePadding()) { TelaEditor(cartaz) { Postagem.editar = null; Postagem.foto = null } }
         }
         Aviso()
         return
@@ -144,6 +172,20 @@ private fun App() {
         Aviso()
         return
     }
+    CardioCelular.preparando?.let { tipo ->
+        Surface(Modifier.fillMaxSize(), color = Cores.fundo, contentColor = Color.White) {
+            Box(Modifier.systemBarsPadding()) { TelaPreparo(tipo) }
+        }
+        Aviso()
+        return
+    }
+    if (remoto != null && !minimizado && CardioCelular.tipo == null) {
+        Surface(Modifier.fillMaxSize(), color = Cores.fundo, contentColor = Color.White) {
+            Box(Modifier.systemBarsPadding()) { TelaEspelho(remoto) { minimizado = true } }
+        }
+        Aviso()
+        return
+    }
     if (CardioCelular.tipo != null) {
         Surface(Modifier.fillMaxSize(), color = Cores.fundo, contentColor = Color.White) {
             Box(Modifier.systemBarsPadding()) { TelaCardioCelular() }
@@ -151,55 +193,31 @@ private fun App() {
         Aviso()
         return
     }
-    var menu by remember { mutableStateOf(false) }
-    val noAlto = Repositorio.dados.ajustes.menuNoAlto
     BackHandler(enabled = aba != 0) { aba = 0 }
+    val icones = icones()
     Scaffold(
         bottomBar = {
-            if (!noAlto) {
-                // Barra fina: só ícones, com o nome apenas na aba aberta.
-                Row(Modifier.fillMaxWidth().background(Cores.fundo).navigationBarsPadding().height(52.dp)) {
-                    abas.forEachIndexed { i, (icone, nome) ->
-                        val cor = if (aba == i) Cores.destaque else Cores.suave
-                        Column(
-                            Modifier.weight(1f).clickable { aba = i }.padding(top = 6.dp),
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                        ) {
-                            Icon(icone, nome, tint = cor)
-                            if (aba == i) Text(nome, color = cor, fontSize = 11.sp)
-                        }
+            // Barra fina: só ícones, com o nome apenas na aba aberta.
+            Row(Modifier.fillMaxWidth().background(Cores.fundo).navigationBarsPadding().height(52.dp)) {
+                nomes.forEachIndexed { i, nome ->
+                    val cor = if (aba == i) Cores.destaque else Cores.suave
+                    Column(
+                        Modifier.weight(1f).clickable { aba = i }.padding(top = 6.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                    ) {
+                        Icon(icones[i], nome, Modifier.size(24.dp), tint = cor)
+                        if (aba == i) Text(nome, color = cor, fontSize = 11.sp)
                     }
                 }
             }
         },
     ) { margem ->
-        Column(Modifier.fillMaxSize().padding(margem).consumeWindowInsets(margem).imePadding()) {
-            if (noAlto) {
-                Row(Modifier.fillMaxWidth().padding(horizontal = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                    IconButton(onClick = { menu = true }) { Icon(Icons.Filled.Menu, "Menu") }
-                    Text(abas[aba].second, color = Cores.suave)
-                }
-            }
-            Box(Modifier.fillMaxWidth().weight(1f)) {
-                when (aba) {
-                    0 -> TelaInicio({ aba = 1 }, { aba = 2 })
-                    1 -> TelaTreino()
-                    2 -> Progresso(parte) { parte = it }
-                    else -> TelaPerfil()
-                }
-            }
-        }
-    }
-    if (menu) {
-        ModalBottomSheet(onDismissRequest = { menu = false }, containerColor = Cores.cartao) {
-            abas.forEachIndexed { i, (icone, nome) ->
-                Row(
-                    Modifier.fillMaxWidth().clickable { aba = i; menu = false }.padding(horizontal = 24.dp, vertical = 15.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Icon(icone, null, tint = if (aba == i) Cores.destaque else Cores.suave)
-                    Text(nome, Modifier.padding(start = 16.dp), fontSize = 18.sp, fontWeight = if (aba == i) FontWeight.Bold else FontWeight.Normal)
-                }
+        Box(Modifier.fillMaxSize().padding(margem).consumeWindowInsets(margem).imePadding()) {
+            when (aba) {
+                0 -> TelaInicio({ aba = 1 }, { aba = 2; parte = 1 }, { minimizado = false })
+                1 -> TelaTreino()
+                2 -> Progresso(parte) { parte = it }
+                else -> TelaPerfil()
             }
         }
     }

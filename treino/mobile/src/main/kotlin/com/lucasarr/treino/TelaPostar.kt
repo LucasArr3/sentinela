@@ -54,6 +54,9 @@ object Postagem {
     /** Foto já escolhida no diário, para a imagem começar com ela. */
     var foto: Bitmap? = null
 
+    /** Treino aberto no editor de foto. */
+    var editar by mutableStateOf<Cartaz?>(null)
+
     /** Arte com que a tela de imagem começa. */
     var pagina = 0
 }

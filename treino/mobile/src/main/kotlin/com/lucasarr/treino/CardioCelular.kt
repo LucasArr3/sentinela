@@ -25,6 +25,9 @@ import androidx.compose.runtime.setValue
 object CardioCelular {
     var tipo by mutableStateOf<String?>(null)
         private set
+
+    /** Atividade escolhida na tela de início do cardio, antes de gravar. */
+    var preparando by mutableStateOf<String?>(null)
     var metros by mutableStateOf(0.0)
         private set
     var pausadoDesde by mutableStateOf(0L)

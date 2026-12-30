@@ -48,7 +48,7 @@ private fun Entrada(valor: String, nome: String, tipo: KeyboardType, escondido: 
 fun TelaConta(fechar: () -> Unit) {
     val context = LocalContext.current
     val escopo = rememberCoroutineScope()
-    var criar by rememberSaveable { mutableStateOf(true) }
+    var criar by rememberSaveable { mutableStateOf(Conta.criando) }
     var nome by rememberSaveable { mutableStateOf(Repositorio.dados.ajustes.nome) }
     var email by rememberSaveable { mutableStateOf("") }
     var senha by remember { mutableStateOf("") }
@@ -75,8 +75,11 @@ fun TelaConta(fechar: () -> Unit) {
         Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = fechar) { Icon(Icons.Filled.Close, "Fechar") }
         }
-        Titulo(if (criar) "Criar conta" else "Entrar")
-        Suave("Seus treinos ficam guardados e voltam em outro celular.")
+        Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Marca(64)
+            Titulo(if (criar) "Criar conta" else "Entrar")
+            Suave("Seus treinos ficam guardados e voltam em outro celular.")
+        }
         BotaoMenor("Continuar com Google", Modifier.fillMaxWidth()) {
             escopo.launch { if (Conta.entrar(context as Activity)) fechar() }
         }

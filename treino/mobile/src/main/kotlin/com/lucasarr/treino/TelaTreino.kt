@@ -190,6 +190,10 @@ private fun TreinoAberto(d: Dados, sessao: Sessao) {
                             if (pausa > 0) Descanso.comecar(context, pausa) else Descanso.cancelar(context)
                             aberto = Regras.proximaSerie(Repositorio.dados, sessao, ex.id)?.first?.id
                         },
+                        aoConcluirTudo = {
+                            Descanso.cancelar(context)
+                            aberto = Regras.proximaSerie(Repositorio.dados, sessao, ex.id)?.first?.id
+                        },
                     )
                 }
             }
@@ -345,6 +349,7 @@ private fun CartaoExercicio(
     aoTocar: () -> Unit,
     aoTrocar: (Exercicio) -> Unit,
     aoConcluir: (Int, Double, Int) -> Unit,
+    aoConcluirTudo: () -> Unit,
 ) {
     val foco = LocalFocusManager.current
     var menu by remember { mutableStateOf(false) }
@@ -393,6 +398,15 @@ private fun CartaoExercicio(
             if (d.ajustes.modeloTela == ModeloTela.FOCO) ModeloFoco(d, sessao, ex, feitas, aoConcluir)
             else ModeloPlanilha(d, sessao, ex, feitas, aoConcluir)
             if (ex.emSegundos) Cronometrar(d, sessao, ex, feitas, aoConcluir)
+            val pendentes = (1..Regras.previstas(sessao, ex)).filter { n -> feitas.none { it.numero == n } }
+            if (pendentes.size > 1) TextButton(onClick = {
+                // Grava as séries que faltam com os valores que já estão preenchidos.
+                pendentes.forEach { n ->
+                    val (carga, reps) = Rascunho.ler(Repositorio.dados, sessao.id, ex, n)
+                    Acoes.gravarSerie(sessao.id, ex, n, carga, reps)
+                }
+                aoConcluirTudo()
+            }, modifier = Modifier.fillMaxWidth()) { Text("Concluir exercício") }
         }
     }
     if (comoFazer) Catalogo.guia(ex.id)?.let { DialogoComoFazer(it) { comoFazer = false } }

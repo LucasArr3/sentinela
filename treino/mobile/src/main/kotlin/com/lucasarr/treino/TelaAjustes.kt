@@ -1,5 +1,8 @@
 package com.lucasarr.treino
 
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.text.font.FontWeight
+import androidx.activity.compose.BackHandler
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.material3.AlertDialog
 import kotlinx.coroutines.launch
@@ -57,6 +60,7 @@ fun TelaPerfil() {
     var corNova by remember { mutableStateOf(false) }
     var nome by remember { mutableStateOf(ajustes.nome) }
     var visual by rememberSaveable { mutableStateOf(false) }
+    var secao by rememberSaveable { mutableStateOf<String?>(null) }
     val rolagem = rememberScrollState()
     val escolherFoto = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri: Uri? ->
         if (uri != null && !Foto.salvar(context, uri)) Repositorio.aviso = "Não foi possível usar essa foto."
@@ -82,73 +86,122 @@ fun TelaPerfil() {
         TelaDescansoRelogio { visual = false }
         return
     }
+    BackHandler(enabled = secao != null) { secao = null }
 
-    Column(Modifier.fillMaxSize().verticalScroll(rolagem).padding(horizontal = 18.dp)) {
-        Spacer(Modifier.height(16.dp))
-        Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-            Box(Modifier.clickable { escolherFoto.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }) { Avatar(104) }
-            Suave(if (Foto.existe(context)) "Toque para trocar a foto" else "Toque para adicionar uma foto", Modifier.padding(top = 6.dp))
-        }
-        Spacer(Modifier.height(12.dp))
-        OutlinedTextField(
-            nome, { nome = it.take(30); Acoes.ajustar { a -> a.copy(nome = nome.trim()) } },
-            Modifier.fillMaxWidth(), label = { Text("Seu nome") }, singleLine = true,
-        )
-        Secao("Meta de treinos por semana")
-        Seletor((2..6).map { it to "$it" }, ajustes.metaSemanal) { m -> Acoes.ajustar { it.copy(metaSemanal = m) } }
-        Secao("Lembrete para treinar")
-        Seletor(listOf(0 to "Não", 7 to "7h", 12 to "12h", 18 to "18h"), ajustes.lembreteHora ?: 0) { h ->
-            Acoes.ajustar { it.copy(lembreteHora = h.takeIf { v -> v > 0 }) }
-            Lembrete.agendar(context)
-        }
-        if (ajustes.lembreteHora != null) Suave("Só avisa se a meta da semana não foi batida e você ainda não treinou no dia.", Modifier.padding(top = 6.dp))
-        Secao("Tela do treino")
-        Seletor(listOf(ModeloTela.PLANILHA to "Planilha", ModeloTela.FOCO to "Foco"), ajustes.modeloTela) { m ->
-            Acoes.ajustar { it.copy(modeloTela = m) }
-        }
-        Secao("Menu")
-        Seletor(listOf(false to "Embaixo", true to "No alto ☰"), ajustes.menuNoAlto) { m ->
-            Acoes.ajustar { it.copy(menuNoAlto = m) }
-        }
-        Secao("Descanso no relógio")
-        Linha("Estilo e personalização", "${ajustes.estiloDescanso.nome} ›") { visual = true }
-        Secao("Cardio no relógio")
-        Seletor(listOf(false to "Escuro", true to "Colorido"), ajustes.zonasColoridas) { c ->
-            Acoes.ajustar { it.copy(zonasColoridas = c) }
-        }
-        Secao("Cor (vale também no relógio)")
-        CorTema.entries.chunked(4).forEach { fileira ->
-            Row(Modifier.fillMaxWidth().padding(bottom = 8.dp), horizontalArrangement = Arrangement.SpaceBetween) {
-                fileira.forEach { c ->
-                    Bolinha(Color(c.destaque), c.nome, ajustes.corLivre == null && ajustes.cor == c) {
-                        Acoes.ajustar { it.copy(cor = c, corLivre = null) }
+    Column(Modifier.fillMaxSize().verticalScroll(rolagem).padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        val aberta = secao
+        if (aberta == null) {
+            Column(Modifier.fillMaxWidth().padding(top = 20.dp, bottom = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                Box(Modifier.clickable { escolherFoto.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }) { Avatar(92) }
+                Text(ajustes.nome.ifBlank { "Seu perfil" }, Modifier.padding(top = 8.dp), fontSize = 20.sp, fontWeight = FontWeight.Bold)
+                Suave(Conta.email ?: "Toque na foto para trocar")
+            }
+            Cartao {
+                Entrar("Conta", if (Conta.email == null) "Não conectada" else "Conectada") { secao = "Conta" }
+                Divisor()
+                Entrar("Meus dados", "Nome, idade, altura") { secao = "Meus dados" }
+                Divisor()
+                Entrar("Treino", "Meta de ${ajustes.metaSemanal} por semana") { secao = "Treino" }
+                Divisor()
+                Entrar("Aparência", "Cor do app") { secao = "Aparência" }
+                Divisor()
+                Entrar("Relógio", "Descanso e cardio") { secao = "Relógio" }
+                Divisor()
+                Entrar("Backup e sobre", "") { secao = "Backup e sobre" }
+            }
+        } else {
+            Row(Modifier.padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                TextButton(onClick = { secao = null }) { Text("‹", fontSize = 30.sp) }
+                Text(aberta, fontSize = 21.sp, fontWeight = FontWeight.ExtraBold)
+            }
+            when (aberta) {
+                "Conta" -> Cartao { SecaoConta() }
+                "Meus dados" -> Cartao {
+                    OutlinedTextField(
+                        nome, { nome = it.take(30); Acoes.ajustar { a -> a.copy(nome = nome.trim()) } },
+                        Modifier.fillMaxWidth(), label = { Text("Nome") }, singleLine = true,
+                    )
+                    var idade by remember { mutableStateOf(ajustes.anoNascimento?.let { "${java.time.LocalDate.now().year - it}" }.orEmpty()) }
+                    var altura by remember { mutableStateOf(ajustes.alturaCm?.toString().orEmpty()) }
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        CampoNumero("Idade", idade, Modifier.weight(1f)) { texto ->
+                            idade = texto
+                            lerNumero(texto)?.toInt()?.takeIf { it in 10..100 }?.let { anos ->
+                                Acoes.ajustar { it.copy(anoNascimento = java.time.LocalDate.now().year - anos) }
+                            }
+                        }
+                        CampoNumero("Altura (cm)", altura, Modifier.weight(1f)) { texto ->
+                            altura = texto
+                            lerNumero(texto)?.toInt()?.takeIf { it in 90..250 }?.let { cm -> Acoes.ajustar { it.copy(alturaCm = cm) } }
+                        }
+                    }
+                    Suave("O peso fica em Progresso → Evolução.")
+                }
+                "Treino" -> {
+                    Cartao {
+                        Suave("Meta de treinos por semana")
+                        Seletor((2..6).map { it to "$it" }, ajustes.metaSemanal) { m -> Acoes.ajustar { it.copy(metaSemanal = m) } }
+                        Suave("Lembrete para treinar")
+                        Seletor(listOf(0 to "Não", 7 to "7h", 12 to "12h", 18 to "18h"), ajustes.lembreteHora ?: 0) { h ->
+                            Acoes.ajustar { it.copy(lembreteHora = h.takeIf { v -> v > 0 }) }
+                            Lembrete.agendar(context)
+                        }
+                        if (ajustes.lembreteHora != null) Suave("Só avisa se a meta não foi batida e você ainda não treinou no dia.")
+                        Suave("Tela do treino")
+                        Seletor(listOf(ModeloTela.PLANILHA to "Planilha", ModeloTela.FOCO to "Foco"), ajustes.modeloTela) { m ->
+                            Acoes.ajustar { it.copy(modeloTela = m) }
+                        }
+                    }
+                    Cartao {
+                        Suave("Trabalho em escala")
+                        val plantao = ajustes.plantaoDia
+                        Seletor(listOf(false to "Não", true to "Sim, 24x72"), plantao != null) { sim ->
+                            if (sim) escolher = "plantao" else Acoes.ajustar { it.copy(plantaoDia = null) }
+                        }
+                        if (plantao != null) Linha("Próximo plantão", dataCurta(Escala.proximoPlantao(hoje(), plantao))) { escolher = "plantao" }
+                        Divisor()
+                        Linha("Início das primeiras 4 semanas", ajustes.inicioPrograma?.let { data(it) } ?: "1º treino") { escolher = "inicio" }
                     }
                 }
-                // A última fileira ganha o botão da cor livre.
-                if (fileira.size < 4) Bolinha(ajustes.corLivre?.let { Color(it) } ?: Cores.botao, "Outra cor", ajustes.corLivre != null, "+") { corNova = true }
-                repeat(3 - fileira.size) { Box(Modifier.size(44.dp)) }
+                "Aparência" -> Cartao {
+                    Suave("Cor (vale também no relógio)")
+                    CorTema.entries.chunked(4).forEach { fileira ->
+                        Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+                            fileira.forEach { c ->
+                                Bolinha(Color(c.destaque), c.nome, ajustes.corLivre == null && ajustes.cor == c) {
+                                    Acoes.ajustar { it.copy(cor = c, corLivre = null) }
+                                }
+                            }
+                            // A última fileira ganha o botão da cor livre.
+                            if (fileira.size < 4) Bolinha(ajustes.corLivre?.let { Color(it) } ?: Cores.botao, "Outra cor", ajustes.corLivre != null, "+") { corNova = true }
+                            repeat(3 - fileira.size) { Box(Modifier.size(44.dp)) }
+                        }
+                    }
+                }
+                "Relógio" -> Cartao {
+                    Linha("Tela de descanso", "${ajustes.estiloDescanso.nome} ›") { visual = true }
+                    Divisor()
+                    Suave("Cores do cardio")
+                    Seletor(listOf(false to "Escuro", true to "Colorido"), ajustes.zonasColoridas) { c ->
+                        Acoes.ajustar { it.copy(zonasColoridas = c) }
+                    }
+                }
+                else -> Cartao {
+                    Linha("Fazer backup", "›") { salvar.launch("treino-backup-${java.time.LocalDate.now()}.json") }
+                    Divisor()
+                    Linha("Restaurar backup", "›") { abrir.launch(arrayOf("*/*")) }
+                    Divisor()
+                    Linha("Sobre e créditos", "›") {
+                        Repositorio.aviso = "Desenhos dos exercícios: workout-guide (bryllim), baseados em Everkinetic. Licença CC BY-SA 4.0."
+                    }
+                }
+            }
+            if (corNova) EscolherCor(ajustes.corPrincipal, { corNova = false }) { nova ->
+                Acoes.ajustar { it.copy(corLivre = nova) }
+                corNova = false
             }
         }
-        if (corNova) EscolherCor(ajustes.corPrincipal, { corNova = false }) { nova ->
-            Acoes.ajustar { it.copy(corLivre = nova) }
-            corNova = false
-        }
-        Secao("Trabalho em escala (opcional)")
-        val plantao = ajustes.plantaoDia
-        Seletor(listOf(false to "Não", true to "Sim, 24x72"), plantao != null) { sim ->
-            if (sim) escolher = "plantao" else Acoes.ajustar { it.copy(plantaoDia = null) }
-        }
-        if (plantao != null) Linha("Próximo plantão", dataCurta(Escala.proximoPlantao(hoje(), plantao))) { escolher = "plantao" }
-        Secao("Primeiras 4 semanas")
-        Linha("Data de início", ajustes.inicioPrograma?.let { data(it) } ?: "1º treino") { escolher = "inicio" }
-        SecaoConta()
-        Secao("Seus dados")
-        Linha("Fazer backup", "›") { salvar.launch("treino-backup-${java.time.LocalDate.now()}.json") }
-        Linha("Restaurar backup", "›") { abrir.launch(arrayOf("*/*")) }
-        Linha("Sobre e créditos", "›") {
-            Repositorio.aviso = "Desenhos dos exercícios: workout-guide (bryllim), baseados em Everkinetic. Licença CC BY-SA 4.0."
-        }
-        Spacer(Modifier.height(24.dp))
+        Spacer(Modifier.height(20.dp))
     }
 
     escolher?.let { qual ->
@@ -179,10 +232,9 @@ private fun SecaoConta() {
     val activity = LocalContext.current as Activity
     val escopo = rememberCoroutineScope()
     var excluir by remember { mutableStateOf(false) }
-    Secao("Conta")
     val email = Conta.email
     if (email == null) {
-        Linha("Criar conta ou entrar", "›") { Conta.telaAberta = true }
+        Linha("Criar conta ou entrar", "›") { Conta.criando = true; Conta.telaAberta = true }
         Suave("Opcional. Guarda seus treinos na nuvem para trocar de celular. Fotos ficam só no celular.")
     } else {
         Suave(email)
@@ -202,5 +254,16 @@ private fun SecaoConta() {
             confirmButton = { TextButton(onClick = { excluir = false; escopo.launch { Conta.excluir(activity, senha) } }) { Text("Excluir", color = Color(0xFFFF8F8F)) } },
             dismissButton = { TextButton(onClick = { excluir = false }) { Text("Cancelar") } },
         )
+    }
+}
+
+@Composable
+private fun Divisor() = HorizontalDivider(color = Cores.botao)
+
+@Composable
+private fun Entrar(nome: String, resumo: String, aoTocar: () -> Unit) {
+    Row(Modifier.fillMaxWidth().clickable(onClick = aoTocar).padding(vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text(nome, Modifier.weight(1f), fontSize = 16.sp, fontWeight = FontWeight.Bold)
+        Suave(if (resumo.isEmpty()) "›" else "$resumo  ›")
     }
 }

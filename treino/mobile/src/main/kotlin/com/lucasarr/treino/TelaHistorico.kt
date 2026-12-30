@@ -38,32 +38,71 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
+/** O que foi feito, dia a dia: calendário e lista de atividades. */
 @Composable
 fun TelaHistorico() {
     val d = Repositorio.dados
+    val lista = remember(d) { feitos(d) }
+    var mostrar by rememberSaveable { mutableIntStateOf(15) }
+    var anotar by rememberSaveable { mutableStateOf(false) }
+    LazyColumn(Modifier.fillMaxSize().padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        item { Calendario(d) }
+        if (lista.isEmpty()) item { Suave("Seus treinos e cardios aparecem aqui.") }
+        items(lista.take(mostrar), key = { it.id }) { f -> CartaoAtividade(d, f) }
+        if (lista.size > mostrar) item { BotaoMenor("Ver mais", Modifier.fillMaxWidth()) { mostrar += 15 } }
+        item {
+            if (!anotar) BotaoMenor("+ Anotar um cardio feito sem o app", Modifier.fillMaxWidth()) { anotar = true }
+            else AnotarCardio { anotar = false }
+        }
+    }
+}
+
+@Composable
+private fun AnotarCardio(fechar: () -> Unit) {
+    var tipo by rememberSaveable { mutableStateOf(Atividades.CORRIDA) }
+    var minutos by rememberSaveable { mutableStateOf("") }
+    var km by rememberSaveable { mutableStateOf("") }
+    Cartao {
+        Seletor(listOf(Atividades.CORRIDA, Atividades.CAMINHADA, Atividades.BICICLETA).map { it to Atividades.rotulo(it) }, tipo) { tipo = it }
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            CampoNumero("Minutos", minutos, Modifier.weight(1f)) { minutos = it }
+            CampoNumero("km (opcional)", km, Modifier.weight(1f)) { km = it }
+        }
+        BotaoGrande("Salvar cardio") {
+            lerNumero(minutos)?.toInt()?.takeIf { it > 0 }?.let {
+                Acoes.registrarCardio(tipo, it, lerNumero(km))
+                fechar()
+            }
+        }
+    }
+}
+
+/** Números e gráficos: musculação, cardio, recordes e peso. */
+@Composable
+fun TelaEvolucao() {
+    val d = Repositorio.dados
     val series = d.series.filter { !it.apagada && it.numero > 0 }
-    val sessoes = d.sessoes.filter { !it.apagada && it.fim != null }.sortedByDescending { it.inicio }
-    var aberta by rememberSaveable { mutableStateOf<String?>(null) }
     var exercicio by rememberSaveable { mutableStateOf<String?>(null) }
-    var apagar by remember { mutableStateOf<String?>(null) }
-    var corrigir by remember { mutableStateOf<Serie?>(null) }
     var medida by rememberSaveable { mutableStateOf(Medida.CARGA) }
 
     LazyColumn(Modifier.fillMaxSize().padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         item { Resumos(d) }
-        item { Calendario(d) }
-        item { Titulo("Recordes e gráficos") }
+        item { Titulo("Cardio") }
+        item { ResumoCardio(d) }
+        item { Titulo("Peso corporal") }
+        item { PesoCorporal(d) }
+        item { Titulo("Recordes") }
         if (series.isEmpty()) item { Suave("Os recordes aparecem depois do primeiro treino.") }
         items(series.groupBy { it.exercicioId }.entries.sortedBy { it.value.last().nomeExercicio }, key = { "r" + it.key }) { (id, lista) ->
             val maisPesada = lista.maxWith(compareBy<Serie> { it.cargaKg }.thenBy { it.reps })
             val melhor1rm = lista.maxOf { Regras.umRmEstimado(it.cargaKg, it.reps) }
-            val melhorSerie = lista.maxBy { it.cargaKg * it.reps }
             Cartao(Modifier.clickable { exercicio = if (exercicio == id) null else id }) {
-                Text(lista.last().nomeExercicio, fontWeight = FontWeight.Bold, fontSize = 16.sp)
-                Suave("Maior carga: ${numero(maisPesada.cargaKg)} kg × ${maisPesada.reps}")
-                if (melhor1rm > 0) Suave("Força máxima estimada (1 repetição): ${melhor1rm.toInt()} kg")
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(Nomes.curto(lista.last().nomeExercicio), Modifier.weight(1f), fontWeight = FontWeight.Bold, fontSize = 15.sp, maxLines = 2)
+                    Text("${numero(maisPesada.cargaKg)} kg × ${maisPesada.reps}", fontSize = 14.sp)
+                }
                 if (exercicio == id) {
-                    if (melhorSerie.cargaKg > 0) Suave("Melhor série: ${numero(melhorSerie.cargaKg)} kg × ${melhorSerie.reps}")
+                    if (melhor1rm > 0) Suave("Força máxima estimada: ${melhor1rm.toInt()} kg")
                     Seletor(Medida.entries.map { it to it.nome }, medida) { medida = it }
                     Grafico(
                         lista.groupBy { it.sessaoId }.values
@@ -71,41 +110,58 @@ fun TelaHistorico() {
                             .sortedBy { it.first },
                         medida.unidade,
                     )
-                } else Suave("Toque para ver o gráfico")
-            }
-        }
-        item { Titulo("Treinos feitos") }
-        if (sessoes.isEmpty()) item { Suave("Nenhum treino encerrado ainda.") }
-        items(sessoes, key = { it.id }) { s ->
-            val daSessao = series.filter { it.sessaoId == s.id }
-            Cartao(Modifier.clickable { aberta = if (aberta == s.id) null else s.id }) {
-                val minutos = ((s.fim ?: s.inicio) - s.inicio) / 60000
-                Text("${Repositorio.dados.tituloDe(s.letra)} • ${data(diaDe(s.inicio))}", fontWeight = FontWeight.Bold, fontSize = 17.sp)
-                Suave("${daSessao.size} séries • $minutos min • ${numero(daSessao.sumOf { it.cargaKg * it.reps })} kg")
-                val medidas = listOfNotNull(s.fcMedia?.let { "♥ média $it" }, s.kcal?.let { "$it kcal" })
-                if (medidas.isNotEmpty()) Suave(medidas.joinToString(" • "))
-                if (s.dores.isNotEmpty()) Suave("Dor: " + s.dores.entries.joinToString { "${it.key.lowercase()} ${if (it.value > 1) "forte" else "leve"}" })
-                if (aberta == s.id) {
-                    daSessao.groupBy { it.exercicioId }.values.forEach { lista ->
-                        Text(lista.first().nomeExercicio, fontWeight = FontWeight.Bold)
-                        lista.sortedBy { it.numero }.forEach { serie ->
-                            Row(Modifier.fillMaxWidth().clickable { corrigir = serie }.padding(vertical = 3.dp)) {
-                                Suave("Série ${serie.numero}", Modifier.weight(1f))
-                                Text("${numero(serie.cargaKg)} kg × ${serie.reps}", fontSize = 14.sp)
-                            }
-                        }
-                    }
-                    Suave("Toque numa série para corrigir.")
-                    BotaoMenor("Criar imagem para postar", Modifier.fillMaxWidth()) { Postagem.cartaz = Cartaz.de(Repositorio.dados, s) }
-                    BotaoMenor("Apagar este treino", Modifier.fillMaxWidth()) { apagar = s.id }
                 }
             }
         }
     }
-    corrigir?.let { DialogoCorrigir(it) { corrigir = null } }
-    apagar?.let { id ->
-        Confirmar("Apagar este treino do histórico?", "Apagar", { apagar = null }) { Acoes.apagarSessao(id) }
+}
+
+@Composable
+private fun ResumoCardio(d: Dados) {
+    val cardios = d.cardios.filter { !it.apagado }
+    val recentes = cardios.filter { diaDe(it.data) > hoje() - 28 }
+    Cartao {
+        Suave("Últimas 4 semanas")
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Total("Atividades", "${recentes.size}", Modifier.weight(1f))
+            Total("km", numero(Math.round(recentes.sumOf { it.km ?: 0.0 } * 10) / 10.0), Modifier.weight(1f))
+            Total("Minutos", "${recentes.sumOf { it.minutos }}", Modifier.weight(1f))
+        }
+        val atual = Meta.semana(hoje())
+        val semanas = (7 downTo 0).map { atras ->
+            val semana = atual - atras
+            (semana * 7 - 4) to cardios.filter { Meta.semana(diaDe(it.data)) == semana }.sumOf { it.km ?: 0.0 }
+        }
+        if (semanas.any { it.second > 0 }) Barras(semanas.map { it.first to Math.round(it.second * 10) / 10.0 }, "km")
     }
+}
+
+@Composable
+private fun PesoCorporal(d: Dados) {
+    val pesos = d.pesos.filter { !it.apagado }.sortedBy { it.data }
+    var peso by rememberSaveable { mutableStateOf("") }
+    var apagar by remember { mutableStateOf<String?>(null) }
+    Cartao {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            CampoNumero("Peso de hoje (kg)", peso, Modifier.weight(1f)) { peso = it }
+            BotaoMenor("Salvar") { lerNumero(peso)?.takeIf { it > 0 }?.let { Acoes.registrarPeso(it); peso = "" } }
+        }
+        val altura = d.ajustes.alturaCm
+        if (altura != null && pesos.isNotEmpty()) {
+            val imc = pesos.last().kg / (altura / 100.0 * (altura / 100.0))
+            val idade = d.ajustes.anoNascimento?.let { "${java.time.LocalDate.now().year - it} anos • " }.orEmpty()
+            Suave("${idade}Altura $altura cm • IMC ${numero(Math.round(imc * 10) / 10.0)}")
+        }
+        Grafico(pesos.map { diaDe(it.data) to it.kg }, "kg")
+        pesos.asReversed().take(5).forEach { p ->
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Suave(data(diaDe(p.data)), Modifier.weight(1f))
+                Text("${numero(p.kg)} kg", fontSize = 14.sp)
+                TextButton(onClick = { apagar = p.id }) { Text("✕", color = Cores.suave) }
+            }
+        }
+    }
+    apagar?.let { id -> Confirmar("Apagar este peso?", "Apagar", { apagar = null }) { Acoes.apagarPeso(id) } }
 }
 
 /** Mês com os plantões (laranja) e os dias treinados (cor do app). */
@@ -254,7 +310,7 @@ internal fun Barras(valores: List<Pair<Long, Double>>, unidade: String) {
 }
 
 @Composable
-private fun DialogoCorrigir(serie: Serie, fechar: () -> Unit) {
+internal fun DialogoCorrigir(serie: Serie, fechar: () -> Unit) {
     var carga by remember { mutableStateOf(numero(serie.cargaKg)) }
     var reps by remember { mutableStateOf("${serie.reps}") }
     AlertDialog(

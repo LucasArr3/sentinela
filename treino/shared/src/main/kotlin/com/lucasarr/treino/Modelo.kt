@@ -171,7 +171,6 @@ data class Ajustes(
     val modeloTela: ModeloTela = ModeloTela.PLANILHA,
     val cor: CorTema = CorTema.VERDE,
     /** Menu no botão ☰ em vez da barra de baixo. */
-    val menuNoAlto: Boolean = false,
     /** Data de um plantão (dias desde 1970). Fica só no aparelho. */
     val plantaoDia: Long? = null,
     /** Início das 4 primeiras semanas; vazio = primeiro treino concluído. */

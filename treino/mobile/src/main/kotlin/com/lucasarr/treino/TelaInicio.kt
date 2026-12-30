@@ -1,5 +1,7 @@
 package com.lucasarr.treino
 
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.graphics.Color
 import androidx.compose.foundation.layout.width
@@ -50,7 +52,7 @@ private fun hojeEmTexto(d: Dados): String {
 }
 
 @Composable
-fun TelaInicio(irParaTreino: () -> Unit, irParaProgresso: () -> Unit) {
+fun TelaInicio(irParaTreino: () -> Unit, irParaProgresso: () -> Unit, verRelogio: () -> Unit) {
     val d = Repositorio.dados
     val context = LocalContext.current
     val aberta = Regras.sessaoAberta(d)
@@ -63,67 +65,94 @@ fun TelaInicio(irParaTreino: () -> Unit, irParaProgresso: () -> Unit) {
     val seguidas = Meta.sequencia(dias, hoje(), meta)
     val ids = feitos.filter { Meta.semana(diaDe(it.inicio)) == Meta.semana(hoje()) }.map { it.id }.toSet()
     val series = d.series.filter { !it.apagada && it.numero > 0 && it.sessaoId in ids }
+    val km = d.cardios.filter { !it.apagado && Meta.semana(diaDe(it.data)) == Meta.semana(hoje()) }.sumOf { it.km ?: 0.0 }
+    val recentes = feitos(d).take(3)
+    val peso = d.pesos.filter { !it.apagado }.maxByOrNull { it.data }
 
-    LazyColumn(Modifier.fillMaxSize().padding(horizontal = 18.dp)) {
-        item {
-            Row(Modifier.padding(top = 16.dp, bottom = 16.dp), verticalAlignment = Alignment.CenterVertically) {
-                Avatar(52)
-                Column(Modifier.padding(start = 12.dp)) {
-                    Text(if (d.ajustes.nome.isBlank()) "Olá" else "Olá, ${d.ajustes.nome}", fontSize = 21.sp, fontWeight = FontWeight.Bold)
-                    Suave(hojeEmTexto(d))
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Row(Modifier.padding(top = 16.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+            Avatar(48)
+            Column(Modifier.padding(start = 12.dp)) {
+                Text(if (d.ajustes.nome.isBlank()) "Olá" else "Olá, ${d.ajustes.nome}", fontSize = 21.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                Suave(hojeEmTexto(d))
+            }
+        }
+        Cartao(Modifier.border(2.dp, Cores.destaque, RoundedCornerShape(18.dp))) {
+            Suave(if (aberta != null) "Treino em andamento" else "Próximo treino")
+            Text(treino.titulo, fontSize = 24.sp, fontWeight = FontWeight.ExtraBold)
+            Suave("Treino $letra • ${treino.exercicios.size} exercícios • cerca de ${Grupos.minutos(treino)} min")
+            if (aberta == null && treino.exercicios.isEmpty()) BotaoGrande("Adicionar exercícios") { irParaTreino() }
+            else BotaoGrande(if (aberta != null) "Continuar" else "Iniciar") {
+                if (aberta == null) {
+                    Acoes.iniciar(letra)
+                    Sync.abrirNoOutro(context)
+                }
+                irParaTreino()
+            }
+            AvisoSemanas(d)
+        }
+        Sync.cardioRemoto?.let {
+            Cartao(Modifier.clickable(onClick = verRelogio)) {
+                Text("${Atividades.rotulo(it.tipo)} em andamento no relógio ›", fontWeight = FontWeight.Bold)
+            }
+        }
+        Bloco("Cardio") { AtalhosCardio() }
+        Bloco("Esta semana") {
+            Cartao {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                    Text("$naSemana de $meta treinos", fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                    if (seguidas > 0) Suave("🔥 $seguidas ${if (seguidas == 1) "semana" else "semanas"}")
+                }
+                LinearProgressIndicator(
+                    progress = { (naSemana.toFloat() / meta).coerceIn(0f, 1f) },
+                    modifier = Modifier.fillMaxWidth().height(8.dp), color = Cores.destaque, trackColor = Cores.botao,
+                )
+                // Três números sempre presentes e do mesmo tamanho.
+                Row(Modifier.fillMaxWidth()) {
+                    Quadro("${series.size}", "séries", Modifier.weight(1f))
+                    Quadro("${series.sumOf { it.cargaKg * it.reps }.toInt()}", "kg", Modifier.weight(1f))
+                    Quadro(numero(Math.round(km * 10) / 10.0), "km", Modifier.weight(1f))
                 }
             }
-            Cartao(Modifier.border(2.dp, Cores.destaque, RoundedCornerShape(18.dp))) {
-                Suave(if (aberta != null) "Treino em andamento" else "Próximo treino")
-                Text(treino.titulo, fontSize = 26.sp, fontWeight = FontWeight.ExtraBold)
-                Suave("Treino $letra • ${treino.exercicios.size} exercícios • cerca de ${Grupos.minutos(treino)} min")
-                if (aberta == null && treino.exercicios.isEmpty()) BotaoGrande("Adicionar exercícios") { irParaTreino() }
-                else BotaoGrande(if (aberta != null) "Continuar" else "Iniciar") {
-                    if (aberta == null) {
-                        Acoes.iniciar(letra)
-                        Sync.abrirNoOutro(context)
+        }
+        Bloco("Últimas atividades") {
+            Cartao {
+                if (recentes.isEmpty()) Suave("Seu primeiro treino aparece aqui.")
+                recentes.forEachIndexed { i, f ->
+                    if (i > 0) HorizontalDivider(color = Cores.botao)
+                    Row(Modifier.fillMaxWidth().clickable { Postagem.oferecer = f.id }.padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Text(f.titulo, Modifier.weight(1f), fontSize = 15.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                        Suave("${dataCurta(diaDe(f.quando))} ›")
                     }
-                    irParaTreino()
                 }
-                AvisoSemanas(d)
             }
-            Secao("Iniciar cardio")
-            AtalhosCardio()
-            Secao("Meta da semana")
-            Text("$naSemana de $meta treinos", fontSize = 18.sp, fontWeight = FontWeight.Bold)
-            Spacer(Modifier.height(8.dp))
-            LinearProgressIndicator(
-                progress = { (naSemana.toFloat() / meta).coerceIn(0f, 1f) },
-                modifier = Modifier.fillMaxWidth().height(8.dp), color = Cores.destaque, trackColor = Cores.cartao,
-            )
-            if (seguidas > 0) Suave("🔥 $seguidas ${if (seguidas == 1) "semana" else "semanas"} seguidas", Modifier.padding(top = 6.dp))
-            Spacer(Modifier.height(12.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Quadro("${series.size}", "séries", Modifier.weight(1f))
-                Quadro("${series.sumOf { it.cargaKg * it.reps }.toInt()}", "kg levantados", Modifier.weight(1f))
-                val km = d.cardios.filter { !it.apagado && Meta.semana(diaDe(it.data)) == Meta.semana(hoje()) }.sumOf { it.km ?: 0.0 }
-                if (km > 0) Quadro(numero(Math.round(km * 10) / 10.0), "km de cardio", Modifier.weight(1f))
+        }
+        Bloco("Peso corporal") {
+            Cartao(Modifier.clickable(onClick = irParaProgresso)) {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                    Text(peso?.let { "${numero(it.kg)} kg" } ?: "Sem registro", fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                    Suave(peso?.let { "${dataCurta(diaDe(it.data))} ›" } ?: "Registrar ›")
+                }
             }
-            Secao("Últimos treinos")
-            if (feitos.isEmpty()) Suave("Seu primeiro treino aparece aqui.")
         }
-        items(feitos.take(3), key = { it.id }) { s ->
-            Linha(d.tituloDe(s.letra), "${dataCurta(diaDe(s.inicio))} • ${((s.fim ?: s.inicio) - s.inicio) / 60000} min", irParaProgresso)
-        }
-        item {
-            Secao("Peso corporal")
-            val peso = d.pesos.filter { !it.apagado }.maxByOrNull { it.data }
-            Linha(peso?.let { "${numero(it.kg)} kg" } ?: "Sem registro", "›", irParaProgresso)
-            Spacer(Modifier.height(18.dp))
-        }
+        Spacer(Modifier.height(10.dp))
+    }
+}
+
+/** Título pequeno e o conteúdo logo abaixo, sempre com o mesmo espaçamento. */
+@Composable
+internal fun Bloco(titulo: String, conteudo: @Composable () -> Unit) {
+    Column(Modifier.padding(top = 6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Text(titulo, fontSize = 13.sp, fontWeight = FontWeight.Bold, color = Cores.suave)
+        conteudo()
     }
 }
 
 @Composable
 private fun Quadro(valor: String, rotulo: String, modifier: Modifier) {
-    Column(modifier.background(Cores.cartao, RoundedCornerShape(14.dp)).padding(12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-        Text(valor, fontSize = 22.sp, fontWeight = FontWeight.Bold)
-        Suave(rotulo)
+    Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
+        Text(valor, fontSize = 20.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+        Text(rotulo, color = Cores.suave, fontSize = 12.sp)
     }
 }
 

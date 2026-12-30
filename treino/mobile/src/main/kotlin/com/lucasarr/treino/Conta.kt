@@ -57,6 +57,9 @@ object Conta {
     var situacao by mutableStateOf("")
         private set
 
+    /** A tela abre em "criar" ou em "entrar". */
+    var criando by mutableStateOf(true)
+
     /** Mostra a tela de entrar ou criar conta. */
     var telaAberta by mutableStateOf(false)
 

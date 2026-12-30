@@ -89,7 +89,6 @@ fun TelaMontar(aoTerminar: () -> Unit) {
                 Suave("Como você prefere?")
                 Opcao("Quero ajuda do professor", "Respondo 6 perguntas e recebo um programa pronto") { passo = 1 }
                 Opcao("Quero montar sozinho", "Escolho os dias e os exercícios") { passo = 8 }
-                if (!temTreino && Conta.email == null) Opcao("Criar conta ou entrar", "E-mail ou Google. Guarda e traz de volta seus treinos") { Conta.telaAberta = true }
                 if (!temTreino) Opcao("Restaurar backup", "Já usei o app e salvei meus dados") { abrir.launch(arrayOf("*/*")) }
                 if (temTreino) Suave("O programa novo substitui o atual. O histórico continua salvo.")
             }

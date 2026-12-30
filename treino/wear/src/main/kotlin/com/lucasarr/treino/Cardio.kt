@@ -181,17 +181,27 @@ object CardioEmAndamento {
         ServicoCardio.mandar(context, ServicoCardio.CONTINUAR)
     }
 
+    /** Conta ao celular como está o cardio. */
+    fun avisarCelular(context: Context) {
+        val atual = tipo ?: return
+        if (provisorio || perguntando) return
+        Sync.enviarCardio(context, atual, segundos(), metros ?: 0.0, pausadoDesde > 0, fc)
+    }
+
     /** Termina e, se `salvar`, registra no histórico (que vai para o celular). */
     fun terminar(context: Context, salvar: Boolean, ate: Long = agora()) {
         val atual = tipo ?: return
         val tempo = segundos(ate)
         val minutos = (tempo + 30) / 60
+        var salvo = ""
         if (salvar && minutos > 0) {
             val km = metros?.takeIf { it >= 10 }?.let { Math.round(it / 10) / 100.0 }
             val media = fcMedia
             val rota = if (caminho.size > 1) Rota.codificar(Rota.simplificar(caminho)) else ""
             Acoes.registrarCardio(atual, minutos, km, kcal, media, tempo, rota, parciais)
+            salvo = Repositorio.dados.cardios.lastOrNull()?.id.orEmpty()
         }
+        Sync.enviarFimDoCardio(context, salvo)
         tipo = null
         zerar()
         guardado(context).edit().clear().apply()
@@ -214,6 +224,15 @@ class ServicoCardio : Service() {
     private val cliente by lazy { HealthServices.getClient(this).exerciseClient }
     private val depois = Handler(Looper.getMainLooper())
     private var paradoEm = 0L
+
+    // A cada 2 segundos o celular recebe tempo, distância e batimentos.
+    private val contar = object : Runnable {
+        override fun run() {
+            if (CardioEmAndamento.tipo == null) return
+            CardioEmAndamento.avisarCelular(this@ServicoCardio)
+            depois.postDelayed(this, 2000)
+        }
+    }
 
     private val confirmar = Runnable {
         CardioEmAndamento.confirmar(this)
@@ -320,6 +339,19 @@ class ServicoCardio : Service() {
         }
         if (!medindo) {
             medindo = true
+            val app = applicationContext
+            Sync.aoComandoCardio = { comando ->
+                when (comando) {
+                    "pausar" -> CardioEmAndamento.pausar(app)
+                    "continuar" -> CardioEmAndamento.continuar(app)
+                    "concluir" -> CardioEmAndamento.terminar(app, salvar = true)
+                    "descartar" -> CardioEmAndamento.terminar(app, salvar = false)
+                }
+                CardioEmAndamento.avisarCelular(app)
+            }
+            depois.post(contar)
+            // Abre o app no celular para acompanhar.
+            if (!c.provisorio) Sync.abrirNoOutro(app)
             if (c.provisorio) depois.postDelayed(confirmar, (minimo(c.tipo) - c.segundos() * 1000L).coerceAtLeast(0))
             medir()
         }
@@ -359,6 +391,7 @@ class ServicoCardio : Service() {
     }
 
     override fun onDestroy() {
+        depois.removeCallbacks(contar)
         depois.removeCallbacksAndMessages(null)
         if (medindo) runCatching { cliente.endExerciseAsync() }
         super.onDestroy()

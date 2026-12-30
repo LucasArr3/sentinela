@@ -1,5 +1,7 @@
 package com.lucasarr.treino
 
+import kotlin.math.abs
+import android.content.Intent
 import android.Manifest
 import android.os.Build
 import android.os.Bundle
@@ -22,5 +24,23 @@ class MainActivity : ComponentActivity() {
         if (Build.VERSION.SDK_INT >= 33) permissoes += Manifest.permission.POST_NOTIFICATIONS
         pedir.launch(permissoes.toTypedArray())
         setContent { MaterialTheme(colorScheme = darkColorScheme()) { Relogio() } }
+        pedidoDoCelular(intent)
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        pedidoDoCelular(intent)
+    }
+
+    /** O celular pediu para começar um cardio aqui. Pedido velho é ignorado. */
+    private fun pedidoDoCelular(intent: Intent?) {
+        val pedido = intent?.data?.takeIf { it.host == "cardio" } ?: return
+        intent.data = null
+        val tipo = pedido.getQueryParameter("tipo") ?: return
+        val em = pedido.getQueryParameter("em")?.toLongOrNull() ?: return
+        if (abs(agora() - em) > 20_000) return
+        CardioEmAndamento.carregar(this)
+        if (CardioEmAndamento.tipo != null || !permitido(Manifest.permission.ACCESS_FINE_LOCATION)) return
+        CardioEmAndamento.comecar(this, tipo)
     }
 }

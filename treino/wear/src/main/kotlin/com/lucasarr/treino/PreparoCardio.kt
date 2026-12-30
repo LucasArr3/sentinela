@@ -1,5 +1,8 @@
 package com.lucasarr.treino
 
+import androidx.compose.foundation.layout.size
+import androidx.compose.ui.res.painterResource
+import androidx.compose.material3.Icon
 import android.Manifest
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -24,7 +27,6 @@ import androidx.health.services.client.ExerciseUpdateCallback
 import androidx.health.services.client.HealthServices
 import androidx.health.services.client.data.Availability
 import androidx.health.services.client.data.DataType
-import androidx.health.services.client.data.DataTypeAvailability
 import androidx.health.services.client.data.ExerciseLapSummary
 import androidx.health.services.client.data.ExerciseUpdate
 import androidx.health.services.client.data.LocationAvailability
@@ -36,7 +38,6 @@ import kotlinx.coroutines.delay
 fun PreparoCardio(tipo: String, cancelar: () -> Unit, comecar: () -> Unit) {
     val context = LocalContext.current
     var gps by remember { mutableStateOf(false) }
-    var coracao by remember { mutableStateOf(false) }
     var contando by remember { mutableStateOf(false) }
     var iniciou by remember { mutableStateOf(false) }
     var permitiu by remember {
@@ -54,7 +55,6 @@ fun PreparoCardio(tipo: String, cancelar: () -> Unit, comecar: () -> Unit) {
         val retorno = object : ExerciseUpdateCallback {
             override fun onAvailabilityChanged(dataType: DataType<*, *>, availability: Availability) {
                 if (availability is LocationAvailability) gps = availability.temSinal()
-                else if (dataType == DataType.HEART_RATE_BPM) coracao = availability == DataTypeAvailability.AVAILABLE
             }
 
             override fun onExerciseUpdateReceived(update: ExerciseUpdate) {}
@@ -83,19 +83,22 @@ fun PreparoCardio(tipo: String, cancelar: () -> Unit, comecar: () -> Unit) {
         }
         return
     }
+    // Deslizar a tela para o lado volta.
     BackHandler(onBack = cancelar)
     Centro {
+        Icon(painterResource(iconeDe(tipo)), null, Modifier.size(34.dp), tint = if (gps) Color(Repositorio.dados.ajustes.corPrincipal) else Color(0xFF9AA0AC))
         Text(Atividades.rotulo(tipo), color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.Bold)
-        Text(
-            if (gps) "● GPS conectado" else "○ Conectando o GPS…",
-            color = if (gps) Color.White else Color(0xFF9AA0AC), fontSize = 13.sp,
-        )
-        Text(if (coracao) "● Batimentos prontos" else "○ Medindo batimentos…", color = Color(0xFF9AA0AC), fontSize = 11.sp)
+        Text(if (gps) "GPS pronto" else "Conectando GPS…", color = if (gps) Color.White else Color(0xFF9AA0AC), fontSize = 13.sp)
         Pilula(
-            if (gps) "Começar" else "Começar sem GPS",
-            Modifier.fillMaxWidth(0.8f).padding(top = 8.dp),
-            if (gps) Color(Repositorio.dados.ajustes.corPrincipal) else Color(0xFF20242D),
+            "Iniciar",
+            Modifier.fillMaxWidth(0.7f).padding(top = 10.dp),
+            if (gps) Color(Repositorio.dados.ajustes.corPrincipal) else Color(0xFF2A2F3A),
         ) { contando = true }
-        Pilula("Voltar", aoTocar = cancelar)
     }
+}
+
+private fun iconeDe(tipo: String) = when (tipo) {
+    CORRIDA -> com.lucasarr.treino.comum.R.drawable.ic_corrida
+    BICICLETA -> com.lucasarr.treino.comum.R.drawable.ic_bicicleta
+    else -> com.lucasarr.treino.comum.R.drawable.ic_caminhada
 }
