@@ -206,19 +206,8 @@ fun TelaCardioCelular() {
             Modifier.fillMaxWidth().weight(1f).padding(vertical = 14.dp).background(Cores.cartao, RoundedCornerShape(18.dp)),
             contentAlignment = Alignment.Center,
         ) {
-            val cor = Cores.destaque
             val pontos = c.caminho.toList()
-            Canvas(Modifier.fillMaxSize().padding(24.dp)) {
-                val xy = Rota.desenhar(pontos, size.width, size.height)
-                if (xy.isEmpty()) return@Canvas
-                val linha = Path().apply {
-                    moveTo(xy[0].first, xy[0].second)
-                    xy.drop(1).forEach { lineTo(it.first, it.second) }
-                }
-                drawPath(linha, cor, style = Stroke(5.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
-                drawCircle(Color.Gray, 6.dp.toPx(), Offset(xy.first().first, xy.first().second))
-                drawCircle(Color.White, 7.dp.toPx(), Offset(xy.last().first, xy.last().second))
-            }
+            DesenhoDaRota(pontos, Modifier.fillMaxSize().padding(24.dp))
             if (pontos.size < 2) Suave(if (gpsLigado) "Procurando o GPS. O caminho aparece ao andar." else "Ligue a localização do celular.")
         }
         if (c.parciais.isNotEmpty()) Suave("Último km em ${Ritmo.relogio(c.parciais.last())}")
@@ -247,4 +236,20 @@ fun TelaCardioCelular() {
         confirmButton = { TextButton(onClick = { c.terminar(context, salvar = false) }) { Text("Descartar") } },
         dismissButton = { TextButton(onClick = { descartando = false }) { Text("Continuar") } },
     )
+}
+
+@Composable
+fun DesenhoDaRota(pontos: List<Rota.Ponto>, modifier: Modifier) {
+    val cor = Cores.destaque
+    Canvas(modifier) {
+        val xy = Rota.desenhar(pontos, size.width, size.height)
+        if (xy.isEmpty()) return@Canvas
+        val linha = Path().apply {
+            moveTo(xy[0].first, xy[0].second)
+            xy.drop(1).forEach { lineTo(it.first, it.second) }
+        }
+        drawPath(linha, cor, style = Stroke(5.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
+        drawCircle(Color.Gray, 6.dp.toPx(), Offset(xy.first().first, xy.first().second))
+        drawCircle(Color.White, 7.dp.toPx(), Offset(xy.last().first, xy.last().second))
+    }
 }

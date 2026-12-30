@@ -25,6 +25,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -45,6 +46,7 @@ fun TelaHistorico() {
     var aberta by rememberSaveable { mutableStateOf<String?>(null) }
     var exercicio by rememberSaveable { mutableStateOf<String?>(null) }
     var apagar by remember { mutableStateOf<String?>(null) }
+    var corrigir by remember { mutableStateOf<Serie?>(null) }
     var medida by rememberSaveable { mutableStateOf(Medida.CARGA) }
 
     LazyColumn(Modifier.fillMaxSize().padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -86,14 +88,21 @@ fun TelaHistorico() {
                 if (aberta == s.id) {
                     daSessao.groupBy { it.exercicioId }.values.forEach { lista ->
                         Text(lista.first().nomeExercicio, fontWeight = FontWeight.Bold)
-                        Suave(lista.sortedBy { it.numero }.joinToString("  •  ") { "${numero(it.cargaKg)} kg × ${it.reps}" })
+                        lista.sortedBy { it.numero }.forEach { serie ->
+                            Row(Modifier.fillMaxWidth().clickable { corrigir = serie }.padding(vertical = 3.dp)) {
+                                Suave("Série ${serie.numero}", Modifier.weight(1f))
+                                Text("${numero(serie.cargaKg)} kg × ${serie.reps}", fontSize = 14.sp)
+                            }
+                        }
                     }
+                    Suave("Toque numa série para corrigir.")
                     BotaoMenor("Criar imagem para postar", Modifier.fillMaxWidth()) { Postagem.cartaz = Cartaz.de(Repositorio.dados, s) }
                     BotaoMenor("Apagar este treino", Modifier.fillMaxWidth()) { apagar = s.id }
                 }
             }
         }
     }
+    corrigir?.let { DialogoCorrigir(it) { corrigir = null } }
     apagar?.let { id ->
         Confirmar("Apagar este treino do histórico?", "Apagar", { apagar = null }) { Acoes.apagarSessao(id) }
     }
@@ -105,6 +114,7 @@ private fun Calendario(d: Dados) {
     var deslocar by rememberSaveable { mutableIntStateOf(0) }
     val mes = YearMonth.now().plusMonths(deslocar.toLong())
     val treinados = d.sessoes.filter { !it.apagada && it.fim != null }.map { diaDe(it.inicio) }.toSet()
+    val comCardio = d.cardios.filter { !it.apagado }.map { diaDe(it.data) }.toSet()
     val plantao = d.ajustes.plantaoDia
     val vazios = mes.atDay(1).dayOfWeek.value % 7
     val dias = List(vazios) { 0 } + (1..mes.lengthOfMonth()).toList()
@@ -132,6 +142,7 @@ private fun Calendario(d: Dados) {
                         val folgaOuPlantao = plantao != null && Escala.ehPlantao(dia, plantao)
                         val fundo = when {
                             dia in treinados -> Cores.destaque
+                            dia in comCardio -> Cores.destaque.copy(alpha = 0.35f)
                             folgaOuPlantao -> Color(0xFFFF8F6B)
                             else -> Color.Transparent
                         }
@@ -141,14 +152,14 @@ private fun Calendario(d: Dados) {
                                 .background(fundo, RoundedCornerShape(8.dp))
                                 .border(2.dp, if (dia == hoje()) Color.White else Color.Transparent, RoundedCornerShape(8.dp))
                                 .padding(vertical = 7.dp),
-                            color = if (fundo == Color.Transparent) Color.White else if (fundo == Cores.destaque) Cores.sobre else Cores.fundo,
+                            color = if (fundo == Color.Transparent || fundo.alpha < 1f) Color.White else if (fundo == Cores.destaque) Cores.sobre else Cores.fundo,
                             textAlign = TextAlign.Center, fontSize = 13.sp,
                         )
                     }
                 }
             }
         }
-        Suave(if (plantao == null) "Cor do app: dias que você treinou." else "Laranja: plantão. Cor do app: treinou.")
+        Suave("Cor cheia: musculação. Cor fraca: cardio." + if (plantao == null) "" else " Laranja: plantão.")
     }
 }
 
@@ -224,7 +235,7 @@ private fun Total(rotulo: String, valor: String, modifier: Modifier) {
 }
 
 @Composable
-private fun Barras(valores: List<Pair<Long, Double>>, unidade: String) {
+internal fun Barras(valores: List<Pair<Long, Double>>, unidade: String) {
     val maior = valores.maxOf { it.second }
     Suave("Esta semana: ${numero(valores.last().second)} $unidade • Melhor: ${numero(maior)} $unidade")
     Row(Modifier.fillMaxWidth().height(110.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.Bottom) {
@@ -240,4 +251,31 @@ private fun Barras(valores: List<Pair<Long, Double>>, unidade: String) {
         Suave(dataCurta(valores.first().first))
         Suave(dataCurta(valores.last().first))
     }
+}
+
+@Composable
+private fun DialogoCorrigir(serie: Serie, fechar: () -> Unit) {
+    var carga by remember { mutableStateOf(numero(serie.cargaKg)) }
+    var reps by remember { mutableStateOf("${serie.reps}") }
+    AlertDialog(
+        onDismissRequest = fechar,
+        title = { Text("Série ${serie.numero} • ${Nomes.curto(serie.nomeExercicio)}") },
+        text = {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                CampoNumero("kg", carga, Modifier.weight(1f)) { carga = it }
+                CampoNumero("Reps", reps, Modifier.weight(1f)) { reps = it }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = {
+                val c = lerNumero(carga) ?: return@TextButton
+                val r = lerNumero(reps)?.toInt()?.takeIf { it > 0 } ?: return@TextButton
+                Acoes.corrigirSerie(serie, c, r)
+                fechar()
+            }) { Text("Salvar") }
+        },
+        dismissButton = {
+            TextButton(onClick = { Acoes.desfazerSerie(serie); fechar() }) { Text("Apagar série", color = Color(0xFFFF8F8F)) }
+        },
+    )
 }

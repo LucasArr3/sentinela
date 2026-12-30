@@ -1,5 +1,10 @@
 package com.lucasarr.treino
 
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.graphics.Color
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -96,6 +101,8 @@ fun TelaInicio(irParaTreino: () -> Unit, irParaProgresso: () -> Unit) {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Quadro("${series.size}", "séries", Modifier.weight(1f))
                 Quadro("${series.sumOf { it.cargaKg * it.reps }.toInt()}", "kg levantados", Modifier.weight(1f))
+                val km = d.cardios.filter { !it.apagado && Meta.semana(diaDe(it.data)) == Meta.semana(hoje()) }.sumOf { it.km ?: 0.0 }
+                if (km > 0) Quadro(numero(Math.round(km * 10) / 10.0), "km de cardio", Modifier.weight(1f))
             }
             Secao("Últimos treinos")
             if (feitos.isEmpty()) Suave("Seu primeiro treino aparece aqui.")
@@ -171,12 +178,7 @@ fun ListaDeTreinos(d: Dados) {
                     Suave(if (expandido) "▲" else "▼")
                 }
                 if (expandido) {
-                    t.exercicios.forEach { ex ->
-                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                            Text(ex.nome, Modifier.weight(1f))
-                            Suave(ex.alvo)
-                        }
-                    }
+                    if (t.exercicios.isNotEmpty()) TabelaExercicios(t.exercicios)
                     if (t.exercicios.isNotEmpty()) BotaoGrande("Iniciar") {
                         Acoes.iniciar(t.letra)
                         Sync.abrirNoOutro(context)
@@ -188,6 +190,28 @@ fun ListaDeTreinos(d: Dados) {
         item {
             BotaoMenor("Montar outro programa", Modifier.fillMaxWidth()) { montar = true }
             Spacer(Modifier.height(10.dp))
+        }
+    }
+}
+
+/** Nome, séries e repetições, cada coisa na sua coluna. A barrinha marca os bi-sets. */
+@Composable
+fun TabelaExercicios(lista: List<Exercicio>) {
+    Column {
+        Row(Modifier.fillMaxWidth().padding(start = 10.dp, bottom = 2.dp)) {
+            Text("Exercício", Modifier.weight(1f), color = Cores.suave, fontSize = 12.sp)
+            Text("Séries", Modifier.width(48.dp), color = Cores.suave, fontSize = 12.sp, textAlign = TextAlign.Center)
+            Text("Reps", Modifier.width(72.dp), color = Cores.suave, fontSize = 12.sp, textAlign = TextAlign.Center)
+        }
+        lista.forEachIndexed { i, ex ->
+            val emBiset = ex.conjugado && i < lista.lastIndex || i > 0 && lista[i - 1].conjugado
+            HorizontalDivider(color = Cores.botao)
+            Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.width(3.dp).fillMaxHeight().padding(vertical = 4.dp).background(if (emBiset) Cores.destaque else Color.Transparent))
+                Text(ex.nomeCurto, Modifier.weight(1f).padding(start = 7.dp, top = 7.dp, bottom = 7.dp), fontSize = 14.sp, lineHeight = 17.sp, maxLines = 2)
+                Text("${ex.series}", Modifier.width(48.dp), fontSize = 14.sp, textAlign = TextAlign.Center)
+                Text(ex.repsTexto, Modifier.width(72.dp), fontSize = 14.sp, textAlign = TextAlign.Center, maxLines = 1)
+            }
         }
     }
 }

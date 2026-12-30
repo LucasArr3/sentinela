@@ -36,6 +36,11 @@ object Acoes {
         d.copy(series = d.series.map { if (it.id == serie.id) it.copy(apagada = true, atualizadoEm = agora()) else it })
     }
 
+    /** Corrige carga e repetições de uma série já registrada. */
+    fun corrigirSerie(serie: Serie, cargaKg: Double, reps: Int) = repo.mudar { d ->
+        d.copy(series = d.series.map { if (it.id == serie.id) it.copy(cargaKg = cargaKg, reps = reps, atualizadoEm = agora()) else it })
+    }
+
     /** Encerra o treino. Sem nenhuma série, ele é descartado e não conta na sequência. */
     fun encerrar(sessao: Sessao) = repo.mudar { d ->
         val vazia = Regras.seriesDaSessao(d, sessao.id).isEmpty()

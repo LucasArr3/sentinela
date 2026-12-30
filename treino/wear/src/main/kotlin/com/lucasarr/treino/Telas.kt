@@ -227,7 +227,7 @@ private fun Comecar() {
             if (treino.exercicios.isEmpty()) titulo("Sem exercícios ainda.")
             else item { Pilula("▶ Iniciar treino", Modifier.fillMaxWidth(0.85f), destaque) { iniciar() } }
             items(treino.exercicios, key = { it.id }) { ex ->
-                Cartao(ex.nome, ex.alvo, inicio = { Figura(ex.id, 34) }) {}
+                Cartao(ex.nomeCurto, ex.alvo + if (Regras.grupo(treino.exercicios, ex.id).size > 1) " • bi-set" else "", inicio = { Figura(ex.id, 34) }) {}
             }
             if (treino.exercicios.size > 2) item { Pilula("▶ Iniciar treino", Modifier.fillMaxWidth(0.85f), destaque) { iniciar() } }
             item { Pilula("Voltar") { vendo = null } }
@@ -331,7 +331,8 @@ private fun Treinando(sessao: Sessao) {
         val atual = ex ?: return
         escolhido = atual.id
         Acoes.gravarSerie(sessao.id, atual, numeroDaSerie, carga, valor)
-        Descanso.comecar(context, if (numeroDaSerie < 0) minOf(60, atual.descansoSeg) else atual.descansoSeg)
+        val pausa = if (numeroDaSerie < 0) minOf(60, atual.descansoSeg) else Regras.descansoDepois(Repositorio.dados, sessao, atual)
+        if (pausa > 0) Descanso.comecar(context, pausa) else Descanso.cancelar(context)
         aquecendo = false
     }
     fun trocarLista(nova: List<Exercicio>) = Acoes.salvarTreino(treino.letra, nova)
@@ -341,7 +342,7 @@ private fun Treinando(sessao: Sessao) {
             titulo("Exercícios")
             items(treino.exercicios, key = { it.id }) { e ->
                 Cartao(
-                    e.nome, "${quantas(e)}/${Regras.previstas(sessao, e)} séries",
+                    e.nomeCurto, "${quantas(e)}/${Regras.previstas(sessao, e)} séries",
                     if (e.id == ex?.id) destaque.copy(alpha = 0.28f) else botao,
                     { Figura(e.id, 34) },
                 ) { escolhido = e.id; voltarAoTreino() }
@@ -401,7 +402,7 @@ private fun Treinando(sessao: Sessao) {
         }
 
         Painel.REMOVER -> Perguntar("Remover o exercício?", ex?.nome ?: "", { voltarAoTreino() }) {
-            trocarLista(treino.exercicios.filterNot { it.id == ex?.id })
+            ex?.let { trocarLista(Regras.semExercicio(treino.exercicios, it.id)) }
             voltarAoTreino()
         }
 
@@ -455,7 +456,7 @@ private fun Treinando(sessao: Sessao) {
                             // O nome do exercício só aparece quando o anterior acabou.
                             val mudou = ex != null && feitas.maxByOrNull { it.atualizadoEm }?.let { it.exercicioId != ex.id } == true
                             val aSeguir = ASeguir(
-                                mudou, ex?.nome ?: "Última série feita", numeroDaSerie, previstas, numero(carga), reps,
+                                mudou, ex?.nomeCurto ?: "Última série feita", numeroDaSerie, previstas, numero(carga), reps,
                                 ex?.repsMin ?: 0, ex?.repsMax ?: 0, ex?.emSegundos == true,
                             )
                             val estado = EstadoDescanso(
@@ -486,11 +487,11 @@ private fun Treinando(sessao: Sessao) {
                                     color = cinza, fontSize = 11.sp,
                                 )
                                 Text(
-                                    ex.nome, Modifier.padding(horizontal = 8.dp), color = Color.White,
+                                    ex.nomeCurto, Modifier.padding(horizontal = 8.dp), color = Color.White,
                                     fontSize = 12.sp, lineHeight = 14.sp, fontWeight = FontWeight.Bold,
                                     textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis,
                                 )
-                                Text(rotuloSerie, color = if (numeroDaSerie < 0) Color(0xFFFFD66B) else cinza, fontSize = 11.sp)
+                                Text(rotuloSerie + if (Regras.grupo(treino.exercicios, ex.id).size > 1) " • bi-set" else "", color = if (numeroDaSerie < 0) Color(0xFFFFD66B) else cinza, fontSize = 11.sp)
                                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                     Valor(numero(carga), "kg") { painel = Painel.CARGA }
                                     Valor("$reps", if (ex.emSegundos) "seg" else "reps") { painel = Painel.REPS }

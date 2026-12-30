@@ -18,12 +18,32 @@ data class Exercicio(
     val nota: String = "",
     /** Carga que aparece preenchida antes do primeiro registro. */
     val cargaInicial: Double = 0.0,
+    /** Bi-set: feito junto com o exercício de baixo, sem descanso entre os dois. */
+    val conjugado: Boolean = false,
 ) {
+    /** Nome para listas, com o equipamento entre parênteses. */
+    val nomeCurto: String get() = Nomes.curto(nome)
+
+    /** Só as repetições, para a coluna da tabela. */
+    val repsTexto: String
+        get() = (if (repsMin == repsMax) "$repsMin" else "$repsMin–$repsMax") +
+            (if (emSegundos) " s" else "") + (if (porLado) "/lado" else "")
+
     val alvo: String
         get() {
             val faixa = if (repsMin == repsMax) "$repsMin" else "$repsMin–$repsMax"
             return "$series × $faixa" + (if (emSegundos) " s" else "") + (if (porLado) " por lado" else "")
         }
+}
+
+object Nomes {
+    private val trocas = listOf(
+        " na polia com barra" to " (polia)", " com halteres" to " (halteres)", " com halter" to " (halter)",
+        " com barra" to " (barra)", " na máquina" to " (máquina)", " na polia" to " (polia)", " na corda" to " (corda)",
+        " com triângulo" to " (triângulo)", " no Smith" to " (Smith)", " com joelhos dobrados" to " (joelhos dobrados)",
+    )
+
+    fun curto(nome: String): String = trocas.fold(nome) { n, (de, para) -> n.replace(de, para) }
 }
 
 @Serializable

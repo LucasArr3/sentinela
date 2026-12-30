@@ -80,6 +80,17 @@ class TelasTest {
             desc("Treino").click()
             tocar("Peito e tríceps")
             foto("02-treinos")
+            instrumento.runOnMainSync {
+                val t = Repositorio.dados.treinos.first { it.letra == "A" }
+                Acoes.salvarTreino("A", t.exercicios.map { if (it.id == "triceps-testa") it.copy(conjugado = true) else it })
+            }
+            tocar("Editar ficha")
+            foto("02b-ficha")
+            rolar()
+            foto("02c-ficha-biset")
+            aparelho.pressBack()
+            Thread.sleep(900)
+            foto("02d-treinos")
             tocar("Iniciar")
             foto("03-treino")
             desc("kg série 1").click()
@@ -134,11 +145,19 @@ class TelasTest {
             foto("08-inicio-depois")
             desc("Progresso").click()
             semear()
+            instrumento.runOnMainSync {
+                val rota = List(60) { Rota.Ponto(-27.6 + 0.004 * kotlin.math.sin(it / 9.5), -48.5 + 0.006 * kotlin.math.cos(it / 9.5)) }
+                Acoes.registrarCardio(Atividades.CORRIDA, 32, 5.02, 356, 148, 1900, Rota.codificar(rota), listOf(385, 372, 380, 391, 362))
+            }
             foto("09-progresso")
             rolar()
             foto("09b-progresso")
             rolar()
             foto("09c-progresso")
+            tocar("Corpo e cardio")
+            foto("09d-cardio")
+            tocar("Corrida")
+            foto("09e-cardio-aberto")
             desc("Início").click()
             tocar("Corrida")
             aparelho.wait(Until.findObject(By.textStartsWith("Começar")), 20_000)

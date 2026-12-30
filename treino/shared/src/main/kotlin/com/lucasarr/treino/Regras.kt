@@ -37,13 +37,50 @@ object Regras {
     fun completo(d: Dados, sessao: Sessao, ex: Exercicio): Boolean =
         seriesDaSessao(d, sessao.id).count { it.exercicioId == ex.id } >= previstas(sessao, ex)
 
-    /** O que vem agora: o exercício preferido, se ainda faltar série, senão o primeiro incompleto. */
+    /** Exercícios feitos juntos com este (bi-set, tri-set). Sem bi-set, só ele mesmo. */
+    fun grupo(lista: List<Exercicio>, id: String): List<Exercicio> {
+        var i = lista.indexOfFirst { it.id == id }
+        if (i < 0) return emptyList()
+        var fim = i
+        while (i > 0 && lista[i - 1].conjugado) i--
+        while (fim < lista.lastIndex && lista[fim].conjugado) fim++
+        return lista.subList(i, fim + 1)
+    }
+
+    /** Tira um exercício sem ligar, por engano, o de cima ao de baixo. */
+    fun semExercicio(lista: List<Exercicio>, id: String): List<Exercicio> {
+        val i = lista.indexOfFirst { it.id == id }
+        if (i < 0) return lista
+        return lista.mapIndexed { j, e -> if (j == i - 1 && e.conjugado && !lista[i].conjugado) e.copy(conjugado = false) else e }
+            .filter { it.id != id }
+    }
+
+    /** O que vem agora: o exercício preferido, se ainda faltar série, senão o primeiro incompleto. No bi-set, alterna. */
     fun proximaSerie(d: Dados, sessao: Sessao, preferido: String? = null): Pair<Exercicio, Int>? {
         val lista = d.treinos.first { it.letra == sessao.letra }.exercicios
-        val ex = lista.firstOrNull { it.id == preferido && !completo(d, sessao, it) }
+        val base = lista.firstOrNull { it.id == preferido && !completo(d, sessao, it) }
             ?: lista.firstOrNull { !completo(d, sessao, it) } ?: return null
-        val feitas = seriesDaSessao(d, sessao.id).filter { it.exercicioId == ex.id }.map { it.numero }.toSet()
+        val daSessao = seriesDaSessao(d, sessao.id)
+        fun quantas(e: Exercicio) = daSessao.count { it.exercicioId == e.id }
+        val grupo = grupo(lista, base.id)
+        val pendentes = grupo.filter { !completo(d, sessao, it) }
+        val menos = pendentes.filter { e -> quantas(e) == pendentes.minOf { quantas(it) } }
+        val ultimo = daSessao.filter { s -> grupo.any { it.id == s.exercicioId } }.maxByOrNull { it.feitaEm }
+        val depois = ultimo?.let { u -> grupo.indexOfFirst { it.id == u.exercicioId } }
+        val ex = if (grupo.size == 1) base
+        else if (depois != null) (1..grupo.size).map { grupo[(depois + it) % grupo.size] }.first { it in menos }
+        else menos.firstOrNull { it.id == base.id } ?: menos.first()
+        val feitas = daSessao.filter { it.exercicioId == ex.id }.map { it.numero }.toSet()
         return ex to (generateSequence(1) { it + 1 }.first { it !in feitas })
+    }
+
+    /** Descanso depois de uma série: zero enquanto o parceiro do bi-set ainda deve a mesma volta. */
+    fun descansoDepois(d: Dados, sessao: Sessao, ex: Exercicio): Int {
+        val lista = d.treinos.first { it.letra == sessao.letra }.exercicios
+        val daSessao = seriesDaSessao(d, sessao.id)
+        fun quantas(e: Exercicio) = daSessao.count { it.exercicioId == e.id }
+        val falta = grupo(lista, ex.id).any { it.id != ex.id && !completo(d, sessao, it) && quantas(it) < quantas(ex) }
+        return if (falta) 0 else ex.descansoSeg
     }
 
     /** Carga e repetições da última vez que esta série do exercício foi feita. */

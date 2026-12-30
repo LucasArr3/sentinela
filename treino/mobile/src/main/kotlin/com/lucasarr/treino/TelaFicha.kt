@@ -1,6 +1,27 @@
 package com.lucasarr.treino
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.ui.zIndex
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.Color
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.border
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -38,7 +59,6 @@ fun TelaFicha(letraInicial: String, aoVoltar: () -> Unit) {
     var editando by remember { mutableStateOf<Pair<Modo, Int>?>(null) }
     var remover by remember { mutableStateOf<Int?>(null) }
     var trocar by remember { mutableStateOf<Int?>(null) }
-    var comoFazer by remember { mutableStateOf<Guia?>(null) }
     var adicionar by remember { mutableStateOf(false) }
     var renomear by remember { mutableStateOf(false) }
     var apagarTreino by remember { mutableStateOf(false) }
@@ -51,51 +71,86 @@ fun TelaFicha(letraInicial: String, aoVoltar: () -> Unit) {
     if (treino.letra != letra) letra = treino.letra
     val lista = treino.exercicios
 
-    fun mover(de: Int, para: Int) {
-        if (para !in lista.indices) return
-        Acoes.salvarTreino(letra, lista.toMutableList().apply { add(para, removeAt(de)) })
-    }
+    val rolagem = rememberLazyListState()
+    val arrasto = remember(letra) { Arrasto() }
+    if (arrasto.id == null && arrasto.ordem != lista) arrasto.ordem = lista
+    val original by rememberUpdatedState(lista)
+    var menuTreino by remember { mutableStateOf(false) }
 
-    LazyColumn(Modifier.fillMaxSize().padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    LazyColumn(Modifier.fillMaxSize().padding(horizontal = 14.dp), state = rolagem, verticalArrangement = Arrangement.spacedBy(6.dp)) {
         item {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 TextButton(onClick = aoVoltar) { Text("‹", fontSize = 30.sp) }
-                Titulo("Editar ficha")
-            }
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                fichas.forEach { t ->
-                    val l = t.letra
-                    if (l == letra) BotaoGrande(l, Modifier.weight(1f)) {}
-                    else BotaoGrande(l, Modifier.weight(1f), Cores.cartao) { letra = l }
+                Text(treino.titulo, Modifier.weight(1f), fontSize = 21.sp, fontWeight = FontWeight.ExtraBold, maxLines = 2)
+                Box {
+                    TextButton(onClick = { menuTreino = true }, modifier = Modifier.semantics { contentDescription = "Opções do treino" }) {
+                        Text("⋮", fontSize = 24.sp, color = Cores.suave)
+                    }
+                    DropdownMenu(menuTreino, { menuTreino = false }) {
+                        DropdownMenuItem({ Text("Renomear treino") }, { menuTreino = false; renomear = true })
+                        if (fichas.size > 1) DropdownMenuItem({ Text("Apagar treino") }, { menuTreino = false; apagarTreino = true })
+                    }
                 }
             }
-            Text(treino.titulo, Modifier.padding(top = 8.dp), fontSize = 19.sp, fontWeight = FontWeight.Bold)
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                BotaoMenor("Renomear", Modifier.weight(1f)) { renomear = true }
-                if (fichas.size < Professor.LETRAS_POSSIVEIS.size) BotaoMenor("+ Treino", Modifier.weight(1f)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                fichas.forEach { t ->
+                    Letra(t.letra, t.letra == letra, Modifier.weight(1f)) { letra = t.letra }
+                }
+                if (fichas.size < Professor.LETRAS_POSSIVEIS.size) Letra("+", false, Modifier.weight(1f)) {
                     Acoes.novoTreino("")
                     letra = Repositorio.dados.fichas.map { it.letra }.first { l -> fichas.none { it.letra == l } }
                 }
-                if (fichas.size > 1) BotaoMenor("Apagar", Modifier.weight(1f)) { apagarTreino = true }
+            }
+            Suave("Toque para editar • segure e arraste para mudar a ordem", Modifier.padding(top = 8.dp, bottom = 2.dp))
+        }
+        itemsIndexed(arrasto.ordem, key = { _, e -> e.id }) { i, ex ->
+            val movendo = arrasto.id == ex.id
+            val segurar = Modifier.pointerInput(ex.id) {
+                detectDragGesturesAfterLongPress(
+                    onDragStart = { arrasto.id = ex.id },
+                    onDrag = { mudanca, quanto ->
+                        mudanca.consume()
+                        arrasto.mover(quanto.y, rolagem)
+                    },
+                    onDragEnd = { arrasto.soltar(letra, original) },
+                    onDragCancel = { arrasto.soltar(letra, original) },
+                )
+            }
+            val emBiset = ex.conjugado && i < arrasto.ordem.lastIndex || i > 0 && arrasto.ordem[i - 1].conjugado
+            var menu by remember { mutableStateOf(false) }
+            val posicao = lista.indexOfFirst { it.id == ex.id }
+            Row(
+                (if (movendo) Modifier.zIndex(1f).graphicsLayer { translationY = arrasto.deslocamento } else Modifier.animateItem())
+                    .fillMaxWidth().height(IntrinsicSize.Min)
+                    .background(Cores.cartao, RoundedCornerShape(12.dp))
+                    .border(2.dp, if (movendo) Cores.destaque else Color.Transparent, RoundedCornerShape(12.dp))
+                    .then(segurar).clickable { if (posicao >= 0) editando = Modo.EDITAR to posicao },
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Box(Modifier.width(4.dp).fillMaxHeight().padding(vertical = 6.dp).background(if (emBiset) Cores.destaque else Color.Transparent, RoundedCornerShape(2.dp)))
+                Column(Modifier.weight(1f).padding(start = 10.dp, top = 8.dp, bottom = 8.dp)) {
+                    Text(ex.nomeCurto, fontWeight = FontWeight.Bold, fontSize = 15.sp, maxLines = 2)
+                    Suave("${ex.series} × ${ex.repsTexto} • ${tempo(ex.descansoSeg)}" + if (emBiset) " • bi-set" else "")
+                }
+                Box {
+                    TextButton(onClick = { menu = true }, modifier = Modifier.semantics { contentDescription = "Opções de ${ex.nome}" }) {
+                        Text("⋮", fontSize = 22.sp, color = Cores.suave)
+                    }
+                    DropdownMenu(menu, { menu = false }) {
+                        DropdownMenuItem({ Text("Trocar exercício") }, { menu = false; trocar = posicao })
+                        if (ex.conjugado && posicao < lista.lastIndex) DropdownMenuItem({ Text("Desfazer bi-set") }, {
+                            menu = false
+                            Acoes.salvarTreino(letra, lista.map { if (it.id == ex.id) it.copy(conjugado = false) else it })
+                        }) else if (posicao < lista.lastIndex) DropdownMenuItem({ Text("Bi-set com o de baixo") }, {
+                            menu = false
+                            Acoes.salvarTreino(letra, lista.map { if (it.id == ex.id) it.copy(conjugado = true) else it })
+                        })
+                        DropdownMenuItem({ Text("Remover") }, { menu = false; remover = posicao })
+                    }
+                }
             }
         }
-        itemsIndexed(lista, key = { _, e -> e.id }) { i, ex ->
-            Cartao {
-                Text(ex.nome, fontWeight = FontWeight.Bold, fontSize = 17.sp)
-                Suave("${ex.alvo} • descanso ${tempo(ex.descansoSeg)}")
-                Catalogo.guia(ex.id)?.let { g -> BotaoMenor("▶ Como fazer", Modifier.fillMaxWidth()) { comoFazer = g } }
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    BotaoMenor("↑", Modifier.weight(1f)) { mover(i, i - 1) }
-                    BotaoMenor("↓", Modifier.weight(1f)) { mover(i, i + 1) }
-                    BotaoMenor("Editar", Modifier.weight(2f)) { editando = Modo.EDITAR to i }
-                }
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    BotaoMenor("Trocar", Modifier.weight(1f)) { trocar = i }
-                    BotaoMenor("Remover", Modifier.weight(1f)) { remover = i }
-                }
-            }
-        }
-        item { BotaoGrande("+ Adicionar exercício") { adicionar = true } }
+        item { BotaoMenor("+ Adicionar exercício", Modifier.fillMaxWidth().padding(vertical = 6.dp)) { adicionar = true } }
     }
 
     if (adicionar) SeletorExercicios(
@@ -125,13 +180,12 @@ fun TelaFicha(letraInicial: String, aoVoltar: () -> Unit) {
             Acoes.salvarTreino(letra, nova)
         }
     }
-    comoFazer?.let { DialogoComoFazer(it) { comoFazer = null } }
     trocar?.let { i ->
         DialogoTrocar(letra, lista[i], { trocar = null }, aoDigitar = { trocar = null; editando = Modo.TROCAR to i })
     }
     remover?.let { i ->
         Confirmar("Remover ${lista[i].nome}? O histórico continua salvo.", "Remover", { remover = null }) {
-            Acoes.salvarTreino(letra, lista.filterIndexed { j, _ -> j != i })
+            Acoes.salvarTreino(letra, Regras.semExercicio(lista, lista[i].id))
         }
     }
 }
@@ -154,9 +208,11 @@ private fun Formulario(modo: Modo, base: Exercicio?, aoFechar: () -> Unit, aoSal
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedTextField(nome, { nome = it }, Modifier.fillMaxWidth(), label = { Text("Nome") }, singleLine = true)
-                CampoNumero("Séries", series) { series = it }
-                CampoNumero("Repetições (mínimo)", min) { min = it }
-                CampoNumero("Repetições (máximo)", max) { max = it }
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    CampoNumero("Séries", series, Modifier.weight(1f)) { series = it }
+                    CampoNumero("Reps de", min, Modifier.weight(1f)) { min = it }
+                    CampoNumero("até", max, Modifier.weight(1f)) { max = it }
+                }
                 Text("Descanso")
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     CampoNumero("Minutos", descansoMin, Modifier.weight(1f)) { descansoMin = it }
@@ -182,10 +238,20 @@ private fun Formulario(modo: Modo, base: Exercicio?, aoFechar: () -> Unit, aoSal
                 if (nome.isBlank()) return@TextButton
                 val id = if (modo == Modo.EDITAR && base != null) base.id else novoId()
                 val manter = base.takeIf { modo == Modo.EDITAR }
-                aoSalvar(Exercicio(id, nome.trim(), s, a, b, pausa, segundos, lado, manter?.nota.orEmpty(), manter?.cargaInicial ?: 0.0))
+                aoSalvar(Exercicio(id, nome.trim(), s, a, b, pausa, segundos, lado, manter?.nota.orEmpty(), manter?.cargaInicial ?: 0.0, base?.conjugado ?: false))
                 aoFechar()
             }) { Text("Salvar") }
         },
         dismissButton = { TextButton(onClick = aoFechar) { Text("Cancelar") } },
+    )
+}
+
+@Composable
+private fun Letra(texto: String, marcada: Boolean, modifier: Modifier, aoTocar: () -> Unit) {
+    Text(
+        texto,
+        modifier.background(if (marcada) Cores.destaque else Cores.cartao, RoundedCornerShape(12.dp))
+            .clickable(onClick = aoTocar).padding(vertical = 10.dp),
+        color = if (marcada) Cores.sobre else Color.White, textAlign = TextAlign.Center, fontWeight = FontWeight.ExtraBold, fontSize = 17.sp,
     )
 }

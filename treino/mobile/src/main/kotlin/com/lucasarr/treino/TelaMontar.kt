@@ -134,7 +134,7 @@ fun TelaMontar(aoTerminar: () -> Unit) {
                         Text("${t.letra} • ${t.titulo}", fontSize = 17.sp, fontWeight = FontWeight.Bold)
                         t.exercicios.forEach { ex ->
                             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                Text(ex.nome, Modifier.weight(1f))
+                                Text(ex.nomeCurto, Modifier.weight(1f))
                                 Suave(ex.alvo)
                             }
                         }

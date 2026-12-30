@@ -97,7 +97,7 @@ fun AvisoSemanas(d: Dados) {
 }
 
 /** Arrastar um exercício segurando nele. */
-private class Arrasto {
+internal class Arrasto {
     var ordem by mutableStateOf(emptyList<Exercicio>())
     var id by mutableStateOf<String?>(null)
     var deslocamento by mutableFloatStateOf(0f)
@@ -185,22 +185,16 @@ private fun TreinoAberto(d: Dados, sessao: Sessao) {
                         aoTrocar = { aberto = it.id },
                         aoConcluir = { numeroDaSerie, carga, reps ->
                             Acoes.gravarSerie(sessao.id, ex, numeroDaSerie, carga, reps)
-                            Descanso.comecar(context, if (numeroDaSerie < 0) minOf(60, ex.descansoSeg) else ex.descansoSeg)
-                            val agoraFeitas = Regras.seriesDaSessao(Repositorio.dados, sessao.id)
-                            if (agoraFeitas.count { it.exercicioId == ex.id } >= Regras.previstas(sessao, ex)) {
-                                aberto = treino.exercicios.firstOrNull { e ->
-                                    agoraFeitas.count { it.exercicioId == e.id } < Regras.previstas(sessao, e)
-                                }?.id
-                            }
+                            val pausa = if (numeroDaSerie < 0) minOf(60, ex.descansoSeg)
+                            else Regras.descansoDepois(Repositorio.dados, sessao, ex)
+                            if (pausa > 0) Descanso.comecar(context, pausa) else Descanso.cancelar(context)
+                            aberto = Regras.proximaSerie(Repositorio.dados, sessao, ex.id)?.first?.id
                         },
                     )
                 }
             }
             item {
                 BotaoMenor("+ Adicionar exercício", Modifier.fillMaxWidth()) { adicionar = true }
-                TextButton(onClick = { descartar = true }, modifier = Modifier.fillMaxWidth()) {
-                    Text("Descartar treino", color = Cores.suave)
-                }
             }
         }
         BarraDescanso(d, sessao, aberto)
@@ -311,7 +305,7 @@ private fun BarraDescanso(d: Dados, sessao: Sessao, aberto: String?) {
         val ultima = Regras.seriesDaSessao(d, sessao.id).maxByOrNull { it.atualizadoEm }?.exercicioId
         Regras.proximaSerie(d, sessao, aberto)?.takeIf { it.first.id != ultima && ultima != null }?.let { (ex, n) ->
             Text(
-                "Próximo: ${ex.nome} • série $n",
+                "Próximo: ${ex.nomeCurto} • série $n",
                 Modifier.padding(top = 6.dp), color = Cores.suave, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
             )
         }
@@ -366,11 +360,13 @@ private fun CartaoExercicio(
             Box(Modifier.clickable { comoFazer = true }) { Miniatura(ex.id) }
             Column(Modifier.weight(1f).padding(start = 10.dp)) {
                 Text(
-                    ex.nome,
+                    ex.nomeCurto,
                     Modifier.clickable { if (aberto) comoFazer = true else aoTocar() },
                     fontSize = 17.sp, fontWeight = FontWeight.Bold, color = if (aberto) Cores.destaque else Color.White,
                 )
                 Suave(if (aberto) "Descanso: ${tempo(ex.descansoSeg)}" else "${feitas.size}/${Regras.previstas(sessao, ex)} séries")
+                val juntos = Regras.grupo(treino.exercicios, ex.id).filter { it.id != ex.id }
+                if (juntos.isNotEmpty()) Text("Bi-set com ${juntos.joinToString { it.nomeCurto }}", color = Cores.destaque, fontSize = 13.sp)
             }
             Box {
                 TextButton(onClick = { menu = true }) { Text("⋮", fontSize = 24.sp, color = Cores.suave) }
@@ -422,7 +418,7 @@ private fun CartaoExercicio(
     }
     if (remover) {
         Confirmar("Remover ${ex.nome} da ficha? O histórico continua salvo.", "Remover", { remover = false }) {
-            Acoes.salvarTreino(treino.letra, treino.exercicios.filterNot { it.id == ex.id })
+            Acoes.salvarTreino(treino.letra, Regras.semExercicio(treino.exercicios, ex.id))
         }
     }
 }
