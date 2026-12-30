@@ -121,7 +121,8 @@ class TelasTest {
             tocar("Concluir")
             foto("07-resumo-dor")
             tocar("Salvar treino")
-            tocar("Criar imagem")
+            foto("07a-registrar")
+            tocar("Salvar e criar imagem")
             foto("07b-postar", 4000)
             // Guarda também as imagens finais, para conferir o desenho.
             instrumento.runOnMainSync {
