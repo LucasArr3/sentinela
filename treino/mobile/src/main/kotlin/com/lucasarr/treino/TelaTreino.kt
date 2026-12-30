@@ -320,9 +320,10 @@ private fun BarraDescanso(d: Dados, sessao: Sessao, aberto: String?) {
             modifier = Modifier.fillMaxWidth().height(6.dp),
             color = Cores.planilha, trackColor = Cores.botao,
         )
-        Regras.proximaSerie(d, sessao, aberto)?.let { (ex, n) ->
+        val ultima = Regras.seriesDaSessao(d, sessao.id).maxByOrNull { it.atualizadoEm }?.exercicioId
+        Regras.proximaSerie(d, sessao, aberto)?.takeIf { it.first.id != ultima && ultima != null }?.let { (ex, n) ->
             Text(
-                "A seguir: ${ex.nome} • série $n",
+                "Próximo: ${ex.nome} • série $n",
                 Modifier.padding(top = 6.dp), color = Cores.suave, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
             )
         }

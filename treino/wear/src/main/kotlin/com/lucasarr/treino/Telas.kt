@@ -65,6 +65,13 @@ private fun Pilula(texto: String, modifier: Modifier = Modifier, cor: Color = bo
     )
 }
 
+@Composable
+private fun Redondo(sinal: String, aoTocar: () -> Unit) {
+    Box(Modifier.size(34.dp).background(botao, CircleShape).clickable(onClick = aoTocar), contentAlignment = Alignment.Center) {
+        Text(sinal, color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+    }
+}
+
 /** Anel em volta da tela: progresso do treino ou do descanso. */
 @Composable
 private fun Anel(parte: Float, cor: Color) {
@@ -356,26 +363,35 @@ private fun Treinando(sessao: Sessao) {
 
                         falta > 0 -> {
                             Anel((Descanso.fim - relogio).toFloat() / Descanso.total, corDescanso)
-                            val mudou = ex != null && quantas(ex) == 0 && feitas.isNotEmpty()
+                            // O nome do exercício só aparece quando o anterior acabou.
+                            val mudou = ex != null && feitas.maxByOrNull { it.atualizadoEm }?.let { it.exercicioId != ex.id } == true
                             Centro {
-                                Text("%d:%02d".format(falta / 60, falta % 60), color = Color.White, fontSize = 38.sp, fontWeight = FontWeight.ExtraBold)
+                                Sync.aoVivo.fc?.let { Text("♥ $it", color = Color(0xFFFF5A5F), fontSize = 12.sp) }
+                                Text("%02d:%02d".format(falta / 60, falta % 60), color = Color.White, fontSize = 34.sp, fontWeight = FontWeight.ExtraBold)
                                 if (ex != null) {
-                                    Text(
-                                        if (mudou) "PRÓXIMO EXERCÍCIO" else "A SEGUIR",
-                                        color = if (mudou) destaque else cinza, fontSize = 10.sp, fontWeight = FontWeight.Bold,
-                                    )
-                                    Text(
-                                        ex.nome, Modifier.padding(horizontal = 8.dp), color = Color.White,
-                                        fontSize = 13.sp, lineHeight = 15.sp, fontWeight = FontWeight.Bold,
-                                        textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis,
-                                    )
-                                    Text("$rotuloSerie • ${numero(carga)} kg × $reps", color = cinza, fontSize = 11.sp)
+                                    if (mudou) {
+                                        Text(
+                                            "Próximo: ${ex.nome}", Modifier.padding(horizontal = 14.dp), color = Color.White,
+                                            fontSize = 12.sp, lineHeight = 14.sp, fontWeight = FontWeight.Bold,
+                                            textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis,
+                                        )
+                                        val alvo = if (ex.emSegundos) "$reps s" else "${ex.repsMin}–${ex.repsMax}"
+                                        Text("Série $numeroDaSerie/$previstas: ${numero(carga)} kg × $alvo", color = cinza, fontSize = 11.sp)
+                                    } else {
+                                        Text("A seguir", color = cinza, fontSize = 11.sp)
+                                        Text(rotuloSerie, color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                                    }
                                 }
-                                Row(horizontalArrangement = Arrangement.spacedBy(3.dp), modifier = Modifier.padding(top = 3.dp, bottom = 10.dp)) {
-                                    Pilula("−15", lado = 8) { Descanso.somar(context, -15) }
-                                    Pilula("Pular", cor = corDescanso, lado = 10) { Descanso.cancelar(context) }
-                                    Pilula("+15", lado = 8) { Descanso.somar(context, 15) }
+                                Row(
+                                    Modifier.padding(top = 4.dp),
+                                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    Redondo("−") { Descanso.somar(context, -15) }
+                                    Text("15s", color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                                    Redondo("+") { Descanso.somar(context, 15) }
                                 }
+                                Pilula("Pular", Modifier.padding(top = 2.dp), lado = 20) { Descanso.cancelar(context) }
                             }
                         }
 
