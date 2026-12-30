@@ -7,7 +7,7 @@ import kotlinx.serialization.json.Json
  * apagados ficam marcados para não voltarem. Juntar duas vezes dá o mesmo resultado.
  */
 object Juncao {
-    val json = Json { ignoreUnknownKeys = true; encodeDefaults = true }
+    val json = Json { ignoreUnknownKeys = true; encodeDefaults = true; coerceInputValues = true }
 
     fun juntar(a: Dados, b: Dados): Dados = Dados(
         versao = maxOf(a.versao, b.versao),

@@ -5,14 +5,17 @@ import kotlinx.serialization.Serializable
 /** Como aparecem as informações no meio da tela de descanso do relógio. */
 @Serializable
 enum class EstiloDescanso(val nome: String) {
+    DISCRETO("Discreto"),
     ORIGINAL("Original"),
-    HEVY("Como o Hevy"),
+    SUAVE("Suave"),
+    TOQUE("Toque de cor"),
+    COMPACTO("Compacto"),
     COLORIDO("Colorido"),
     BRANCO("Destaque branco"),
-    GRANDE("Número grande"),
 }
 
-enum class CorLinha { CINZA, BRANCO, DESTAQUE }
+/** CLARO é um branco apagado, para destacar pouco. */
+enum class CorLinha { CINZA, CLARO, BRANCO, DESTAQUE }
 
 /** Uma linha de texto da tela de descanso: tamanho em sp. */
 data class LinhaDescanso(val texto: String, val tamanho: Int, val cor: CorLinha, val negrito: Boolean = false, val linhas: Int = 1)
@@ -47,14 +50,29 @@ object PainelDescanso {
         fun forte(t: String, tamanho: Int, cor: CorLinha = CorLinha.BRANCO, linhas: Int = 1) =
             LinhaDescanso(t, tamanho, cor, negrito = true, linhas = linhas)
 
+        fun claro(t: String, tamanho: Int, linhas: Int = 1) = LinhaDescanso(t, tamanho, CorLinha.CLARO, linhas = linhas)
+        val colorido = LinhaDescanso(if (p.novo) "PRÓXIMO EXERCÍCIO" else "A SEGUIR", 9, CorLinha.DESTAQUE, negrito = true)
+
         return when (estilo) {
+            EstiloDescanso.DISCRETO ->
+                if (p.novo) listOf(apoio("Próximo exercício"), claro(p.nome, 12, 2), apoio("$curta: $alvo", 10))
+                else listOf(apoio("A seguir"), apoio(serie), apoio("$feito $unidade"))
+
             EstiloDescanso.ORIGINAL ->
                 if (p.novo) listOf(rotulo("PRÓXIMO EXERCÍCIO"), forte(p.nome, 13, linhas = 2), apoio("$curta: $alvo", 10))
                 else listOf(apoio("A seguir: ${serie.replaceFirstChar { it.lowercase() }}"), forte(feito, 15))
 
-            EstiloDescanso.HEVY ->
-                if (p.novo) listOf(LinhaDescanso("Próximo: ${p.nome}", 11, CorLinha.CINZA, linhas = 2), apoio("$curta: $alvo"))
-                else listOf(apoio("Próximo: ${serie.replaceFirstChar { it.lowercase() }}"), apoio(feito))
+            EstiloDescanso.SUAVE ->
+                if (p.novo) listOf(rotulo("PRÓXIMO EXERCÍCIO"), claro(p.nome, 13, 2), apoio("$curta • $alvo", 10))
+                else listOf(rotulo("A SEGUIR"), apoio(serie), claro("$feito $unidade", 13))
+
+            EstiloDescanso.TOQUE ->
+                if (p.novo) listOf(colorido, claro(p.nome, 12, 2), apoio("$curta • $alvo", 10))
+                else listOf(colorido, apoio(serie), apoio("$feito $unidade"))
+
+            EstiloDescanso.COMPACTO ->
+                if (p.novo) listOf(claro(p.nome, 12, 2), apoio("$curta • $alvo", 10))
+                else listOf(apoio("A seguir"), claro("$curta • $feito", 11))
 
             EstiloDescanso.COLORIDO ->
                 if (p.novo) listOf(rotulo("PRÓXIMO EXERCÍCIO"), forte(p.nome, 14, CorLinha.DESTAQUE, 2), apoio("$curta • $alvo", 10))
@@ -63,10 +81,6 @@ object PainelDescanso {
             EstiloDescanso.BRANCO ->
                 if (p.novo) listOf(rotulo("PRÓXIMO EXERCÍCIO"), forte(p.nome, 14, linhas = 2), apoio("$curta • $alvo", 10))
                 else listOf(rotulo("A SEGUIR"), forte("$feito $unidade", 15), apoio(serie, 10))
-
-            EstiloDescanso.GRANDE ->
-                if (p.novo) listOf(forte(p.nome, 12, linhas = 2), forte(alvo, 17))
-                else listOf(forte(feito, 21), apoio(serie, 10))
         }
     }
 }

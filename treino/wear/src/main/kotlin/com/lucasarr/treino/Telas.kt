@@ -391,6 +391,7 @@ private fun Treinando(sessao: Sessao) {
                                             l.texto, Modifier.padding(horizontal = 16.dp),
                                             color = when (l.cor) {
                                                 CorLinha.CINZA -> cinza
+                                                CorLinha.CLARO -> Color(0xFFD5DAE3)
                                                 CorLinha.BRANCO -> Color.White
                                                 CorLinha.DESTAQUE -> destaque
                                             },

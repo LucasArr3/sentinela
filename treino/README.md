@@ -14,4 +14,4 @@ A chave nunca entra no código.
 
 - Celular: baixe `treino-celular.apk` no release `treino-latest`.
 - Relógio: `treino-relogio.apk`, instalado por depuração sem fio. Use a mesma versão nos dois.
-- Visual do descanso: escolha em Perfil → Descanso no relógio (ou nas opções do relógio). O padrão é o "Original".
+- Visual do descanso: escolha em Perfil → Descanso no relógio (ou nas opções do relógio). O padrão é o "Discreto".

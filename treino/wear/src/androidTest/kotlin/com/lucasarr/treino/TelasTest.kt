@@ -64,7 +64,7 @@ class TelasTest {
                 Acoes.ajustar { it.copy(estiloDescanso = e) }
                 foto("relogio-estilo-serie-${e.ordinal}")
             }
-            Acoes.ajustar { it.copy(estiloDescanso = EstiloDescanso.ORIGINAL) }
+            Acoes.ajustar { it.copy(estiloDescanso = EstiloDescanso.DISCRETO) }
             deslizar()
             foto("relogio-6-como-fazer")
             deslizar()

@@ -95,6 +95,8 @@ class TelasTest {
             foto("10-perfil")
             rolar()
             foto("11-visuais")
+            rolar()
+            foto("12-visuais")
         }
     }
 }

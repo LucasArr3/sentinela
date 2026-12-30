@@ -29,4 +29,18 @@ class PainelDescansoTest {
             PainelDescanso.linhas(EstiloDescanso.ORIGINAL, base).map { it.texto },
         )
     }
+
+    @Test fun visualRemovidoVoltaAoPadrao() {
+        val texto = """{"ajustes":{"estiloDescanso":"HEVY","nome":"x"}}"""
+        val d = Juncao.json.decodeFromString(Dados.serializer(), texto)
+        assertEquals(EstiloDescanso.DISCRETO, d.ajustes.estiloDescanso)
+        assertEquals("x", d.ajustes.nome)
+    }
+
+    @Test fun discretoEntreSeries() {
+        assertEquals(
+            listOf("A seguir", "Série 2 de 4", "22 kg × 8 reps"),
+            PainelDescanso.linhas(EstiloDescanso.DISCRETO, base).map { it.texto },
+        )
+    }
 }
