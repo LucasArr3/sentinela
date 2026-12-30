@@ -180,6 +180,7 @@ class TelasTest {
             desc("Perfil").click()
             foto("10-perfil")
             rolar()
+            Thread.sleep(1500)
             desc("Outra cor").click()
             foto("15-outra-cor")
             tocar("Voltar")
