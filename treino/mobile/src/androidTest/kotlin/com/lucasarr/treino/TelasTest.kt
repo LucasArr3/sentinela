@@ -99,8 +99,12 @@ class TelasTest {
             rolar()
             tocar("+ Adicionar exercício")
             foto("06b-biblioteca")
-            tocar("Abdômen")
+            tocar("Buscar: supino, abs, halteres…")
+            instrumento.sendStringSync("abs")
             foto("06c-abdomen")
+            // O primeiro voltar fecha o teclado; o segundo, a biblioteca.
+            aparelho.pressBack()
+            Thread.sleep(700)
             aparelho.pressBack()
             Thread.sleep(700)
             tocar("Concluir")
