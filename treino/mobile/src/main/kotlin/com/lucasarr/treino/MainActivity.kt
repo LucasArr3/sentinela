@@ -57,8 +57,20 @@ class MainActivity : ComponentActivity() {
         Sync.ligar(applicationContext)
         Lembrete.agendar(applicationContext)
         CardioCelular.carregar(applicationContext)
+        Conta.abrir(applicationContext)
         if (Build.VERSION.SDK_INT >= 33) pedirAviso.launch(Manifest.permission.POST_NOTIFICATIONS)
         setContent { Tema { App() } }
+    }
+
+    // Traz as novidades ao abrir e guarda o que mudou ao sair.
+    override fun onStart() {
+        super.onStart()
+        Conta.sincronizar()
+    }
+
+    override fun onStop() {
+        Conta.sincronizar()
+        super.onStop()
     }
 }
 
@@ -101,7 +113,7 @@ private fun App() {
     var parte by rememberSaveable { mutableIntStateOf(0) }
     Postagem.cartaz?.let { cartaz ->
         Surface(Modifier.fillMaxSize(), color = Cores.fundo, contentColor = Color.White) {
-            Box(Modifier.systemBarsPadding()) { TelaPostar(cartaz) { Postagem.cartaz = null; Postagem.foto = null } }
+            Box(Modifier.systemBarsPadding()) { TelaPostar(cartaz) { Postagem.cartaz = null; Postagem.foto = null; Postagem.pagina = 0 } }
         }
         Aviso()
         return

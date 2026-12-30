@@ -53,6 +53,9 @@ object Postagem {
 
     /** Foto já escolhida no diário, para a imagem começar com ela. */
     var foto: Bitmap? = null
+
+    /** Arte com que a tela de imagem começa. */
+    var pagina = 0
 }
 
 internal fun abrirFoto(context: Context, uri: Uri): Bitmap? = runCatching {
@@ -96,7 +99,7 @@ fun TelaPostar(cartaz: Cartaz, fechar: () -> Unit) {
     val desenho = remember { Desenho(context) }
     var formato by remember { mutableStateOf(Formato.STORIES) }
     var foto by remember { mutableStateOf(Postagem.foto) }
-    val paginas = rememberPagerState { Modelo.entries.size }
+    val paginas = rememberPagerState(Postagem.pagina) { Modelo.entries.size }
     // Começa no branco, mais sóbrio; as outras cores ficam à escolha.
     var destaque by remember { mutableStateOf(0xFFFFFFFF.toInt()) }
     val coresDaImagem = listOf(0xFFFFFFFF.toInt() to "Branco", 0xFFC1121F.toInt() to "Vermelho", 0xFF1E78FF.toInt() to "Azul", Cores.destaque.toArgb() to "Do app").distinctBy { it.first }

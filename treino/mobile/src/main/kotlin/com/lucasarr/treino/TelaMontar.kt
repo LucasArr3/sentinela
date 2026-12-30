@@ -1,5 +1,8 @@
 package com.lucasarr.treino
 
+import kotlinx.coroutines.launch
+import androidx.compose.runtime.rememberCoroutineScope
+import android.app.Activity
 import android.net.Uri
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -49,6 +52,7 @@ private fun Opcao(nome: String, explicacao: String = "", marcada: Boolean = fals
 @Composable
 fun TelaMontar(aoTerminar: () -> Unit) {
     val context = LocalContext.current
+    val escopo = rememberCoroutineScope()
     val temTreino = Repositorio.dados.fichas.isNotEmpty()
     // 0: começo; 1 a 6: perguntas; 7: programa sugerido; 8: montar sozinho.
     var passo by rememberSaveable { mutableStateOf(0) }
@@ -89,6 +93,9 @@ fun TelaMontar(aoTerminar: () -> Unit) {
                 Suave("Como você prefere?")
                 Opcao("Quero ajuda do professor", "Respondo 6 perguntas e recebo um programa pronto") { passo = 1 }
                 Opcao("Quero montar sozinho", "Escolho os dias e os exercícios") { passo = 8 }
+                if (!temTreino) Opcao("Entrar com Google", "Já tenho conta e quero meus treinos de volta") {
+                    escopo.launch { if (Conta.entrar(context as Activity) && Repositorio.dados.fichas.isNotEmpty()) aoTerminar() }
+                }
                 if (!temTreino) Opcao("Restaurar backup", "Já usei o app e salvei meus dados") { abrir.launch(arrayOf("*/*")) }
                 if (temTreino) Suave("O programa novo substitui o atual. O histórico continua salvo.")
             }

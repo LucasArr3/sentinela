@@ -8,6 +8,12 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.ui.graphics.Color
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.border
+import androidx.compose.foundation.background
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
@@ -107,6 +113,38 @@ private fun Numeros(lista: List<Pair<String, String>>) {
     }
 }
 
+private fun cartazDe(d: Dados, id: String): Cartaz? =
+    d.sessoes.firstOrNull { it.id == id }?.let { Cartaz.de(d, it) } ?: d.cardios.firstOrNull { it.id == id }?.let { Cartaz.de(it) }
+
+@Composable
+private fun rememberArte(cartaz: Cartaz?, arte: Int, foto: Bitmap?, escala: Float): ImageBitmap? {
+    val context = LocalContext.current
+    val cor = 0xFFFFFFFF.toInt()
+    return remember(cartaz, arte, foto, escala) {
+        val modelo = Modelo.entries.getOrNull(arte)
+        if (cartaz == null || modelo == null) null
+        else Desenho(context).imagem(modelo, Formato.FEED, cartaz, foto, cor, escala).asImageBitmap()
+    }
+}
+
+@Composable
+private fun Arte(imagem: ImageBitmap) {
+    Image(imagem, "Arte do treino", Modifier.fillMaxWidth().aspectRatio(0.8f).clip(RoundedCornerShape(12.dp)).background(Color.Black), contentScale = ContentScale.Fit)
+}
+
+@Composable
+private fun Miniatura(cartaz: Cartaz?, arte: Int, foto: Bitmap?, marcada: Boolean, aoTocar: () -> Unit) {
+    val imagem = rememberArte(cartaz, arte, foto, 0.12f)
+    Box(
+        Modifier.width(72.dp).height(90.dp).clip(RoundedCornerShape(10.dp)).background(Color.Black)
+            .border(2.dp, if (marcada) Cores.destaque else Cores.botao, RoundedCornerShape(10.dp)).clickable(onClick = aoTocar),
+        contentAlignment = Alignment.Center,
+    ) {
+        if (imagem != null) Image(imagem, Modelo.entries[arte].nome, Modifier.fillMaxSize(), contentScale = ContentScale.Fit)
+        else Text("Sem\narte", color = Cores.suave, fontSize = 12.sp, textAlign = TextAlign.Center)
+    }
+}
+
 @Composable
 private fun Retrato(imagem: ImageBitmap) {
     Image(imagem, "Foto do treino", Modifier.fillMaxWidth().height(220.dp).clip(RoundedCornerShape(12.dp)), contentScale = ContentScale.Crop)
@@ -129,16 +167,20 @@ fun TelaDiario() {
         if (lista.isEmpty()) item { Suave("Seus treinos e cardios aparecem aqui, com foto e anotação.") }
         items(lista.take(mostrar), key = { it.id }) { f ->
             val nota = d.registros.firstOrNull { it.id == f.id }
-            val foto = remember(f.id, FotoDiario.versao) { FotoDiario.ler(context, f.id)?.asImageBitmap() }
+            val foto = remember(f.id, FotoDiario.versao) { FotoDiario.ler(context, f.id) }
             Cartao(Modifier.clickable { Postagem.oferecer = f.id }) {
                 Column {
                     Text(f.titulo, fontWeight = FontWeight.Bold, fontSize = 17.sp)
                     Suave(listOfNotNull(data(diaDe(f.quando)), nota?.local?.ifBlank { null }).joinToString(" • "))
                 }
-                foto?.let { Retrato(it) }
                 nota?.texto?.ifBlank { null }?.let { Text(it, fontSize = 15.sp) }
-                Caminho(f.rota)
-                Numeros(f.numeros)
+                val cartaz = remember(d, f.id) { if ((nota?.arte ?: -1) >= 0) cartazDe(d, f.id) else null }
+                val arte = rememberArte(cartaz, nota?.arte ?: -1, foto, 0.5f)
+                if (arte != null) Arte(arte) else {
+                    foto?.let { Retrato(it.asImageBitmap()) }
+                    Caminho(f.rota)
+                    Numeros(f.numeros)
+                }
             }
         }
         if (lista.size > mostrar) item { BotaoMenor("Ver mais", Modifier.fillMaxWidth()) { mostrar += 20 } }
@@ -161,6 +203,8 @@ fun TelaRegistrar(id: String, fechar: () -> Unit) {
     var local by rememberSaveable(id) { mutableStateOf(nota?.local.orEmpty()) }
     var foto by remember(id) { mutableStateOf(FotoDiario.ler(context, id)) }
     var mudouFoto by remember(id) { mutableStateOf(false) }
+    var arte by rememberSaveable(id) { mutableIntStateOf(nota?.arte ?: -1) }
+    val cartaz = remember(id) { cartazDe(Repositorio.dados, id) }
     val lugares = d.registros.sortedByDescending { it.atualizadoEm }.map { it.local }.filter { it.isNotBlank() }.distinct().take(4)
 
     fun usar(uri: Uri) {
@@ -174,7 +218,7 @@ fun TelaRegistrar(id: String, fechar: () -> Unit) {
     val camera = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { tirou -> if (tirou) usar(daCamera) }
 
     fun guardar() {
-        Acoes.anotar(id, texto, local)
+        Acoes.anotar(id, texto, local, arte)
         if (mudouFoto) FotoDiario.salvar(context, id, foto)
     }
 
@@ -186,9 +230,16 @@ fun TelaRegistrar(id: String, fechar: () -> Unit) {
             }
             TextButton(onClick = fechar) { Text("Fechar") }
         }
-        Numeros(feito.numeros)
-        Caminho(feito.rota)
-        foto?.let { Retrato(remember(it) { it.asImageBitmap() }) }
+        val escolhida = rememberArte(cartaz, arte, foto, 0.5f)
+        if (escolhida != null) Arte(escolhida) else {
+            Numeros(feito.numeros)
+            Caminho(feito.rota)
+            foto?.let { Retrato(remember(it) { it.asImageBitmap() }) }
+        }
+        Suave("Escolha a arte: percurso ou músculos, placar, ficha e outras.")
+        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            (-1 until Modelo.entries.size).forEach { i -> Miniatura(cartaz, i, foto, arte == i) { arte = i } }
+        }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             BotaoMenor("Tirar foto", Modifier.weight(1f)) {
                 runCatching { camera.launch(daCamera) }.onFailure { Repositorio.aviso = "Não achei um aplicativo de câmera." }
@@ -204,12 +255,11 @@ fun TelaRegistrar(id: String, fechar: () -> Unit) {
             lugares.forEach { FilterChip(selected = local == it, onClick = { local = it }, label = { Text(it) }) }
         }
         BotaoGrande("Salvar no diário") { guardar(); fechar() }
-        BotaoMenor("Salvar e criar imagem", Modifier.fillMaxWidth()) {
+        BotaoMenor("Salvar e compartilhar", Modifier.fillMaxWidth()) {
             guardar()
-            val atual = Repositorio.dados
             Postagem.foto = foto
-            Postagem.cartaz = atual.sessoes.firstOrNull { it.id == id }?.let { Cartaz.de(atual, it) }
-                ?: atual.cardios.firstOrNull { it.id == id }?.let { Cartaz.de(it) }
+            Postagem.pagina = maxOf(arte, 0)
+            Postagem.cartaz = cartazDe(Repositorio.dados, id)
             fechar()
         }
     }

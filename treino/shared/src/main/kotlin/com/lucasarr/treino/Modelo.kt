@@ -200,6 +200,8 @@ data class Registro(
     val texto: String = "",
     val local: String = "",
     val atualizadoEm: Long = 0,
+    /** Arte escolhida para o registro (posição na lista de artes); -1 é sem arte. */
+    val arte: Int = -1,
 )
 
 @Serializable

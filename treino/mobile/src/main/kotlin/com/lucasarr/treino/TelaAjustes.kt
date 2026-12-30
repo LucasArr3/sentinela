@@ -1,5 +1,8 @@
 package com.lucasarr.treino
 
+import kotlinx.coroutines.launch
+import androidx.compose.runtime.rememberCoroutineScope
+import android.app.Activity
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.ui.Alignment
@@ -136,6 +139,7 @@ fun TelaPerfil() {
         if (plantao != null) Linha("Próximo plantão", dataCurta(Escala.proximoPlantao(hoje(), plantao))) { escolher = "plantao" }
         Secao("Primeiras 4 semanas")
         Linha("Data de início", ajustes.inicioPrograma?.let { data(it) } ?: "1º treino") { escolher = "inicio" }
+        SecaoConta()
         Secao("Seus dados")
         Linha("Fazer backup", "›") { salvar.launch("treino-backup-${java.time.LocalDate.now()}.json") }
         Linha("Restaurar backup", "›") { abrir.launch(arrayOf("*/*")) }
@@ -166,4 +170,26 @@ private fun EscolherData(atual: Long?, aoFechar: () -> Unit, aoEscolher: (Long) 
         },
         dismissButton = { TextButton(onClick = aoFechar) { Text("Cancelar") } },
     ) { DatePicker(estado) }
+}
+
+@Composable
+private fun SecaoConta() {
+    val activity = LocalContext.current as Activity
+    val escopo = rememberCoroutineScope()
+    var excluir by remember { mutableStateOf(false) }
+    Secao("Conta")
+    val email = Conta.email
+    if (email == null) {
+        Linha("Entrar com Google", "›") { escopo.launch { Conta.entrar(activity) } }
+        Suave("Opcional. Guarda seus treinos na nuvem para trocar de celular. Fotos ficam só no celular.")
+    } else {
+        Suave(email)
+        if (Conta.situacao.isNotBlank()) Suave(Conta.situacao)
+        Linha("Sincronizar agora", "›") { Conta.sincronizar() }
+        Linha("Sair da conta", "›") { Conta.sair() }
+        Linha("Excluir conta", "›") { excluir = true }
+    }
+    if (excluir) Confirmar("Excluir a conta e a cópia na nuvem?", "Excluir", { excluir = false }) {
+        escopo.launch { Conta.excluir(activity) }
+    }
 }

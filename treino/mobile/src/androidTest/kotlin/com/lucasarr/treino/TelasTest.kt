@@ -122,7 +122,7 @@ class TelasTest {
             foto("07-resumo-dor")
             tocar("Salvar treino")
             foto("07a-registrar")
-            tocar("Salvar e criar imagem")
+            tocar("Salvar e compartilhar")
             foto("07b-postar", 4000)
             // Guarda também as imagens finais, para conferir o desenho.
             instrumento.runOnMainSync {
@@ -162,7 +162,10 @@ class TelasTest {
             foto("09g-diario")
             tocar("Corrida leve no fim da tarde. Perna respondeu bem.")
             foto("09h-registrar")
-            tocar("Fechar")
+            aparelho.findObject(By.desc("Percurso / músculos")).click()
+            foto("09i-arte", 3000)
+            tocar("Salvar no diário")
+            foto("09j-diario-arte", 3000)
             tocar("Treinos")
             foto("09-progresso")
             rolar()
