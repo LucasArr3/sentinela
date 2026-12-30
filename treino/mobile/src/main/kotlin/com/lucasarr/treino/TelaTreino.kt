@@ -151,7 +151,7 @@ private fun TreinoAberto(d: Dados, sessao: Sessao) {
 
     Column(Modifier.fillMaxSize()) {
         Row(Modifier.fillMaxWidth().padding(start = 18.dp, end = 14.dp, top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text("Treino ${sessao.letra}", Modifier.weight(1f), fontSize = 24.sp, fontWeight = FontWeight.ExtraBold)
+            Text("Treino ${sessao.letra}", Modifier.weight(1f), fontSize = 24.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1)
             TextButton(onClick = { descartar = true }) { Text("Descartar", color = Color(0xFFFF8F8F), fontWeight = FontWeight.Bold) }
             Button(onClick = { concluir = true }) { Text("Concluir", fontWeight = FontWeight.ExtraBold) }
         }
@@ -206,25 +206,11 @@ private fun TreinoAberto(d: Dados, sessao: Sessao) {
         BarraDescanso(d, sessao, aberto)
     }
     if (adicionar) {
-        AlertDialog(
-            onDismissRequest = { adicionar = false },
-            title = { Text("Adicionar exercício") },
-            text = {
-                LazyColumn(Modifier.height(380.dp)) {
-                    items(Catalogo.todos.filter { g -> treino.exercicios.none { it.id == g.id } }.sortedBy { it.nome }, key = { it.id }) { g ->
-                        Text(
-                            g.nome,
-                            Modifier.fillMaxWidth().clickable {
-                                Acoes.salvarTreino(treino.letra, treino.exercicios + Acoes.novoExercicio(g))
-                                aberto = g.id
-                                adicionar = false
-                            }.padding(vertical = 13.dp),
-                        )
-                    }
-                }
-            },
-            confirmButton = { TextButton(onClick = { adicionar = false }) { Text("Cancelar") } },
-        )
+        SeletorExercicios("Adicionar exercício", treino.exercicios.map { it.id }.toSet(), { adicionar = false }) { g ->
+            Acoes.salvarTreino(treino.letra, treino.exercicios + Acoes.novoExercicio(g))
+            aberto = g.id
+            adicionar = false
+        }
     }
     if (descartar) {
         Confirmar("Descartar este treino? As séries dele serão apagadas e ele não conta no histórico.", "Descartar", { descartar = false }) {
@@ -599,15 +585,16 @@ private fun Cronometrar(d: Dados, sessao: Sessao, ex: Exercicio, feitas: List<Se
         }
         return
     }
-    val c = contar(context, inicio, segundos) {
+    val lados = if (ex.porLado) 2 else 1
+    val c = contar(context, inicio, segundos, lados) {
         inicio = 0
         aoConcluir(proxima, carga, segundos)
     }
     Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-        Suave(if (c.preparando) "Prepare-se" else "Segure firme")
+        Suave((if (c.preparando) "Prepare-se" else "Segure firme") + (if (lados > 1) " • lado ${c.lado} de 2" else ""))
         Text("${c.faltam}", fontSize = 64.sp, fontWeight = FontWeight.ExtraBold, color = if (c.preparando) Cores.alerta else Cores.destaque)
         BotaoMenor(if (c.preparando) "Cancelar" else "Parar e marcar") {
-            val feitos = c.feitos
+            val feitos = segundosFeitos(c, segundos)
             inicio = 0
             if (feitos > 0) aoConcluir(proxima, carga, feitos)
         }

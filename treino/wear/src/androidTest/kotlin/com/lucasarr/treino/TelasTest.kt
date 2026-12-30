@@ -48,6 +48,9 @@ class TelasTest {
 
     @Test fun fotografarTelas() {
         ActivityScenario.launch(MainActivity::class.java).use {
+            aparelho.wait(Until.findObject(By.text("Monte seu treino no celular.")), 30_000)
+            foto("relogio-0-sem-treino")
+            instrumento.runOnMainSync { Acoes.usarPrograma(Ficha.inicial) }
             aparelho.wait(Until.findObject(By.text("Peito e tríceps")), 30_000)
             foto("relogio-1-treinos")
             tocar("Peito e tríceps")
@@ -76,6 +79,13 @@ class TelasTest {
             foto("relogio-6-como-fazer")
             deslizar()
             foto("relogio-7-opcoes")
+            instrumento.runOnMainSync {
+                Acoes.apagarSessao(Regras.sessaoAberta(Repositorio.dados)!!.id)
+                CardioEmAndamento.comecar(instrumento.targetContext, CAMINHADA)
+            }
+            foto("relogio-8-cardio")
+            tocar("Terminar")
+            foto("relogio-9-cardio-fim")
         }
     }
 }

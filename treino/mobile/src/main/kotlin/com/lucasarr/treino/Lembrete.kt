@@ -48,7 +48,7 @@ class AvisoDeTreino : BroadcastReceiver() {
             Notification.Builder(context, "lembrete")
                 .setSmallIcon(R.drawable.icone)
                 .setContentTitle("Dia de treino")
-                .setContentText("Hoje: ${Grupos.nome(Regras.proximaLetra(d.sessoes))}.")
+                .setContentText("Hoje: ${d.tituloDe(Regras.proxima(d))}.")
                 .setContentIntent(abrir)
                 .setAutoCancel(true)
                 .build(),

@@ -78,7 +78,7 @@ fun TelaHistorico() {
             val daSessao = series.filter { it.sessaoId == s.id }
             Cartao(Modifier.clickable { aberta = if (aberta == s.id) null else s.id }) {
                 val minutos = ((s.fim ?: s.inicio) - s.inicio) / 60000
-                Text("${Grupos.nome(s.letra)} • ${data(diaDe(s.inicio))}", fontWeight = FontWeight.Bold, fontSize = 17.sp)
+                Text("${Repositorio.dados.tituloDe(s.letra)} • ${data(diaDe(s.inicio))}", fontWeight = FontWeight.Bold, fontSize = 17.sp)
                 Suave("${daSessao.size} séries • $minutos min • ${numero(daSessao.sumOf { it.cargaKg * it.reps })} kg")
                 val medidas = listOfNotNull(s.fcMedia?.let { "♥ média $it" }, s.kcal?.let { "$it kcal" })
                 if (medidas.isNotEmpty()) Suave(medidas.joinToString(" • "))

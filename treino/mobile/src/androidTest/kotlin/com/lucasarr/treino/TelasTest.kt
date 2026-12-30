@@ -59,7 +59,23 @@ class TelasTest {
 
     @Test fun fotografarTelas() {
         ActivityScenario.launch(MainActivity::class.java).use {
-            aparelho.wait(Until.findObject(By.text("Iniciar")), 30_000)
+            // Instalação nova: perguntas do professor.
+            aparelho.wait(Until.findObject(By.text("Quero ajuda do professor")), 30_000)
+            foto("00-montar")
+            tocar("Quero ajuda do professor")
+            tocar("Ganhar músculo")
+            tocar("Iniciante")
+            tocar("3 dias")
+            tocar("60 minutos")
+            tocar("Academia completa")
+            tocar("Lombar")
+            tocar("Montar meu treino")
+            foto("00b-programa")
+            tocar("Usar este programa")
+            foto("00c-inicio-novo")
+            // O resto das fotos usa a ficha de exemplo.
+            instrumento.runOnMainSync { Acoes.usarPrograma(Ficha.inicial) }
+            aparelho.wait(Until.findObject(By.text("Peito e tríceps")), 15_000)
             foto("01-inicio")
             desc("Treino").click()
             tocar("Peito e tríceps")
@@ -79,6 +95,14 @@ class TelasTest {
             tocar("Calculadora de anilhas")
             foto("06-anilhas")
             tocar("Fechar")
+            aparelho.swipe(aparelho.displayWidth / 2, aparelho.displayHeight * 70 / 100, aparelho.displayWidth / 2, aparelho.displayHeight * 30 / 100, 40)
+            rolar()
+            tocar("+ Adicionar exercício")
+            foto("06b-biblioteca")
+            tocar("Abdômen")
+            foto("06c-abdomen")
+            aparelho.pressBack()
+            Thread.sleep(700)
             tocar("Concluir")
             foto("07-resumo-dor")
             tocar("Salvar treino")

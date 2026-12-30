@@ -29,6 +29,7 @@
                 <data android:scheme="treino" />
             </intent-filter>
         </activity>
+        <service android:name=".ServicoCardio" android:exported="false" android:foregroundServiceType="health" />
         <service android:name=".ServicoTreino" android:exported="false" android:foregroundServiceType="health" />
     </application>
 </manifest>

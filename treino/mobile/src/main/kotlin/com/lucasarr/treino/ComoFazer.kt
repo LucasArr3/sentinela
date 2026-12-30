@@ -70,32 +70,17 @@ fun DialogoComoFazer(guia: Guia, aoFechar: () -> Unit) {
     )
 }
 
-/** Lista os equivalentes. Repetições, séries e descanso continuam os mesmos. */
+/** Os parecidos aparecem primeiro. Séries e descanso continuam os mesmos. */
 @Composable
 fun DialogoTrocar(letra: String, atual: Exercicio, aoFechar: () -> Unit, aoDigitar: (() -> Unit)? = null, aoTrocar: (Exercicio) -> Unit = {}) {
     val lista = Repositorio.dados.treinos.first { it.letra == letra }.exercicios
-    val opcoes = Catalogo.equivalentes(atual.id).filter { g -> lista.none { it.id == g.id } }
-    var vendo by remember { mutableStateOf<Guia?>(null) }
-    AlertDialog(
-        onDismissRequest = aoFechar,
-        title = { Text("Trocar ${atual.nome}") },
-        text = {
-            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                if (opcoes.isEmpty()) Suave("Não há equivalente cadastrado para este exercício.")
-                opcoes.forEach { g ->
-                    BotaoGrande(g.nome, cor = Cores.botao) {
-                        val novo = atual.copy(id = g.id, nome = g.nome, nota = "")
-                        Acoes.salvarTreino(letra, lista.map { if (it.id == atual.id) novo else it })
-                        aoTrocar(novo)
-                        aoFechar()
-                    }
-                    TextButton(onClick = { vendo = g }) { Text("Ver como fazer") }
-                }
-                Suave("A troca vale também para os próximos treinos. O histórico fica salvo.")
-                aoDigitar?.let { TextButton(onClick = it) { Text("Outro exercício (digitar)") } }
-            }
-        },
-        confirmButton = { TextButton(onClick = aoFechar) { Text("Cancelar") } },
-    )
-    vendo?.let { DialogoComoFazer(it) { vendo = null } }
+    SeletorExercicios(
+        "Trocar ${atual.nome}", lista.map { it.id }.toSet(), aoFechar,
+        sugeridos = Catalogo.equivalentes(atual.id), aoCriar = aoDigitar,
+    ) { g ->
+        val novo = Acoes.trocado(atual, g)
+        Acoes.salvarTreino(letra, lista.map { if (it.id == atual.id) novo else it })
+        aoTrocar(novo)
+        aoFechar()
+    }
 }

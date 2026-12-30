@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material.icons.filled.Menu
@@ -80,6 +81,15 @@ private fun Progresso() {
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun App() {
+    // Quem ainda não tem treino responde as perguntas ou monta o seu.
+    var montando by rememberSaveable { mutableStateOf(Repositorio.dados.fichas.isEmpty()) }
+    if (montando) {
+        Box(Modifier.fillMaxSize().background(Cores.fundo).systemBarsPadding().imePadding()) {
+            TelaMontar { montando = false }
+        }
+        Aviso()
+        return
+    }
     var aba by rememberSaveable { mutableIntStateOf(0) }
     var menu by remember { mutableStateOf(false) }
     val noAlto = Repositorio.dados.ajustes.menuNoAlto
@@ -133,6 +143,11 @@ private fun App() {
             }
         }
     }
+    Aviso()
+}
+
+@Composable
+private fun Aviso() {
     Repositorio.aviso?.let {
         AlertDialog(
             onDismissRequest = { Repositorio.aviso = null },

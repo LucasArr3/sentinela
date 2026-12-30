@@ -49,8 +49,8 @@ fun TelaInicio(irParaTreino: () -> Unit, irParaProgresso: () -> Unit) {
     val d = Repositorio.dados
     val context = LocalContext.current
     val aberta = Regras.sessaoAberta(d)
-    val letra = aberta?.letra ?: Regras.proximaLetra(d.sessoes)
-    val treino = d.treinos.first { it.letra == letra }
+    val letra = aberta?.letra ?: Regras.proxima(d)
+    val treino = d.treinos.firstOrNull { it.letra == letra } ?: return
     val feitos = concluidos(d)
     val dias = feitos.map { diaDe(it.inicio) }
     val meta = d.ajustes.metaSemanal
@@ -70,9 +70,10 @@ fun TelaInicio(irParaTreino: () -> Unit, irParaProgresso: () -> Unit) {
             }
             Cartao(Modifier.border(2.dp, Cores.destaque, RoundedCornerShape(18.dp))) {
                 Suave(if (aberta != null) "Treino em andamento" else "Próximo treino")
-                Text(Grupos.nome(letra), fontSize = 26.sp, fontWeight = FontWeight.ExtraBold)
+                Text(treino.titulo, fontSize = 26.sp, fontWeight = FontWeight.ExtraBold)
                 Suave("Treino $letra • ${treino.exercicios.size} exercícios • cerca de ${Grupos.minutos(treino)} min")
-                BotaoGrande(if (aberta != null) "Continuar" else "Iniciar") {
+                if (aberta == null && treino.exercicios.isEmpty()) BotaoGrande("Adicionar exercícios") { irParaTreino() }
+                else BotaoGrande(if (aberta != null) "Continuar" else "Iniciar") {
                     if (aberta == null) {
                         Acoes.iniciar(letra)
                         Sync.abrirNoOutro(context)
@@ -98,7 +99,7 @@ fun TelaInicio(irParaTreino: () -> Unit, irParaProgresso: () -> Unit) {
             if (feitos.isEmpty()) Suave("Seu primeiro treino aparece aqui.")
         }
         items(feitos.take(3), key = { it.id }) { s ->
-            Linha(Grupos.nome(s.letra), "${dataCurta(diaDe(s.inicio))} • ${((s.fim ?: s.inicio) - s.inicio) / 60000} min", irParaProgresso)
+            Linha(d.tituloDe(s.letra), "${dataCurta(diaDe(s.inicio))} • ${((s.fim ?: s.inicio) - s.inicio) / 60000} min", irParaProgresso)
         }
         item {
             Secao("Peso corporal")
@@ -133,7 +134,12 @@ fun Linha(nome: String, valor: String, aoTocar: () -> Unit) {
 @Composable
 fun ListaDeTreinos(d: Dados) {
     val context = LocalContext.current
-    val proxima = Regras.proximaLetra(d.sessoes)
+    val proxima = Regras.proxima(d)
+    var montar by rememberSaveable { mutableStateOf(false) }
+    if (montar) {
+        TelaMontar { montar = false }
+        return
+    }
     var aberto by rememberSaveable { mutableStateOf<String?>(null) }
     var editar by rememberSaveable { mutableStateOf<String?>(null) }
     editar?.let {
@@ -146,7 +152,7 @@ fun ListaDeTreinos(d: Dados) {
             Spacer(Modifier.height(12.dp))
             Titulo("Treinos")
         }
-        items(d.treinos, key = { it.letra }) { t ->
+        items(d.fichas, key = { it.letra }) { t ->
             val expandido = aberto == t.letra
             val ultimo = feitos.firstOrNull { it.letra == t.letra }
             Cartao(if (t.letra == proxima) Modifier.border(2.dp, Cores.destaque, RoundedCornerShape(18.dp)) else Modifier) {
@@ -156,7 +162,7 @@ fun ListaDeTreinos(d: Dados) {
                         contentAlignment = Alignment.Center,
                     ) { Text(t.letra, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold, color = if (t.letra == proxima) Cores.fundo else androidx.compose.ui.graphics.Color.White) }
                     Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
-                        Text(Grupos.nome(t.letra), fontSize = 17.sp, fontWeight = FontWeight.Bold)
+                        Text(t.titulo, fontSize = 17.sp, fontWeight = FontWeight.Bold)
                         val quando = ultimo?.let { "feito em ${dataCurta(diaDe(it.inicio))}" } ?: "ainda não feito"
                         Suave("${t.exercicios.size} exercícios • ${Grupos.minutos(t)} min • $quando")
                     }
@@ -169,7 +175,7 @@ fun ListaDeTreinos(d: Dados) {
                             Suave(ex.alvo)
                         }
                     }
-                    BotaoGrande("Iniciar") {
+                    if (t.exercicios.isNotEmpty()) BotaoGrande("Iniciar") {
                         Acoes.iniciar(t.letra)
                         Sync.abrirNoOutro(context)
                     }
@@ -177,6 +183,9 @@ fun ListaDeTreinos(d: Dados) {
                 }
             }
         }
-        item { Spacer(Modifier.height(10.dp)) }
+        item {
+            BotaoMenor("Montar outro programa", Modifier.fillMaxWidth()) { montar = true }
+            Spacer(Modifier.height(10.dp))
+        }
     }
 }

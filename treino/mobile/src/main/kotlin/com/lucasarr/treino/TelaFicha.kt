@@ -17,6 +17,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -38,7 +39,17 @@ fun TelaFicha(letraInicial: String, aoVoltar: () -> Unit) {
     var remover by remember { mutableStateOf<Int?>(null) }
     var trocar by remember { mutableStateOf<Int?>(null) }
     var comoFazer by remember { mutableStateOf<Guia?>(null) }
-    val lista = Repositorio.dados.treinos.first { it.letra == letra }.exercicios
+    var adicionar by remember { mutableStateOf(false) }
+    var renomear by remember { mutableStateOf(false) }
+    var apagarTreino by remember { mutableStateOf(false) }
+    val fichas = Repositorio.dados.fichas
+    val treino = fichas.firstOrNull { it.letra == letra } ?: fichas.firstOrNull()
+    if (treino == null) {
+        LaunchedEffect(Unit) { aoVoltar() }
+        return
+    }
+    if (treino.letra != letra) letra = treino.letra
+    val lista = treino.exercicios
 
     fun mover(de: Int, para: Int) {
         if (para !in lista.indices) return
@@ -52,10 +63,20 @@ fun TelaFicha(letraInicial: String, aoVoltar: () -> Unit) {
                 Titulo("Editar ficha")
             }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                LETRAS.forEach { l ->
+                fichas.forEach { t ->
+                    val l = t.letra
                     if (l == letra) BotaoGrande(l, Modifier.weight(1f)) {}
                     else BotaoGrande(l, Modifier.weight(1f), Cores.cartao) { letra = l }
                 }
+            }
+            Text(treino.titulo, Modifier.padding(top = 8.dp), fontSize = 19.sp, fontWeight = FontWeight.Bold)
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                BotaoMenor("Renomear", Modifier.weight(1f)) { renomear = true }
+                if (fichas.size < Professor.LETRAS_POSSIVEIS.size) BotaoMenor("+ Treino", Modifier.weight(1f)) {
+                    Acoes.novoTreino("")
+                    letra = Repositorio.dados.fichas.map { it.letra }.first { l -> fichas.none { it.letra == l } }
+                }
+                if (fichas.size > 1) BotaoMenor("Apagar", Modifier.weight(1f)) { apagarTreino = true }
             }
         }
         itemsIndexed(lista, key = { _, e -> e.id }) { i, ex ->
@@ -74,9 +95,29 @@ fun TelaFicha(letraInicial: String, aoVoltar: () -> Unit) {
                 }
             }
         }
-        item { BotaoGrande("+ NOVO EXERCÍCIO") { editando = Modo.NOVO to lista.size } }
+        item { BotaoGrande("+ Adicionar exercício") { adicionar = true } }
     }
 
+    if (adicionar) SeletorExercicios(
+        "Adicionar exercício", lista.map { it.id }.toSet(), { adicionar = false },
+        aoCriar = { adicionar = false; editando = Modo.NOVO to lista.size },
+    ) { g ->
+        Acoes.salvarTreino(letra, lista + Acoes.novoExercicio(g))
+        adicionar = false
+    }
+    if (renomear) {
+        var nome by remember { mutableStateOf(treino.titulo) }
+        AlertDialog(
+            onDismissRequest = { renomear = false },
+            title = { Text("Nome do treino") },
+            text = { OutlinedTextField(nome, { nome = it.take(40) }, singleLine = true) },
+            confirmButton = { TextButton(onClick = { Acoes.renomearTreino(letra, nome); renomear = false }) { Text("Salvar") } },
+            dismissButton = { TextButton(onClick = { renomear = false }) { Text("Cancelar") } },
+        )
+    }
+    if (apagarTreino) Confirmar("Apagar o treino ${treino.titulo}? O histórico continua salvo.", "Apagar", { apagarTreino = false }) {
+        Acoes.removerTreino(letra)
+    }
     editando?.let { (modo, i) ->
         Formulario(modo, lista.getOrNull(i), { editando = null }) { novo ->
             val nova = lista.toMutableList()
@@ -140,7 +181,8 @@ private fun Formulario(modo: Modo, base: Exercicio?, aoFechar: () -> Unit, aoSal
                 val pausa = (minutos * 60 + (descansoSeg.toIntOrNull() ?: 0)).coerceIn(0, 900)
                 if (nome.isBlank()) return@TextButton
                 val id = if (modo == Modo.EDITAR && base != null) base.id else novoId()
-                aoSalvar(Exercicio(id, nome.trim(), s, a, b, pausa, segundos, lado, if (modo == Modo.EDITAR) base?.nota.orEmpty() else ""))
+                val manter = base.takeIf { modo == Modo.EDITAR }
+                aoSalvar(Exercicio(id, nome.trim(), s, a, b, pausa, segundos, lado, manter?.nota.orEmpty(), manter?.cargaInicial ?: 0.0))
                 aoFechar()
             }) { Text("Salvar") }
         },

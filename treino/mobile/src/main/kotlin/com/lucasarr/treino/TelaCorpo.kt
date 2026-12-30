@@ -65,7 +65,8 @@ fun TelaCorpo() {
         }
         items(cardios.take(10), key = { it.id }) { c ->
             Row(verticalAlignment = Alignment.CenterVertically) {
-                val distancia = c.km?.let { " • ${numero(it)} km" } ?: ""
+                val distancia = (c.km?.let { " • ${numero(it)} km" } ?: "") +
+                    (c.fcMedia?.let { " • ♥ $it" } ?: "") + (c.kcal?.let { " • $it kcal" } ?: "")
                 Text("${data(diaDe(c.data))} — ${c.tipo}, ${c.minutos} min$distancia", Modifier.weight(1f))
                 TextButton(onClick = { Acoes.apagarCardio(c.id) }) { Text("Apagar") }
             }

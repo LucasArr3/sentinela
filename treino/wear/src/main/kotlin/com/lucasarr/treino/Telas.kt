@@ -33,6 +33,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -62,7 +63,7 @@ private val vermelho = Color(0xFFFF8F8F)
 private val destaque get() = Color(Repositorio.dados.ajustes.cor.destaque)
 
 @Composable
-private fun Pilula(texto: String, modifier: Modifier = Modifier, cor: Color = botao, aoTocar: () -> Unit) {
+internal fun Pilula(texto: String, modifier: Modifier = Modifier, cor: Color = botao, aoTocar: () -> Unit) {
     Text(
         texto,
         modifier.background(cor, RoundedCornerShape(30.dp)).clickable(onClick = aoTocar).padding(horizontal = 12.dp, vertical = 7.dp),
@@ -86,7 +87,7 @@ private fun Anel(parte: Float, cor: Color) {
 }
 
 @Composable
-private fun Centro(conteudo: @Composable () -> Unit) {
+internal fun Centro(conteudo: @Composable () -> Unit) {
     Column(
         Modifier.fillMaxSize().padding(horizontal = 18.dp, vertical = 12.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -96,7 +97,7 @@ private fun Centro(conteudo: @Composable () -> Unit) {
 
 /** Lista que respeita a tela redonda. */
 @Composable
-private fun Lista(conteudo: LazyListScope.() -> Unit) {
+internal fun Lista(conteudo: LazyListScope.() -> Unit) {
     LazyColumn(
         Modifier.fillMaxSize().padding(horizontal = 14.dp),
         contentPadding = PaddingValues(top = 34.dp, bottom = 48.dp),
@@ -106,7 +107,7 @@ private fun Lista(conteudo: LazyListScope.() -> Unit) {
     )
 }
 
-private fun LazyListScope.titulo(texto: String) = item {
+internal fun LazyListScope.titulo(texto: String) = item {
     Text(texto, Modifier.padding(horizontal = 12.dp), color = cinza, fontSize = 13.sp, textAlign = TextAlign.Center)
 }
 
@@ -134,7 +135,7 @@ private fun Figura(id: String, tamanho: Int, animar: Boolean = false) {
 
 /** Linha de exercício ou treino, com nome em até duas linhas. */
 @Composable
-private fun Cartao(
+internal fun Cartao(
     titulo: String,
     detalhe: String? = null,
     cor: Color = botao,
@@ -156,9 +157,15 @@ private fun Cartao(
 
 @Composable
 fun Relogio() {
+    val context = LocalContext.current
+    CardioEmAndamento.carregar(context)
     Box(Modifier.fillMaxSize().background(Color.Black)) {
         val sessao = Regras.sessaoAberta(Repositorio.dados)
-        if (sessao == null) Comecar() else Treinando(sessao)
+        when {
+            CardioEmAndamento.tipo != null -> TelaCardio()
+            sessao == null -> Comecar()
+            else -> Treinando(sessao)
+        }
     }
 }
 
@@ -167,28 +174,36 @@ fun Relogio() {
 private fun Comecar() {
     val d = Repositorio.dados
     val context = LocalContext.current
-    val proxima = Regras.proximaLetra(d.sessoes)
+    val proxima = Regras.proxima(d)
     var vendo by remember { mutableStateOf<String?>(null) }
+    var cardio by remember { mutableStateOf(false) }
     var estilos by remember { mutableStateOf(false) }
     BackHandler(enabled = vendo != null) { vendo = null }
     BackHandler(enabled = estilos) { estilos = false }
+    BackHandler(enabled = cardio) { cardio = false }
+    if (cardio) {
+        EscolherCardio { cardio = false }
+        return
+    }
     if (estilos) {
         Estilos { estilos = false }
         return
     }
-    val treino = d.treinos.firstOrNull { it.letra == vendo }
+    val treino = d.fichas.firstOrNull { it.letra == vendo }
 
     if (treino == null) {
         Lista {
             titulo("Meus treinos")
-            items(d.treinos.sortedBy { if (it.letra == proxima) "" else it.letra }, key = { it.letra }) { t ->
+            if (d.fichas.isEmpty()) titulo("Monte seu treino no celular.")
+            items(d.fichas.sortedBy { if (it.letra == proxima) "" else it.letra }, key = { it.letra }) { t ->
                 val sim = t.letra == proxima
                 Cartao(
-                    Grupos.nome(t.letra),
+                    t.titulo,
                     (if (sim) "Próximo • " else "") + "${t.exercicios.size} exercícios",
                     if (sim) destaque.copy(alpha = 0.28f) else botao,
                 ) { vendo = t.letra }
             }
+            item { Cartao("Cardio", "Corrida ou caminhada") { cardio = true } }
             item { Cartao("Visual do descanso", d.ajustes.estiloDescanso.nome) { estilos = true } }
         }
     } else {
@@ -197,12 +212,13 @@ private fun Comecar() {
             Sync.abrirNoOutro(context)
         }
         Lista {
-            titulo(Grupos.nome(treino.letra))
-            item { Pilula("▶ Iniciar treino", Modifier.fillMaxWidth(0.85f), destaque) { iniciar() } }
+            titulo(treino.titulo)
+            if (treino.exercicios.isEmpty()) titulo("Sem exercícios ainda.")
+            else item { Pilula("▶ Iniciar treino", Modifier.fillMaxWidth(0.85f), destaque) { iniciar() } }
             items(treino.exercicios, key = { it.id }) { ex ->
                 Cartao(ex.nome, ex.alvo, inicio = { Figura(ex.id, 34) }) {}
             }
-            item { Pilula("▶ Iniciar treino", Modifier.fillMaxWidth(0.85f), destaque) { iniciar() } }
+            if (treino.exercicios.size > 2) item { Pilula("▶ Iniciar treino", Modifier.fillMaxWidth(0.85f), destaque) { iniciar() } }
             item { Pilula("Voltar") { vendo = null } }
         }
     }
@@ -285,25 +301,35 @@ private fun Treinando(sessao: Sessao) {
 
         Painel.TROCAR, Painel.ADICIONAR -> {
             val trocando = painel == Painel.TROCAR
-            val grupo = ex?.let { Catalogo.guia(it.id)?.grupo }
-            val opcoes = Catalogo.todos
-                .filter { g -> treino.exercicios.none { it.id == g.id } && (!trocando || g.grupo == grupo) }
-                .sortedBy { it.nome }
-            Lista {
-                titulo(if (trocando) "Trocar por" else "Adicionar exercício")
-                if (opcoes.isEmpty()) titulo("Não há outro equivalente.")
-                items(opcoes, key = { it.id }) { g ->
-                    Cartao(g.nome, inicio = { Figura(g.id, 34) }) {
-                        if (trocando && ex != null) {
-                            trocarLista(treino.exercicios.map { if (it.id == ex.id) it.copy(id = g.id, nome = g.nome, nota = "") else it })
-                        } else {
-                            trocarLista(treino.exercicios + Acoes.novoExercicio(g))
+            var musculo by remember(painel) { mutableStateOf<String?>(null) }
+            val fora = treino.exercicios.map { it.id }.toSet()
+            val opcoes = when {
+                musculo != null -> Catalogo.buscar("", musculo).filter { it.id !in fora }
+                trocando && ex != null -> Catalogo.equivalentes(ex.id).filter { it.id !in fora }
+                else -> emptyList()
+            }
+            BackHandler(enabled = musculo != null) { musculo = null }
+            // Uma lista nova para cada músculo, para começar sempre do topo.
+            key(musculo) {
+                Lista {
+                    titulo(musculo ?: if (trocando) "Trocar por" else "Qual músculo?")
+                    items(opcoes, key = { it.id }) { g ->
+                        Cartao(g.nome, inicio = { Figura(g.id, 34) }) {
+                            if (trocando && ex != null) {
+                                trocarLista(treino.exercicios.map { if (it.id == ex.id) Acoes.trocado(it, g) else it })
+                            } else {
+                                trocarLista(treino.exercicios + Acoes.novoExercicio(g))
+                            }
+                            escolhido = g.id
+                            voltarAoTreino()
                         }
-                        escolhido = g.id
-                        voltarAoTreino()
                     }
+                    if (musculo == null) {
+                        if (trocando) titulo("Ou escolha o músculo")
+                        items(Catalogo.musculos, key = { "m$it" }) { m -> Cartao(m) { musculo = m } }
+                    }
+                    item { Pilula("Voltar") { if (musculo != null) musculo = null else voltarAoTreino() } }
                 }
-                item { Pilula("Voltar") { voltarAoTreino() } }
             }
         }
 
@@ -330,17 +356,20 @@ private fun Treinando(sessao: Sessao) {
         }
 
         Painel.TEMPO -> {
-            val c = contar(context, inicioTempo, reps) {
+            val lados = if (ex?.porLado == true) 2 else 1
+            val c = contar(context, inicioTempo, reps, lados) {
                 painel = Painel.SERIE
                 concluir(reps)
             }
             Anel(if (c.preparando) 1f else c.faltam.toFloat() / reps.coerceAtLeast(1), destaque)
             Centro {
                 Text(if (c.preparando) "Prepare-se" else "Segure firme", color = cinza, fontSize = 13.sp)
+                if (lados > 1) Text("Lado ${c.lado} de 2", color = cinza, fontSize = 11.sp)
                 Text("${c.faltam}", color = Color.White, fontSize = 56.sp, fontWeight = FontWeight.ExtraBold)
                 Pilula(if (c.preparando) "Cancelar" else "Parar") {
                     painel = Painel.SERIE
-                    if (c.feitos > 0) concluir(c.feitos)
+                    val feitos = segundosFeitos(c, reps)
+                    if (feitos > 0) concluir(feitos)
                 }
             }
         }
@@ -502,7 +531,7 @@ private fun ComoFazerNoPulso(ex: Exercicio?) {
 }
 
 @Composable
-private fun Perguntar(pergunta: String, detalhe: String, nao: () -> Unit, sim: () -> Unit) {
+internal fun Perguntar(pergunta: String, detalhe: String, nao: () -> Unit, sim: () -> Unit) {
     Centro {
         Text(pergunta, color = Color.White, fontSize = 16.sp, textAlign = TextAlign.Center)
         Text(detalhe, color = cinza, fontSize = 12.sp, textAlign = TextAlign.Center, maxLines = 2)
