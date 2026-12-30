@@ -164,6 +164,8 @@ class TelasTest {
             foto("09h-registrar")
             aparelho.findObject(By.desc("Percurso / músculos")).click()
             foto("09i-arte", 3000)
+            rolar()
+            foto("09i2-arte")
             tocar("Salvar no diário")
             foto("09j-diario-arte", 3000)
             tocar("Treinos")
