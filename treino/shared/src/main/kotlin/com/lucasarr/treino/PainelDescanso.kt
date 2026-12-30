@@ -54,7 +54,7 @@ object PainelDescanso {
 
             EstiloDescanso.HEVY ->
                 if (p.novo) listOf(LinhaDescanso("Próximo: ${p.nome}", 11, CorLinha.CINZA, linhas = 2), apoio("$curta: $alvo"))
-                else listOf(apoio("Próximo:"), apoio("$curta: $feito"))
+                else listOf(apoio("Próximo: ${serie.replaceFirstChar { it.lowercase() }}"), apoio(feito))
 
             EstiloDescanso.COLORIDO ->
                 if (p.novo) listOf(rotulo("PRÓXIMO EXERCÍCIO"), forte(p.nome, 14, CorLinha.DESTAQUE, 2), apoio("$curta • $alvo", 10))
