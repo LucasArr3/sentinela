@@ -12,6 +12,12 @@ import androidx.credentials.exceptions.GetCredentialCancellationException
 import com.google.android.gms.tasks.Task
 import com.google.android.libraries.identity.googleid.GetSignInWithGoogleOption
 import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential
+import com.google.firebase.FirebaseNetworkException
+import com.google.firebase.auth.EmailAuthProvider
+import com.google.firebase.auth.FirebaseAuthInvalidCredentialsException
+import com.google.firebase.auth.FirebaseAuthInvalidUserException
+import com.google.firebase.auth.FirebaseAuthUserCollisionException
+import com.google.firebase.auth.FirebaseAuthWeakPasswordException
 import com.google.firebase.FirebaseApp
 import com.google.firebase.FirebaseOptions
 import com.google.firebase.auth.FirebaseAuth
@@ -50,6 +56,13 @@ object Conta {
         private set
     var situacao by mutableStateOf("")
         private set
+
+    /** Mostra a tela de entrar ou criar conta. */
+    var telaAberta by mutableStateOf(false)
+
+    /** Quem criou a conta com senha confirma a exclusão digitando a senha. */
+    val usaSenha: Boolean
+        get() = pronta && FirebaseAuth.getInstance().currentUser?.providerData?.any { it.providerId == EmailAuthProvider.PROVIDER_ID } == true
 
     private var pronta = false
     private val escopo = MainScope()
@@ -112,17 +125,50 @@ object Conta {
         FirebaseAuth.getInstance().signInWithCredential(GoogleAuthProvider.getCredential(token, null)).esperar()
     }
 
+    private fun motivo(e: Exception): String = when {
+        e is FirebaseAuthWeakPasswordException -> "A senha precisa de pelo menos 6 caracteres."
+        e is FirebaseAuthUserCollisionException -> "Já existe uma conta com este e-mail. Toque em Entrar."
+        e is FirebaseAuthInvalidCredentialsException || e is FirebaseAuthInvalidUserException -> "E-mail ou senha incorretos."
+        e is FirebaseNetworkException -> "Sem internet. Tente de novo."
+        else -> "Não consegui agora. Tente de novo."
+    }
+
+    private suspend fun depoisDeEntrar(nome: String?) {
+        email = FirebaseAuth.getInstance().currentUser?.email
+        sincronizarAgora()
+        if (Repositorio.dados.ajustes.nome.isBlank() && !nome.isNullOrBlank()) Acoes.ajustar { it.copy(nome = nome.trim().substringBefore(' ')) }
+    }
+
+    /** Entra ou cria a conta com e-mail e senha. Devolve o erro em português, ou null se deu certo. */
+    suspend fun comSenha(context: Context, endereco: String, senha: String, criar: Boolean, nome: String = ""): String? {
+        abrir(context)
+        return try {
+            val auth = FirebaseAuth.getInstance()
+            if (criar) auth.createUserWithEmailAndPassword(endereco.trim(), senha).esperar()
+            else auth.signInWithEmailAndPassword(endereco.trim(), senha).esperar()
+            depoisDeEntrar(nome)
+            null
+        } catch (e: Exception) {
+            motivo(e)
+        }
+    }
+
+    suspend fun esqueciSenha(context: Context, endereco: String): String {
+        abrir(context)
+        return try {
+            FirebaseAuth.getInstance().sendPasswordResetEmail(endereco.trim()).esperar()
+            "Enviamos um e-mail para você criar outra senha."
+        } catch (e: Exception) {
+            motivo(e)
+        }
+    }
+
     /** Entra e já traz o que estiver na nuvem. */
     suspend fun entrar(activity: Activity): Boolean {
         abrir(activity)
         return try {
             pedirGoogle(activity)
-            val usuario = FirebaseAuth.getInstance().currentUser!!
-            email = usuario.email
-            sincronizarAgora()
-            if (Repositorio.dados.ajustes.nome.isBlank()) usuario.displayName?.let { n ->
-                Acoes.ajustar { it.copy(nome = n.substringBefore(' ')) }
-            }
+            depoisDeEntrar(FirebaseAuth.getInstance().currentUser?.displayName)
             true
         } catch (e: GetCredentialCancellationException) {
             false
@@ -139,9 +185,11 @@ object Conta {
     }
 
     /** Apaga a conta e a cópia na nuvem. O que está no celular continua. */
-    suspend fun excluir(activity: Activity) {
+    suspend fun excluir(activity: Activity, senha: String = "") {
         try {
-            pedirGoogle(activity)
+            val usuario = FirebaseAuth.getInstance().currentUser ?: return
+            if (usaSenha) usuario.reauthenticate(EmailAuthProvider.getCredential(usuario.email!!, senha)).esperar()
+            else pedirGoogle(activity)
             vez.withLock {
                 partes().get(Source.SERVER).esperar().documents.forEach { it.reference.delete().esperar() }
                 FirebaseAuth.getInstance().currentUser!!.delete().esperar()
@@ -150,7 +198,7 @@ object Conta {
             Repositorio.aviso = "Conta excluída. Os treinos deste celular continuam aqui."
         } catch (e: GetCredentialCancellationException) {
         } catch (e: Exception) {
-            Repositorio.aviso = "Não consegui excluir a conta agora. Tente de novo com internet."
+            Repositorio.aviso = if (e is FirebaseAuthInvalidCredentialsException) "Senha incorreta." else "Não consegui excluir a conta agora. Tente de novo com internet."
         }
     }
 }

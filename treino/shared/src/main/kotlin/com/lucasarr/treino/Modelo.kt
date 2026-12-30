@@ -163,6 +163,8 @@ object Tons {
 
 @Serializable
 data class Ajustes(
+    /** Altura informada no cadastro, para o IMC. */
+    val alturaCm: Int? = null,
     val modeloTela: ModeloTela = ModeloTela.PLANILHA,
     val cor: CorTema = CorTema.VERDE,
     /** Menu no botão ☰ em vez da barra de baixo. */

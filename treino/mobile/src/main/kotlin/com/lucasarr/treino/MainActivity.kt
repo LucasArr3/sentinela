@@ -86,7 +86,7 @@ private val abas = listOf(
 private fun Progresso(parte: Int, escolher: (Int) -> Unit) {
     Column {
         Box(Modifier.padding(start = 14.dp, end = 14.dp, top = 10.dp)) {
-            Seletor(listOf(0 to "Diário", 1 to "Treinos", 2 to "Corpo e cardio"), parte, escolher)
+            Seletor(listOf(0 to "Atividades", 1 to "Treinos", 2 to "Corpo e cardio"), parte, escolher)
         }
         when (parte) {
             0 -> TelaDiario()
@@ -101,7 +101,7 @@ private fun Progresso(parte: Int, escolher: (Int) -> Unit) {
 private fun App() {
     // Quem ainda não tem treino responde as perguntas ou monta o seu.
     var montando by rememberSaveable { mutableStateOf(Repositorio.dados.fichas.isEmpty()) }
-    if (montando) {
+    if (montando && !Conta.telaAberta) {
         Surface(Modifier.fillMaxSize(), color = Cores.fundo, contentColor = Color.White) {
             Box(Modifier.systemBarsPadding().imePadding()) { TelaMontar { montando = false } }
         }
@@ -111,6 +111,18 @@ private fun App() {
     // Antes das telas cheias, para fechar uma delas voltar à mesma aba.
     var aba by rememberSaveable { mutableIntStateOf(0) }
     var parte by rememberSaveable { mutableIntStateOf(0) }
+    if (Conta.telaAberta) {
+        Surface(Modifier.fillMaxSize(), color = Cores.fundo, contentColor = Color.White) {
+            Box(Modifier.systemBarsPadding().imePadding()) {
+                TelaConta {
+                    Conta.telaAberta = false
+                    if (Repositorio.dados.fichas.isNotEmpty()) montando = false
+                }
+            }
+        }
+        Aviso()
+        return
+    }
     Postagem.cartaz?.let { cartaz ->
         Surface(Modifier.fillMaxSize(), color = Cores.fundo, contentColor = Color.White) {
             Box(Modifier.systemBarsPadding()) { TelaPostar(cartaz) { Postagem.cartaz = null; Postagem.foto = null; Postagem.pagina = 0 } }

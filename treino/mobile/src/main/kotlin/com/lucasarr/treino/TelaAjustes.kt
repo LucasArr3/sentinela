@@ -1,5 +1,7 @@
 package com.lucasarr.treino
 
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.material3.AlertDialog
 import kotlinx.coroutines.launch
 import androidx.compose.runtime.rememberCoroutineScope
 import android.app.Activity
@@ -180,7 +182,7 @@ private fun SecaoConta() {
     Secao("Conta")
     val email = Conta.email
     if (email == null) {
-        Linha("Entrar com Google", "›") { escopo.launch { Conta.entrar(activity) } }
+        Linha("Criar conta ou entrar", "›") { Conta.telaAberta = true }
         Suave("Opcional. Guarda seus treinos na nuvem para trocar de celular. Fotos ficam só no celular.")
     } else {
         Suave(email)
@@ -189,7 +191,16 @@ private fun SecaoConta() {
         Linha("Sair da conta", "›") { Conta.sair() }
         Linha("Excluir conta", "›") { excluir = true }
     }
-    if (excluir) Confirmar("Excluir a conta e a cópia na nuvem?", "Excluir", { excluir = false }) {
-        escopo.launch { Conta.excluir(activity) }
+    if (excluir) {
+        var senha by remember { mutableStateOf("") }
+        AlertDialog(
+            onDismissRequest = { excluir = false },
+            title = { Text("Excluir a conta e a cópia na nuvem?") },
+            text = if (Conta.usaSenha) {
+                { OutlinedTextField(senha, { senha = it }, label = { Text("Sua senha") }, singleLine = true, visualTransformation = PasswordVisualTransformation()) }
+            } else null,
+            confirmButton = { TextButton(onClick = { excluir = false; escopo.launch { Conta.excluir(activity, senha) } }) { Text("Excluir", color = Color(0xFFFF8F8F)) } },
+            dismissButton = { TextButton(onClick = { excluir = false }) { Text("Cancelar") } },
+        )
     }
 }

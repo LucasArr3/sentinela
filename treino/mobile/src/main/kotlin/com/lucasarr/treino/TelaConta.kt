@@ -1,0 +1,113 @@
+package com.lucasarr.treino
+
+import android.app.Activity
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.VisualTransformation
+import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.launch
+
+@Composable
+private fun Entrada(valor: String, nome: String, tipo: KeyboardType, escondido: Boolean = false, mudar: (String) -> Unit) {
+    OutlinedTextField(
+        valor, mudar, Modifier.fillMaxWidth(), label = { Text(nome) }, singleLine = true,
+        keyboardOptions = KeyboardOptions(keyboardType = tipo),
+        visualTransformation = if (escondido) PasswordVisualTransformation() else VisualTransformation.None,
+    )
+}
+
+/** Entrar ou criar conta. Pede só o necessário; peso e altura são opcionais. */
+@Composable
+fun TelaConta(fechar: () -> Unit) {
+    val context = LocalContext.current
+    val escopo = rememberCoroutineScope()
+    var criar by rememberSaveable { mutableStateOf(true) }
+    var nome by rememberSaveable { mutableStateOf(Repositorio.dados.ajustes.nome) }
+    var email by rememberSaveable { mutableStateOf("") }
+    var senha by remember { mutableStateOf("") }
+    var peso by rememberSaveable { mutableStateOf("") }
+    var altura by rememberSaveable { mutableStateOf("") }
+    var recado by remember { mutableStateOf("") }
+    var esperando by remember { mutableStateOf(false) }
+    BackHandler(onBack = fechar)
+
+    fun enviar() {
+        if (esperando) return
+        if (email.isBlank() || senha.isBlank()) {
+            recado = "Preencha o e-mail e a senha."
+            return
+        }
+        esperando = true
+        recado = "Aguarde…"
+        escopo.launch {
+            val erro = Conta.comSenha(context, email, senha, criar, nome)
+            esperando = false
+            if (erro != null) recado = erro
+            else {
+                if (criar) {
+                    lerNumero(peso)?.takeIf { it in 20.0..400.0 }?.let { Acoes.registrarPeso(it) }
+                    lerNumero(altura)?.toInt()?.takeIf { it in 90..250 }?.let { cm -> Acoes.ajustar { it.copy(alturaCm = cm) } }
+                }
+                fechar()
+            }
+        }
+    }
+
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            IconButton(onClick = fechar) { Icon(Icons.Filled.Close, "Fechar") }
+        }
+        Titulo(if (criar) "Criar conta" else "Entrar")
+        Suave("Seus treinos ficam guardados e voltam em outro celular.")
+        BotaoMenor("Continuar com Google", Modifier.fillMaxWidth()) {
+            escopo.launch { if (Conta.entrar(context as Activity)) fechar() }
+        }
+        Suave("ou com e-mail", Modifier.align(Alignment.CenterHorizontally))
+        if (criar) Entrada(nome, "Nome", KeyboardType.Text) { nome = it.take(40) }
+        Entrada(email, "E-mail", KeyboardType.Email) { email = it.trim() }
+        Entrada(senha, if (criar) "Senha (6 ou mais)" else "Senha", KeyboardType.Password, true) { senha = it }
+        if (criar) Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            CampoNumero("Peso em kg (opcional)", peso, Modifier.weight(1f)) { peso = it }
+            CampoNumero("Altura em cm (opcional)", altura, Modifier.weight(1f)) { altura = it }
+        }
+        if (recado.isNotEmpty()) Suave(recado)
+        BotaoGrande(if (criar) "Criar conta" else "Entrar") { enviar() }
+        TextButton(onClick = { criar = !criar; recado = "" }, modifier = Modifier.align(Alignment.CenterHorizontally)) {
+            Text(if (criar) "Já tenho conta" else "Quero criar uma conta")
+        }
+        if (!criar) TextButton(
+            onClick = {
+                if (email.isBlank()) recado = "Escreva o seu e-mail primeiro."
+                else escopo.launch { recado = Conta.esqueciSenha(context, email) }
+            },
+            modifier = Modifier.align(Alignment.CenterHorizontally),
+        ) { Text("Esqueci a senha", color = Cores.suave) }
+    }
+}

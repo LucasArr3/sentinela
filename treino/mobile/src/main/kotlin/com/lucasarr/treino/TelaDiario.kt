@@ -1,5 +1,24 @@
 package com.lucasarr.treino
 
+import android.os.Build
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.Icon
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material.icons.filled.Share
+import androidx.compose.material.icons.filled.LocationOn
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.Icons
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.PaddingValues
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
@@ -30,7 +49,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.FilterChip
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -133,19 +151,6 @@ private fun Arte(imagem: ImageBitmap) {
 }
 
 @Composable
-private fun Miniatura(cartaz: Cartaz?, arte: Int, foto: Bitmap?, marcada: Boolean, aoTocar: () -> Unit) {
-    val imagem = rememberArte(cartaz, arte, foto, 0.12f)
-    Box(
-        Modifier.width(72.dp).height(90.dp).clip(RoundedCornerShape(10.dp)).background(Color.Black)
-            .border(2.dp, if (marcada) Cores.destaque else Cores.botao, RoundedCornerShape(10.dp)).clickable(onClick = aoTocar),
-        contentAlignment = Alignment.Center,
-    ) {
-        if (imagem != null) Image(imagem, Modelo.entries[arte].nome, Modifier.fillMaxSize(), contentScale = ContentScale.Fit)
-        else Text("Sem\narte", color = Cores.suave, fontSize = 12.sp, textAlign = TextAlign.Center)
-    }
-}
-
-@Composable
 private fun Retrato(imagem: ImageBitmap) {
     Image(imagem, "Foto do treino", Modifier.fillMaxWidth().height(220.dp).clip(RoundedCornerShape(12.dp)), contentScale = ContentScale.Crop)
 }
@@ -187,7 +192,29 @@ fun TelaDiario() {
     }
 }
 
-/** Abre ao concluir um treino ou ao tocar num item do diário. */
+/** Campo sem caixa, só o texto e uma linha embaixo. */
+@Composable
+private fun Campo(valor: String, dica: String, linhas: Int, icone: ImageVector?, mudar: (String) -> Unit) {
+    Column {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            if (icone != null) Icon(icone, null, Modifier.padding(end = 10.dp).size(20.dp), tint = Cores.suave)
+            BasicTextField(
+                valor, mudar, Modifier.weight(1f).padding(vertical = 12.dp),
+                textStyle = TextStyle(color = Color.White, fontSize = 16.sp), cursorBrush = SolidColor(Cores.destaque),
+                minLines = linhas, singleLine = linhas == 1,
+                decorationBox = { campo ->
+                    Box {
+                        if (valor.isEmpty()) Text(dica, color = Cores.suave, fontSize = 16.sp)
+                        campo()
+                    }
+                },
+            )
+        }
+        HorizontalDivider(color = Cores.botao)
+    }
+}
+
+/** Abre ao concluir um treino ou cardio, e ao tocar numa atividade. */
 @Composable
 fun TelaRegistrar(id: String, fechar: () -> Unit) {
     val context = LocalContext.current
@@ -203,8 +230,11 @@ fun TelaRegistrar(id: String, fechar: () -> Unit) {
     var local by rememberSaveable(id) { mutableStateOf(nota?.local.orEmpty()) }
     var foto by remember(id) { mutableStateOf(FotoDiario.ler(context, id)) }
     var mudouFoto by remember(id) { mutableStateOf(false) }
-    var arte by rememberSaveable(id) { mutableIntStateOf(nota?.arte ?: -1) }
+    var escolherFoto by remember { mutableStateOf(false) }
     val cartaz = remember(id) { cartazDe(Repositorio.dados, id) }
+    // Primeira página: a foto (ou os dados simples); depois, uma por arte.
+    val paginas = rememberPagerState((nota?.arte ?: -1) + 1) { Modelo.entries.size + 1 }
+    val arte = paginas.currentPage - 1
     val lugares = d.registros.sortedByDescending { it.atualizadoEm }.map { it.local }.filter { it.isNotBlank() }.distinct().take(4)
 
     fun usar(uri: Uri) {
@@ -222,45 +252,93 @@ fun TelaRegistrar(id: String, fechar: () -> Unit) {
         if (mudouFoto) FotoDiario.salvar(context, id, foto)
     }
 
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) {
-                Text(feito.titulo, fontWeight = FontWeight.ExtraBold, fontSize = 21.sp)
+    /** A imagem que sai no status, nas redes ou na galeria: a arte escolhida, no formato Stories. */
+    fun imagem(): Bitmap? = cartaz?.let {
+        val modelo = Modelo.entries.getOrNull(arte) ?: if (foto != null) Modelo.FOTO else Modelo.MAPA
+        Desenho(context).imagem(modelo, Formato.STORIES, it, foto, 0xFFFFFFFF.toInt())
+    }
+
+    Column(Modifier.fillMaxSize()) {
+        Row(Modifier.fillMaxWidth().padding(horizontal = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+            IconButton(onClick = fechar) { Icon(Icons.Filled.Close, "Fechar") }
+            Column(Modifier.weight(1f).padding(start = 6.dp)) {
+                Text(feito.titulo, fontWeight = FontWeight.ExtraBold, fontSize = 19.sp, maxLines = 1)
                 Suave(data(diaDe(feito.quando)))
             }
-            TextButton(onClick = fechar) { Text("Fechar") }
         }
-        val escolhida = rememberArte(cartaz, arte, foto, 0.5f)
-        if (escolhida != null) Arte(escolhida) else {
-            Numeros(feito.numeros)
-            Caminho(feito.rota)
-            foto?.let { Retrato(remember(it) { it.asImageBitmap() }) }
-        }
-        Suave("Escolha a arte: percurso ou músculos, placar, ficha e outras.")
-        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            (-1 until Modelo.entries.size).forEach { i -> Miniatura(cartaz, i, foto, arte == i) { arte = i } }
-        }
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            BotaoMenor("Tirar foto", Modifier.weight(1f)) {
-                runCatching { camera.launch(daCamera) }.onFailure { Repositorio.aviso = "Não achei um aplicativo de câmera." }
+        Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Box(Modifier.padding(horizontal = 16.dp)) { Numeros(feito.numeros) }
+            HorizontalPager(paginas, contentPadding = PaddingValues(horizontal = 48.dp), pageSpacing = 12.dp) { i ->
+                Box(
+                    Modifier.fillMaxWidth().aspectRatio(0.8f).clip(RoundedCornerShape(16.dp)).background(Cores.cartao),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    val desenhada = rememberArte(cartaz, i - 1, foto, 0.4f)
+                    val minha = foto
+                    when {
+                        desenhada != null -> Image(desenhada, Modelo.entries[i - 1].nome, Modifier.fillMaxSize(), contentScale = ContentScale.Fit)
+                        minha != null -> Image(remember(minha) { minha.asImageBitmap() }, "Foto do treino", Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+                        else -> Column(
+                            Modifier.fillMaxSize().clickable { escolherFoto = true },
+                            horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center,
+                        ) {
+                            Icon(Icons.Filled.Add, null, Modifier.size(44.dp), tint = Cores.destaque)
+                            Text("Adicionar foto", fontWeight = FontWeight.Bold)
+                            Suave("ou deslize para escolher uma arte")
+                        }
+                    }
+                }
             }
-            BotaoMenor("Galeria", Modifier.weight(1f)) {
-                galeria.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
+                repeat(paginas.pageCount) { i ->
+                    Box(Modifier.padding(horizontal = 3.dp).size(6.dp).background(if (i == paginas.currentPage) Cores.destaque else Cores.botao, CircleShape))
+                }
+            }
+            Column(Modifier.padding(horizontal = 18.dp)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    TextButton(onClick = { escolherFoto = true }) { Text(if (foto == null) "Foto" else "Trocar foto") }
+                    TextButton(onClick = { imagem()?.let { compartilhar(context, it) } }) {
+                        Icon(Icons.Filled.Share, null, Modifier.padding(end = 6.dp).size(16.dp))
+                        Text("Compartilhar")
+                    }
+                    if (Build.VERSION.SDK_INT >= 29) TextButton(onClick = {
+                        val salvou = imagem()?.let { salvarNaGaleria(context, it) } == true
+                        Repositorio.aviso = if (salvou) "Imagem baixada. Está na galeria, na pasta Treino." else "Não consegui baixar a imagem."
+                    }) { Text("Baixar imagem") }
+                }
+                Campo(texto, "Como foi o treino?", 2, null) { texto = it.take(500) }
+                Campo(local, "Adicionar local", 1, Icons.Filled.LocationOn) { local = it.take(60) }
+                if (local.isEmpty() && lugares.isNotEmpty()) Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    lugares.forEach { FilterChip(selected = false, onClick = { local = it }, label = { Text(it) }) }
+                }
+                TextButton(onClick = {
+                    guardar()
+                    Postagem.foto = foto
+                    Postagem.pagina = maxOf(arte, 0)
+                    Postagem.cartaz = cartazDe(Repositorio.dados, id)
+                    fechar()
+                }) { Text("Outros formatos e cores", color = Cores.suave) }
             }
         }
-        if (foto != null) TextButton(onClick = { foto = null; mudouFoto = true }) { Text("Tirar a foto do registro", color = Cores.suave) }
-        OutlinedTextField(texto, { texto = it.take(500) }, Modifier.fillMaxWidth(), label = { Text("Como foi?") }, minLines = 3)
-        OutlinedTextField(local, { local = it.take(60) }, Modifier.fillMaxWidth(), label = { Text("Onde?") }, singleLine = true)
-        if (lugares.isNotEmpty()) Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            lugares.forEach { FilterChip(selected = local == it, onClick = { local = it }, label = { Text(it) }) }
-        }
-        BotaoGrande("Salvar no diário") { guardar(); fechar() }
-        BotaoMenor("Salvar e compartilhar", Modifier.fillMaxWidth()) {
-            guardar()
-            Postagem.foto = foto
-            Postagem.pagina = maxOf(arte, 0)
-            Postagem.cartaz = cartazDe(Repositorio.dados, id)
-            fechar()
-        }
+        Box(Modifier.padding(horizontal = 16.dp, vertical = 10.dp)) { BotaoGrande("Salvar") { guardar(); fechar() } }
     }
+
+    if (escolherFoto) AlertDialog(
+        onDismissRequest = { escolherFoto = false },
+        title = { Text("Foto do treino") },
+        text = {
+            Column {
+                Linha("Tirar foto", "›") {
+                    escolherFoto = false
+                    runCatching { camera.launch(daCamera) }.onFailure { Repositorio.aviso = "Não achei um aplicativo de câmera." }
+                }
+                Linha("Escolher da galeria", "›") {
+                    escolherFoto = false
+                    galeria.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+                }
+                if (foto != null) Linha("Remover a foto", "›") { escolherFoto = false; foto = null; mudouFoto = true }
+            }
+        },
+        confirmButton = { TextButton(onClick = { escolherFoto = false }) { Text("Cancelar") } },
+    )
 }

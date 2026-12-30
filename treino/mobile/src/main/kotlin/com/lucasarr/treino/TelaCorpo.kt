@@ -120,6 +120,11 @@ fun TelaCorpo() {
                     CampoNumero("Peso de hoje (kg)", peso, Modifier.weight(1f)) { peso = it }
                     BotaoMenor("Salvar") { lerNumero(peso)?.takeIf { it > 0 }?.let { Acoes.registrarPeso(it); peso = "" } }
                 }
+                val altura = d.ajustes.alturaCm
+                if (altura != null && pesos.isNotEmpty()) {
+                    val imc = pesos.last().kg / (altura / 100.0 * (altura / 100.0))
+                    Suave("Altura $altura cm • IMC ${numero(Math.round(imc * 10) / 10.0)}")
+                }
                 Grafico(pesos.map { diaDe(it.data) to it.kg }, "kg")
                 pesos.asReversed().take(5).forEach { p ->
                     Row(verticalAlignment = Alignment.CenterVertically) {

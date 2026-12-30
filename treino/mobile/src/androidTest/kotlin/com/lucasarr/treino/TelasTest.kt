@@ -122,7 +122,8 @@ class TelasTest {
             foto("07-resumo-dor")
             tocar("Salvar treino")
             foto("07a-registrar")
-            tocar("Salvar e compartilhar")
+            rolar()
+            tocar("Outros formatos e cores")
             foto("07b-postar", 4000)
             // Guarda também as imagens finais, para conferir o desenho.
             instrumento.runOnMainSync {
@@ -152,7 +153,7 @@ class TelasTest {
             }
             // Troca de aba e volta, para a lista começar do alto com o cardio recém-criado.
             tocar("Treinos")
-            tocar("Diário")
+            tocar("Atividades")
             foto("09f-diario")
             instrumento.runOnMainSync {
                 val c = Repositorio.dados.cardios.last()
@@ -162,11 +163,13 @@ class TelasTest {
             foto("09g-diario")
             tocar("Corrida leve no fim da tarde. Perna respondeu bem.")
             foto("09h-registrar")
-            aparelho.findObject(By.desc("Percurso / músculos")).click()
+            repeat(3) {
+                val y = aparelho.displayHeight * 45 / 100
+                aparelho.swipe(aparelho.displayWidth * 80 / 100, y, aparelho.displayWidth * 20 / 100, y, 15)
+                Thread.sleep(900)
+            }
             foto("09i-arte", 3000)
-            rolar()
-            foto("09i2-arte")
-            tocar("Salvar no diário")
+            tocar("Salvar")
             foto("09j-diario-arte", 3000)
             tocar("Treinos")
             foto("09-progresso")
@@ -199,6 +202,10 @@ class TelasTest {
             instrumento.runOnMainSync { Acoes.ajustar { it.copy(cor = CorTema.VERDE) } }
             desc("Perfil").click()
             foto("10-perfil")
+            instrumento.runOnMainSync { Conta.telaAberta = true }
+            foto("10b-conta")
+            instrumento.runOnMainSync { Conta.telaAberta = false }
+            Thread.sleep(900)
             rolar()
             Thread.sleep(1500)
             desc("Outra cor").click()

@@ -72,7 +72,7 @@ internal fun abrirFoto(context: Context, uri: Uri): Bitmap? = runCatching {
     }
 }.getOrNull()
 
-private fun compartilhar(context: Context, imagem: Bitmap) {
+internal fun compartilhar(context: Context, imagem: Bitmap) {
     val pasta = File(context.cacheDir, "postar").apply { mkdirs() }
     pasta.listFiles()?.forEach { it.delete() }
     val arquivo = File(pasta, "treino-${agora()}.png")
@@ -83,7 +83,7 @@ private fun compartilhar(context: Context, imagem: Bitmap) {
     context.startActivity(Intent.createChooser(envio, "Postar treino"))
 }
 
-private fun salvarNaGaleria(context: Context, imagem: Bitmap): Boolean = runCatching {
+internal fun salvarNaGaleria(context: Context, imagem: Bitmap): Boolean = runCatching {
     val dados = ContentValues().apply {
         put(MediaStore.Images.Media.DISPLAY_NAME, "treino-${agora()}.png")
         put(MediaStore.Images.Media.MIME_TYPE, "image/png")
