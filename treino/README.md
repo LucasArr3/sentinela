@@ -15,3 +15,4 @@ A chave nunca entra no código.
 - Celular: baixe `treino-celular.apk` no release `treino-latest`.
 - Relógio: `treino-relogio.apk`, instalado por depuração sem fio. Use a mesma versão nos dois.
 - Visual do descanso: escolha em Perfil → Descanso no relógio (ou nas opções do relógio). São 11 estilos, com tamanho, cor, negrito e formato da série à escolha.
+- Estilos: Original, Compacto, Colorido, Destaque branco, Só a série, Anel das séries, Botões nas laterais, Limpo, Mostrador, Com a figura e Meia-lua.
