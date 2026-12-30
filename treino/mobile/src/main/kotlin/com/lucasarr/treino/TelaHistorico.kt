@@ -1,6 +1,11 @@
 package com.lucasarr.treino
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -40,26 +45,31 @@ fun TelaHistorico() {
     var aberta by rememberSaveable { mutableStateOf<String?>(null) }
     var exercicio by rememberSaveable { mutableStateOf<String?>(null) }
     var apagar by remember { mutableStateOf<String?>(null) }
+    var medida by rememberSaveable { mutableStateOf(Medida.CARGA) }
 
     LazyColumn(Modifier.fillMaxSize().padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        item { Resumos(d) }
         item { Calendario(d) }
         item { Titulo("Recordes e gráficos") }
         if (series.isEmpty()) item { Suave("Os recordes aparecem depois do primeiro treino.") }
         items(series.groupBy { it.exercicioId }.entries.sortedBy { it.value.last().nomeExercicio }, key = { "r" + it.key }) { (id, lista) ->
             val maisPesada = lista.maxWith(compareBy<Serie> { it.cargaKg }.thenBy { it.reps })
             val melhor1rm = lista.maxOf { Regras.umRmEstimado(it.cargaKg, it.reps) }
+            val melhorSerie = lista.maxBy { it.cargaKg * it.reps }
             Cartao(Modifier.clickable { exercicio = if (exercicio == id) null else id }) {
                 Text(lista.last().nomeExercicio, fontWeight = FontWeight.Bold, fontSize = 16.sp)
                 Suave("Maior carga: ${numero(maisPesada.cargaKg)} kg × ${maisPesada.reps}")
                 if (melhor1rm > 0) Suave("Força máxima estimada (1 repetição): ${melhor1rm.toInt()} kg")
                 if (exercicio == id) {
+                    if (melhorSerie.cargaKg > 0) Suave("Melhor série: ${numero(melhorSerie.cargaKg)} kg × ${melhorSerie.reps}")
+                    Seletor(Medida.entries.map { it to it.nome }, medida) { medida = it }
                     Grafico(
                         lista.groupBy { it.sessaoId }.values
-                            .map { s -> diaDe(s.first().feitaEm) to s.maxOf { it.cargaKg } }
+                            .map { s -> diaDe(s.first().feitaEm) to medida.valor(s) }
                             .sortedBy { it.first },
-                        "kg",
+                        medida.unidade,
                     )
-                }
+                } else Suave("Toque para ver o gráfico")
             }
         }
         item { Titulo("Treinos feitos") }
@@ -69,7 +79,7 @@ fun TelaHistorico() {
             Cartao(Modifier.clickable { aberta = if (aberta == s.id) null else s.id }) {
                 val minutos = ((s.fim ?: s.inicio) - s.inicio) / 60000
                 Text("${Grupos.nome(s.letra)} • ${data(diaDe(s.inicio))}", fontWeight = FontWeight.Bold, fontSize = 17.sp)
-                Suave("${daSessao.size} séries • $minutos min")
+                Suave("${daSessao.size} séries • $minutos min • ${numero(daSessao.sumOf { it.cargaKg * it.reps })} kg")
                 val medidas = listOfNotNull(s.fcMedia?.let { "♥ média $it" }, s.kcal?.let { "$it kcal" })
                 if (medidas.isNotEmpty()) Suave(medidas.joinToString(" • "))
                 if (s.dores.isNotEmpty()) Suave("Dor: " + s.dores.entries.joinToString { "${it.key.lowercase()} ${if (it.value > 1) "forte" else "leve"}" })
@@ -138,5 +148,95 @@ private fun Calendario(d: Dados) {
             }
         }
         Suave(if (plantao == null) "Cor do app: dias que você treinou." else "Laranja: plantão. Cor do app: treinou.")
+    }
+}
+
+private enum class Medida(val nome: String, val unidade: String, val valor: (List<Serie>) -> Double) {
+    CARGA("Carga", "kg", { s -> s.maxOf { it.cargaKg } }),
+    FORCA("Força", "kg", { s -> Math.round(s.maxOf { Regras.umRmEstimado(it.cargaKg, it.reps) }).toDouble() }),
+    VOLUME("Volume", "kg", { s -> s.sumOf { it.cargaKg * it.reps } }),
+    REPS("Reps", "reps", { s -> s.sumOf { it.reps }.toDouble() }),
+}
+
+/** Totais do período, evolução semana a semana e séries por músculo. */
+@Composable
+private fun Resumos(d: Dados) {
+    var dias by rememberSaveable { mutableIntStateOf(28) }
+    var medida by rememberSaveable { mutableIntStateOf(0) }
+    val todas = Estatisticas.concluidas(d)
+    val periodo = todas.filter { dias == 0 || diaDe(it.inicio) > hoje() - dias }
+    val totais = Estatisticas.totais(d, periodo)
+
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Titulo("Resumo")
+        Seletor(listOf(28 to "4 semanas", 91 to "3 meses", 0 to "Tudo"), dias) { dias = it }
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Total("Treinos", "${totais.treinos}", Modifier.weight(1f))
+            Total("Tempo", if (totais.minutos < 60) "${totais.minutos} min" else "${totais.minutos / 60} h ${totais.minutos % 60}", Modifier.weight(1f))
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Total("Volume", "${totais.volumeKg.toLong()} kg", Modifier.weight(1f))
+            Total("Séries", "${totais.series}", Modifier.weight(1f))
+        }
+
+        Cartao {
+            Text("Últimas 8 semanas", fontWeight = FontWeight.Bold)
+            Seletor(listOf(0 to "Volume", 1 to "Tempo", 2 to "Séries"), medida) { medida = it }
+            val atual = Meta.semana(hoje())
+            val valores = (7 downTo 0).map { atras ->
+                val semana = atual - atras
+                val t = Estatisticas.totais(d, todas.filter { Meta.semana(diaDe(it.inicio)) == semana })
+                val valor = when (medida) { 0 -> t.volumeKg; 1 -> t.minutos.toDouble(); else -> t.series.toDouble() }
+                // Domingo que abre a semana.
+                (semana * 7 - 4) to valor
+            }
+            Barras(valores, listOf("kg", "min", "séries")[medida])
+        }
+
+        Cartao {
+            Text("Séries por músculo", fontWeight = FontWeight.Bold)
+            val musculos = Estatisticas.porMusculo(Estatisticas.series(d, periodo))
+            if (musculos.isEmpty()) Suave("Sem séries neste período.")
+            val maximo = musculos.firstOrNull()?.second ?: 1
+            musculos.forEach { (nome, quantas) ->
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(nome, Modifier.width(128.dp), fontSize = 13.sp, maxLines = 1)
+                    Box(Modifier.weight(1f).height(10.dp).background(Cores.botao, RoundedCornerShape(5.dp))) {
+                        Box(Modifier.fillMaxWidth(quantas.toFloat() / maximo).fillMaxHeight().background(Cores.destaque, RoundedCornerShape(5.dp)))
+                    }
+                    Text("$quantas", Modifier.width(36.dp), textAlign = TextAlign.End, fontSize = 13.sp)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun Total(rotulo: String, valor: String, modifier: Modifier) {
+    Column(
+        modifier.background(Cores.cartao, RoundedCornerShape(16.dp)).padding(vertical = 12.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Text(valor, fontSize = 22.sp, fontWeight = FontWeight.ExtraBold)
+        Suave(rotulo)
+    }
+}
+
+@Composable
+private fun Barras(valores: List<Pair<Long, Double>>, unidade: String) {
+    val maior = valores.maxOf { it.second }
+    Suave("Esta semana: ${numero(valores.last().second)} $unidade • Melhor: ${numero(maior)} $unidade")
+    Row(Modifier.fillMaxWidth().height(110.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.Bottom) {
+        valores.forEach { (_, v) ->
+            val parte = if (maior > 0) (v / maior).toFloat() else 0f
+            Box(
+                Modifier.weight(1f).fillMaxHeight(parte.coerceAtLeast(0.03f))
+                    .background(if (v > 0) Cores.destaque else Cores.botao, RoundedCornerShape(6.dp)),
+            )
+        }
+    }
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+        Suave(dataCurta(valores.first().first))
+        Suave(dataCurta(valores.last().first))
     }
 }

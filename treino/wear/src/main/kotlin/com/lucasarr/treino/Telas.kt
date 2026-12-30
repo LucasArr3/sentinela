@@ -52,6 +52,7 @@ import kotlinx.coroutines.launch
 
 private val cinza = Color(0xFF8B93A1)
 private val botao = Color(0xFF20242D)
+private val vermelho = Color(0xFFFF8F8F)
 private val destaque get() = Color(Repositorio.dados.ajustes.cor.destaque)
 private val corDescanso get() = Color(Repositorio.dados.ajustes.cor.descanso)
 
@@ -343,6 +344,8 @@ private fun Treinando(sessao: Sessao) {
                         pagina == 1 -> ComoFazerNoPulso(ex)
                         pagina == 2 -> Lista {
                             titulo(ex?.nome ?: "Opções")
+                            item { Pilula("Concluir treino", Modifier.fillMaxWidth(0.85f), destaque) { painel = Painel.FIM } }
+                            item { Pilula("Descartar treino", Modifier.fillMaxWidth(0.85f), vermelho) { painel = Painel.DESCARTAR } }
                             if (ex != null) {
                                 item { Cartao("Adicionar série") { Acoes.adicionarSerie(sessao.id, ex.id); voltarAoTreino() } }
                                 item {
@@ -357,8 +360,6 @@ private fun Treinando(sessao: Sessao) {
                             }
                             item { Cartao("Adicionar exercício") { painel = Painel.ADICIONAR } }
                             item { Cartao("Ver exercícios") { painel = Painel.LISTA } }
-                            item { Pilula("Concluir treino", Modifier.fillMaxWidth(0.85f), destaque) { painel = Painel.FIM } }
-                            item { Pilula("Descartar treino") { painel = Painel.DESCARTAR } }
                         }
 
                         falta > 0 -> {

@@ -37,6 +37,26 @@ class TelasTest {
     private fun desc(texto: String) =
         aparelho.wait(Until.findObject(By.desc(texto)), 20_000).also { assertNotNull("Não achei: $texto", it) }
 
+    /** Treinos inventados nas semanas anteriores, só para os gráficos aparecerem na foto. */
+    private fun semear() = Repositorio.mudar { d ->
+        val dia = 86_400_000L
+        val novas = (1..12).map { i ->
+            val inicio = System.currentTimeMillis() - i * 4 * dia
+            Sessao("teste$i", LETRAS[i % 4], inicio, fim = inicio + (40 + i) * 60_000L)
+        }
+        val series = novas.flatMapIndexed { i, s ->
+            d.treinos.first { it.letra == s.letra }.exercicios.flatMap { ex ->
+                (1..3).map { n -> Serie(s.id, ex.id, n, ex.nome, 40.0 - i * 2, 10, s.inicio) }
+            }
+        }
+        d.copy(sessoes = d.sessoes + novas, series = d.series + series)
+    }
+
+    private fun rolar() {
+        val x = aparelho.displayWidth / 2
+        aparelho.swipe(x, aparelho.displayHeight * 78 / 100, x, aparelho.displayHeight * 22 / 100, 60)
+    }
+
     @Test fun fotografarTelas() {
         ActivityScenario.launch(MainActivity::class.java).use {
             aparelho.wait(Until.findObject(By.text("Iniciar")), 30_000)
@@ -65,7 +85,12 @@ class TelasTest {
             desc("Início").click()
             foto("08-inicio-depois")
             desc("Progresso").click()
+            semear()
             foto("09-progresso")
+            rolar()
+            foto("09b-progresso")
+            rolar()
+            foto("09c-progresso")
             desc("Perfil").click()
             foto("10-perfil")
         }

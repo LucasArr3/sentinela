@@ -152,6 +152,7 @@ private fun TreinoAberto(d: Dados, sessao: Sessao) {
     Column(Modifier.fillMaxSize()) {
         Row(Modifier.fillMaxWidth().padding(start = 18.dp, end = 14.dp, top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             Text("Treino ${sessao.letra}", Modifier.weight(1f), fontSize = 24.sp, fontWeight = FontWeight.ExtraBold)
+            TextButton(onClick = { descartar = true }) { Text("Descartar", color = Color(0xFFFF8F8F), fontWeight = FontWeight.Bold) }
             Button(onClick = { concluir = true }) { Text("Concluir", fontWeight = FontWeight.ExtraBold) }
         }
         Numeros(d, sessao)
