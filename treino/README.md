@@ -16,3 +16,8 @@ A chave nunca entra no código.
 - Relógio: `treino-relogio.apk`, instalado por depuração sem fio. Use a mesma versão nos dois.
 - Visual do descanso: escolha em Perfil → Descanso no relógio (ou nas opções do relógio). São 11 estilos, com tamanho, cor, negrito e formato da série à escolha.
 - Estilos: Original, Compacto, Colorido, Destaque branco, Só a série, Anel das séries, Botões nas laterais, Limpo, Mostrador, Com a figura e Meia-lua.
+
+## Para qualquer pessoa
+- Instalação nova começa sem treino: o app faz 6 perguntas e sugere um programa (regras fixas, sem internet), ou a pessoa monta o seu.
+- Biblioteca com cerca de 290 exercícios, com busca por nome, músculo ou aparelho.
+- No relógio: cardio (corrida leve ou caminhada) com tempo, batimentos, calorias e distância estimada.

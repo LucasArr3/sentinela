@@ -32,6 +32,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -43,6 +44,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -84,8 +86,8 @@ private fun App() {
     // Quem ainda não tem treino responde as perguntas ou monta o seu.
     var montando by rememberSaveable { mutableStateOf(Repositorio.dados.fichas.isEmpty()) }
     if (montando) {
-        Box(Modifier.fillMaxSize().background(Cores.fundo).systemBarsPadding().imePadding()) {
-            TelaMontar { montando = false }
+        Surface(Modifier.fillMaxSize(), color = Cores.fundo, contentColor = Color.White) {
+            Box(Modifier.systemBarsPadding().imePadding()) { TelaMontar { montando = false } }
         }
         Aviso()
         return
