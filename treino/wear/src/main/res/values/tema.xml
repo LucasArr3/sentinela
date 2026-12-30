@@ -3,6 +3,8 @@
         <item name="android:windowBackground">@color/fundo</item>
         <item name="android:statusBarColor">@color/fundo</item>
         <item name="android:navigationBarColor">@color/fundo</item>
+        <!-- Deslizar troca de página; para sair, use o botão do relógio. -->
+        <item name="android:windowSwipeToDismiss">false</item>
     </style>
     <color name="fundo">#000000</color>
 </resources>

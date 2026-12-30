@@ -33,17 +33,31 @@ class TelasTest {
         Thread.sleep(900)
     }
 
+    private fun deslizar() {
+        val y = aparelho.displayHeight / 2
+        aparelho.swipe(aparelho.displayWidth * 85 / 100, y, aparelho.displayWidth * 15 / 100, y, 12)
+        Thread.sleep(900)
+    }
+
     @Test fun fotografarTelas() {
         ActivityScenario.launch(MainActivity::class.java).use {
-            aparelho.wait(Until.findObject(By.text("▶ Iniciar")), 30_000)
-            foto("relogio-1-comecar")
-            tocar("▶ Iniciar")
-            foto("relogio-2-serie")
+            aparelho.wait(Until.findObject(By.text("Peito e tríceps")), 30_000)
+            foto("relogio-1-treinos")
+            tocar("Peito e tríceps")
+            foto("relogio-2-exercicios")
+            tocar("▶ Iniciar treino")
+            foto("relogio-3-serie")
             tocar("Concluir")
-            foto("relogio-3-descanso")
-            tocar("Pular")
-            tocar("Exercícios")
-            foto("relogio-4-lista")
+            foto("relogio-4-descanso")
+            repeat(3) {
+                tocar("Pular")
+                tocar("Concluir")
+            }
+            foto("relogio-5-proximo")
+            deslizar()
+            foto("relogio-6-como-fazer")
+            deslizar()
+            foto("relogio-7-opcoes")
         }
     }
 }

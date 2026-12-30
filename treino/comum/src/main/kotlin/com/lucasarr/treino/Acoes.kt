@@ -58,6 +58,16 @@ object Acoes {
         d.copy(sessoes = d.sessoes.map { if (it.id == sessaoId) it.copy(dores = dores.filterValues { v -> v > 0 }, atualizadoEm = agora()) else it })
     }
 
+    /** Exercício do catálogo com os valores padrão. */
+    fun novoExercicio(g: Guia) = Exercicio(g.id, g.nome, 3, 10, 12, 75)
+
+    fun adicionarSerie(sessaoId: String, exercicioId: String) = repo.mudar { d ->
+        d.copy(sessoes = d.sessoes.map {
+            if (it.id != sessaoId) it
+            else it.copy(extras = it.extras + (exercicioId to (it.extras[exercicioId] ?: 0) + 1), atualizadoEm = agora())
+        })
+    }
+
     fun apagarSessao(id: String) = repo.mudar { d ->
         d.copy(
             sessoes = d.sessoes.map { if (it.id == id) it.copy(apagada = true, atualizadoEm = agora()) else it },

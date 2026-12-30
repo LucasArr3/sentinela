@@ -29,6 +29,20 @@ object Regras {
     fun aquecimentos(d: Dados, sessaoId: String, exercicioId: String): List<Serie> =
         d.series.filter { it.sessaoId == sessaoId && it.exercicioId == exercicioId && !it.apagada && it.numero < 0 }
 
+    fun previstas(sessao: Sessao, ex: Exercicio): Int = ex.series + (sessao.extras[ex.id] ?: 0)
+
+    fun completo(d: Dados, sessao: Sessao, ex: Exercicio): Boolean =
+        seriesDaSessao(d, sessao.id).count { it.exercicioId == ex.id } >= previstas(sessao, ex)
+
+    /** O que vem agora: o exercício preferido, se ainda faltar série, senão o primeiro incompleto. */
+    fun proximaSerie(d: Dados, sessao: Sessao, preferido: String? = null): Pair<Exercicio, Int>? {
+        val lista = d.treinos.first { it.letra == sessao.letra }.exercicios
+        val ex = lista.firstOrNull { it.id == preferido && !completo(d, sessao, it) }
+            ?: lista.firstOrNull { !completo(d, sessao, it) } ?: return null
+        val feitas = seriesDaSessao(d, sessao.id).filter { it.exercicioId == ex.id }.map { it.numero }.toSet()
+        return ex to (generateSequence(1) { it + 1 }.first { it !in feitas })
+    }
+
     /** Carga e repetições da última vez que esta série do exercício foi feita. */
     fun ultimaVez(d: Dados, exercicioId: String, numero: Int, foraDaSessao: String?): Serie? {
         val anteriores = d.series.filter { !it.apagada && it.numero > 0 && it.exercicioId == exercicioId && it.sessaoId != foraDaSessao }

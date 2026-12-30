@@ -41,6 +41,8 @@ data class Sessao(
     val fcMax: Int? = null,
     /** Dor sentida no treino, por parte do corpo: 1 leve, 2 forte. */
     val dores: Map<String, Int> = emptyMap(),
+    /** Séries a mais pedidas só neste treino, por exercício. */
+    val extras: Map<String, Int> = emptyMap(),
 )
 
 /** O id é fixo por sessão, exercício e série: celular e relógio nunca duplicam a mesma série. */
