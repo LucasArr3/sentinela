@@ -35,6 +35,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -49,6 +50,8 @@ fun TelaPerfil() {
     val context = LocalContext.current
     var escolher by remember { mutableStateOf<String?>(null) }
     var nome by remember { mutableStateOf(ajustes.nome) }
+    var visual by rememberSaveable { mutableStateOf(false) }
+    val rolagem = rememberScrollState()
     val escolherFoto = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri: Uri? ->
         if (uri != null && !Foto.salvar(context, uri)) Repositorio.aviso = "Não foi possível usar essa foto."
     }
@@ -69,7 +72,12 @@ fun TelaPerfil() {
         }.getOrDefault("Este arquivo não é um backup válido.")
     }
 
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 18.dp)) {
+    if (visual) {
+        TelaDescansoRelogio { visual = false }
+        return
+    }
+
+    Column(Modifier.fillMaxSize().verticalScroll(rolagem).padding(horizontal = 18.dp)) {
         Spacer(Modifier.height(16.dp))
         Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
             Box(Modifier.clickable { escolherFoto.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }) { Avatar(104) }
@@ -97,7 +105,7 @@ fun TelaPerfil() {
             Acoes.ajustar { it.copy(menuNoAlto = m) }
         }
         Secao("Descanso no relógio")
-        EstilosDoRelogio(ajustes)
+        Linha("Estilo e personalização", "${ajustes.estiloDescanso.nome} ›") { visual = true }
         Secao("Cor (vale também no relógio)")
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
             CorTema.entries.forEach { c ->

@@ -94,9 +94,13 @@ class TelasTest {
             desc("Perfil").click()
             foto("10-perfil")
             rolar()
+            tocar("Estilo e personalização")
             foto("11-visuais")
             rolar()
             foto("12-visuais")
+            rolar()
+            rolar()
+            foto("13-personalizar")
         }
     }
 }

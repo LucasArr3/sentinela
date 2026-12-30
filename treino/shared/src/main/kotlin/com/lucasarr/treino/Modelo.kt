@@ -111,7 +111,13 @@ data class Ajustes(
     val metaSemanal: Int = 3,
     /** Hora do lembrete diário; vazio = desligado. */
     val lembreteHora: Int? = null,
-    val estiloDescanso: EstiloDescanso = EstiloDescanso.DISCRETO,
+    val estiloDescanso: EstiloDescanso = EstiloDescanso.ORIGINAL,
+    /** Personalização das informações do descanso, por cima do estilo. */
+    val tamanhoTexto: TamanhoTexto = TamanhoTexto.NORMAL,
+    val corTexto: CorTexto = CorTexto.ESTILO,
+    val negritoTexto: NegritoTexto = NegritoTexto.ESTILO,
+    val formatoSerie: FormatoSerie = FormatoSerie.ESTILO,
+    val mostrarCarga: Boolean = true,
 )
 
 @Serializable

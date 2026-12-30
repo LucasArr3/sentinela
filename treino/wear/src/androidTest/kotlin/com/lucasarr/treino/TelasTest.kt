@@ -33,6 +33,13 @@ class TelasTest {
         Thread.sleep(900)
     }
 
+    private fun pular() {
+        val alvo = aparelho.wait(Until.findObject(By.desc("Pular")), 20_000)
+        assertNotNull("Não achei: Pular", alvo)
+        alvo.click()
+        Thread.sleep(900)
+    }
+
     private fun deslizar() {
         val y = aparelho.displayHeight / 2
         aparelho.swipe(aparelho.displayWidth * 85 / 100, y, aparelho.displayWidth * 15 / 100, y, 12)
@@ -50,7 +57,7 @@ class TelasTest {
             tocar("Concluir")
             foto("relogio-4-descanso")
             repeat(3) {
-                tocar("Pular")
+                pular()
                 tocar("Concluir")
             }
             foto("relogio-5-proximo")
@@ -58,13 +65,13 @@ class TelasTest {
                 Acoes.ajustar { it.copy(estiloDescanso = e) }
                 foto("relogio-estilo-novo-${e.ordinal}")
             }
-            tocar("Pular")
+            pular()
             tocar("Concluir")
             EstiloDescanso.entries.forEach { e ->
                 Acoes.ajustar { it.copy(estiloDescanso = e) }
                 foto("relogio-estilo-serie-${e.ordinal}")
             }
-            Acoes.ajustar { it.copy(estiloDescanso = EstiloDescanso.DISCRETO) }
+            Acoes.ajustar { it.copy(estiloDescanso = EstiloDescanso.ORIGINAL) }
             deslizar()
             foto("relogio-6-como-fazer")
             deslizar()

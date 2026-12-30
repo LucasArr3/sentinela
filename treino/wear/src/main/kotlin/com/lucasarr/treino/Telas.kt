@@ -8,6 +8,12 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.graphics.nativeCanvas
+import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -54,35 +60,27 @@ private val cinza = Color(0xFF8B93A1)
 private val botao = Color(0xFF20242D)
 private val vermelho = Color(0xFFFF8F8F)
 private val destaque get() = Color(Repositorio.dados.ajustes.cor.destaque)
-private val corDescanso get() = Color(Repositorio.dados.ajustes.cor.descanso)
 
 @Composable
-private fun Pilula(texto: String, modifier: Modifier = Modifier, cor: Color = botao, lado: Int = 12, aoTocar: () -> Unit) {
+private fun Pilula(texto: String, modifier: Modifier = Modifier, cor: Color = botao, aoTocar: () -> Unit) {
     Text(
         texto,
-        modifier.background(cor, RoundedCornerShape(30.dp)).clickable(onClick = aoTocar).padding(horizontal = lado.dp, vertical = 7.dp),
+        modifier.background(cor, RoundedCornerShape(30.dp)).clickable(onClick = aoTocar).padding(horizontal = 12.dp, vertical = 7.dp),
         color = if (cor == botao) Color.White else Color.Black,
         fontSize = 14.sp, fontWeight = FontWeight.ExtraBold, textAlign = TextAlign.Center, maxLines = 1,
     )
 }
 
-@Composable
-private fun Redondo(sinal: String, aoTocar: () -> Unit) {
-    Box(Modifier.size(28.dp).background(botao, CircleShape).clickable(onClick = aoTocar), contentAlignment = Alignment.Center) {
-        Text(sinal, color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.Bold)
-    }
-}
-
 /** Anel em volta da tela: progresso do treino ou do descanso. */
 @Composable
-private fun Anel(parte: Float, cor: Color, aberto: Boolean = false) {
-    val inicio = if (aberto) 130f else -90f
-    val volta = if (aberto) 280f else 360f
+private fun Anel(parte: Float, cor: Color) {
+    val inicio = -90f
+    val volta = 360f
     Canvas(Modifier.fillMaxSize().padding(5.dp)) {
         val traco = Stroke(6.dp.toPx(), cap = StrokeCap.Round)
         val tamanho = Size(size.width - traco.width, size.height - traco.width)
         val canto = Offset(traco.width / 2, traco.width / 2)
-        drawArc(if (aberto) cor.copy(alpha = 0.22f) else botao, inicio, volta, false, canto, tamanho, style = traco)
+        drawArc(botao, inicio, volta, false, canto, tamanho, style = traco)
         drawArc(cor, inicio, volta * parte.coerceIn(0f, 1f), false, canto, tamanho, style = traco)
     }
 }
@@ -375,43 +373,20 @@ private fun Treinando(sessao: Sessao) {
                         }
 
                         falta > 0 -> {
-                            Anel((Descanso.fim - relogio).toFloat() / Descanso.total, corDescanso, aberto = true)
                             // O nome do exercício só aparece quando o anterior acabou.
                             val mudou = ex != null && feitas.maxByOrNull { it.atualizadoEm }?.let { it.exercicioId != ex.id } == true
-                            Centro {
-                                Sync.aoVivo.fc?.let { Text("♥ $it", color = Color(0xFFFF5A5F), fontSize = 12.sp, lineHeight = 13.sp) }
-                                Text("%02d:%02d".format(falta / 60, falta % 60), color = Color.White, fontSize = 32.sp, lineHeight = 36.sp, fontWeight = FontWeight.ExtraBold)
-                                if (ex != null) {
-                                    val aSeguir = ASeguir(
-                                        mudou, ex.nome, numeroDaSerie, previstas, numero(carga), reps,
-                                        ex.repsMin, ex.repsMax, ex.emSegundos,
-                                    )
-                                    PainelDescanso.linhas(d.ajustes.estiloDescanso, aSeguir).forEach { l ->
-                                        Text(
-                                            l.texto, Modifier.padding(horizontal = 16.dp),
-                                            color = when (l.cor) {
-                                                CorLinha.CINZA -> cinza
-                                                CorLinha.CLARO -> Color(0xFFD5DAE3)
-                                                CorLinha.BRANCO -> Color.White
-                                                CorLinha.DESTAQUE -> destaque
-                                            },
-                                            fontSize = l.tamanho.sp, lineHeight = (l.tamanho + 2).sp,
-                                            fontWeight = if (l.negrito) FontWeight.ExtraBold else FontWeight.Normal,
-                                            textAlign = TextAlign.Center, maxLines = l.linhas, overflow = TextOverflow.Ellipsis,
-                                        )
-                                    }
-                                }
-                                Row(
-                                    Modifier.padding(top = 3.dp),
-                                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                ) {
-                                    Redondo("−") { Descanso.somar(context, -15) }
-                                    Text("15s", color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Bold)
-                                    Redondo("+") { Descanso.somar(context, 15) }
-                                }
-                                Pilula("Pular", Modifier.padding(top = 2.dp), lado = 20) { Descanso.cancelar(context) }
-                            }
+                            val aSeguir = ASeguir(
+                                mudou, ex?.nome ?: "Última série feita", numeroDaSerie, previstas, numero(carga), reps,
+                                ex?.repsMin ?: 0, ex?.repsMax ?: 0, ex?.emSegundos == true,
+                            )
+                            val estado = EstadoDescanso(
+                                "%02d:%02d".format(falta / 60, falta % 60),
+                                (Descanso.fim - relogio).toFloat() / Descanso.total,
+                                Sync.aoVivo.fc,
+                                ex?.let { quantas(it) } ?: 0,
+                                if (ex == null) aSeguir.copy(novo = true) else aSeguir,
+                            )
+                            TelaDoDescanso(ex?.id, PainelDescanso.montar(d.ajustes.estiloDescanso, d.ajustes, estado))
                         }
 
                         ex == null -> Centro {
@@ -476,6 +451,37 @@ private fun Estilos(pronto: () -> Unit) {
             }
         }
         item { Pilula("Voltar", aoTocar = pronto) }
+    }
+}
+
+/** O desenho escolhido, com os botões tocáveis por cima. */
+@Composable
+private fun TelaDoDescanso(exercicioId: String?, tela: TelaDescanso) {
+    val context = LocalContext.current
+    val tema = Repositorio.dados.ajustes.cor
+    val figura = remember(exercicioId) { exercicioId?.let { DesenhoDescanso.figura(context, it) } }
+    BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+        val lado = minOf(maxWidth, maxHeight)
+        val unidade = lado / PainelDescanso.LADO
+        Box(Modifier.size(lado)) {
+            Canvas(Modifier.fillMaxSize()) {
+                drawIntoCanvas { DesenhoDescanso.pintar(it.nativeCanvas, size.minDimension, tela, tema, figura) }
+            }
+            tela.toques.forEach { t ->
+                Box(
+                    Modifier.offset(unidade * t.x, unidade * t.y)
+                        .size(unidade * t.largura, unidade * t.altura)
+                        .semantics { contentDescription = t.acao.rotulo }
+                        .clickable {
+                            when (t.acao) {
+                                AcaoDescanso.MENOS -> Descanso.somar(context, -15)
+                                AcaoDescanso.MAIS -> Descanso.somar(context, 15)
+                                AcaoDescanso.PULAR -> Descanso.cancelar(context)
+                            }
+                        },
+                )
+            }
+        }
     }
 }
 
