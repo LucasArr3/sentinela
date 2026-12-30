@@ -85,7 +85,15 @@ data class Cardio(
     /** Medidos pelo relógio; vazios no registro manual. */
     val kcal: Int? = null,
     val fcMedia: Int? = null,
-)
+    /** Tempo em movimento, sem as pausas. */
+    val segundos: Int = 0,
+    /** Caminho do GPS, compactado (ver [Rota]). */
+    val rota: String = "",
+    /** Segundos gastos em cada quilômetro completo. */
+    val parciais: List<Int> = emptyList(),
+) {
+    val duracaoSegundos: Int get() = if (segundos > 0) segundos else minutos * 60
+}
 
 @Serializable
 data class Peso(

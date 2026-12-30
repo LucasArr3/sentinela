@@ -17,7 +17,8 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         Sync.ligar(applicationContext)
-        val permissoes = mutableListOf(Manifest.permission.BODY_SENSORS, Manifest.permission.ACTIVITY_RECOGNITION)
+        Automatico.aplicar(applicationContext)
+        val permissoes = mutableListOf(Manifest.permission.BODY_SENSORS, Manifest.permission.ACTIVITY_RECOGNITION, Manifest.permission.ACCESS_FINE_LOCATION)
         if (Build.VERSION.SDK_INT >= 33) permissoes += Manifest.permission.POST_NOTIFICATIONS
         pedir.launch(permissoes.toTypedArray())
         setContent { MaterialTheme(colorScheme = darkColorScheme()) { Relogio() } }

@@ -47,7 +47,7 @@ fun TelaCorpo() {
             Titulo("Cardio")
             Cartao {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    listOf("Corrida leve", "Caminhada").forEach {
+                    listOf("Corrida leve", "Caminhada", "Bicicleta").forEach {
                         FilterChip(selected = tipo == it, onClick = { tipo = it }, label = { Text(it) })
                     }
                 }

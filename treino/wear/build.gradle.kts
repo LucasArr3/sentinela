@@ -44,6 +44,7 @@ dependencies {
     implementation("androidx.compose.material3:material3")
     implementation("androidx.activity:activity-compose:1.9.3")
     implementation("androidx.health:health-services-client:1.0.0")
+    implementation("com.google.android.gms:play-services-location:21.3.0")
     implementation("com.google.guava:guava:33.3.1-android")
     androidTestImplementation("androidx.test:runner:1.6.2")
     androidTestImplementation("androidx.test:core:1.6.1")

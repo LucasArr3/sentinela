@@ -4,7 +4,7 @@ m=$1
 adb install -r $m/build/outputs/apk/debug/$m-debug.apk
 adb install -r $m/build/outputs/apk/androidTest/debug/$m-debug-androidTest.apk
 if [ "$m" = wear ]; then
-  for p in BODY_SENSORS ACTIVITY_RECOGNITION; do adb shell pm grant com.lucasarr.treino android.permission.$p; done
+  for p in BODY_SENSORS ACTIVITY_RECOGNITION ACCESS_FINE_LOCATION; do adb shell pm grant com.lucasarr.treino android.permission.$p; done
 fi
 adb shell am instrument -w com.lucasarr.treino.test/androidx.test.runner.AndroidJUnitRunner | tee instrumento.log
 mkdir -p telas

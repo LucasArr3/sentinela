@@ -10,36 +10,30 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.content.pm.ServiceInfo
 import android.os.Build
+import android.os.Handler
 import android.os.IBinder
-import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
+import android.os.Looper
+import android.os.VibrationEffect
+import android.os.Vibrator
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.health.services.client.ExerciseUpdateCallback
 import androidx.health.services.client.HealthServices
 import androidx.health.services.client.data.Availability
 import androidx.health.services.client.data.DataType
 import androidx.health.services.client.data.ExerciseConfig
 import androidx.health.services.client.data.ExerciseLapSummary
+import androidx.health.services.client.data.ExerciseTrackedStatus
 import androidx.health.services.client.data.ExerciseType
 import androidx.health.services.client.data.ExerciseUpdate
 import com.lucasarr.treino.comum.R
-import kotlinx.coroutines.delay
+
+const val CORRIDA = "Corrida leve"
+const val CAMINHADA = "Caminhada"
+const val BICICLETA = "Bicicleta"
+
+fun Context.permitido(permissao: String) = checkSelfPermission(permissao) == PackageManager.PERMISSION_GRANTED
 
 /** Cardio em andamento. Fica guardado no relógio para não se perder se o app fechar. */
 object CardioEmAndamento {
@@ -47,11 +41,27 @@ object CardioEmAndamento {
         private set
     var inicio = 0L
         private set
+    var pausadoDesde by mutableStateOf(0L)
+        private set
+    private var parado = 0L
+
+    /** Começou sozinho e ainda não durou o bastante para avisar. */
+    var provisorio by mutableStateOf(false)
+        private set
+    var automatico = false
+        private set
+
+    /** Começou sozinho e a pessoa ainda não respondeu se quer mesmo gravar. */
+    var perguntando by mutableStateOf(false)
+        private set
+    val caminho = androidx.compose.runtime.mutableStateListOf<Rota.Ponto>()
     var fc by mutableStateOf<Int?>(null)
     var kcal by mutableStateOf<Int?>(null)
     var metros by mutableStateOf<Double?>(null)
-    var somaFc = 0L
-    var amostras = 0
+    var parciais by mutableStateOf<List<Int>>(emptyList())
+        private set
+    private var somaFc = 0L
+    private var amostras = 0
     private var carregado = false
 
     private fun guardado(context: Context) = context.getSharedPreferences("cardio", Context.MODE_PRIVATE)
@@ -61,33 +71,113 @@ object CardioEmAndamento {
         carregado = true
         val p = guardado(context)
         inicio = p.getLong("inicio", 0)
+        pausadoDesde = p.getLong("pausadoDesde", 0)
+        parado = p.getLong("parado", 0)
+        provisorio = p.getBoolean("provisorio", false)
+        automatico = p.getBoolean("automatico", false)
+        perguntando = p.getBoolean("perguntando", false)
+        caminho.clear()
+        caminho += Rota.decodificar(p.getString("rota", "") ?: "")
+        parciais = (p.getString("parciais", "") ?: "").split(",").mapNotNull { it.toIntOrNull() }
+        metros = p.getFloat("metros", -1f).takeIf { it >= 0 }?.toDouble()
         tipo = p.getString("tipo", null)
     }
+
+    private fun guardar(context: Context) {
+        guardado(context).edit()
+            .putString("tipo", tipo).putLong("inicio", inicio).putLong("pausadoDesde", pausadoDesde).putLong("parado", parado)
+            .putBoolean("provisorio", provisorio).putBoolean("automatico", automatico).putBoolean("perguntando", perguntando)
+            .putString("rota", Rota.codificar(caminho)).putString("parciais", parciais.joinToString(","))
+            .putFloat("metros", metros?.toFloat() ?: -1f)
+            .apply()
+    }
+
+    fun segundos(ate: Long = agora()): Int = (((if (pausadoDesde > 0) pausadoDesde else ate) - inicio - parado) / 1000).toInt().coerceAtLeast(0)
 
     private fun zerar() {
         fc = null
         kcal = null
         metros = null
+        parciais = emptyList()
+        caminho.clear()
         somaFc = 0
         amostras = 0
+        pausadoDesde = 0
+        parado = 0
+        provisorio = false
+        automatico = false
+        perguntando = false
+    }
+
+    fun preparar(context: Context, novoTipo: String, sozinho: Boolean) {
+        zerar()
+        inicio = agora()
+        automatico = sozinho
+        provisorio = sozinho
+        tipo = novoTipo
+        guardar(context)
     }
 
     fun comecar(context: Context, novoTipo: String) {
-        zerar()
-        inicio = agora()
-        tipo = novoTipo
-        guardado(context).edit().putString("tipo", novoTipo).putLong("inicio", inicio).apply()
+        preparar(context, novoTipo, sozinho = false)
         ServicoCardio.iniciar(context)
     }
 
+    fun confirmar(context: Context) {
+        provisorio = false
+        perguntando = true
+        guardar(context)
+    }
+
+    fun aceitar(context: Context) {
+        perguntando = false
+        guardar(context)
+    }
+
+    fun medirFc(valor: Int) {
+        fc = valor
+        somaFc += valor
+        amostras++
+    }
+
+    fun medirDistancia(context: Context, total: Double) {
+        metros = total
+        // Fecha os quilômetros completados desde a última medida.
+        while (total >= (parciais.size + 1) * 1000) parciais = parciais + (segundos() - parciais.sum())
+        guardar(context)
+    }
+
+    fun medirPonto(lat: Double, lon: Double) {
+        if (pausadoDesde == 0L) caminho += Rota.Ponto(lat, lon)
+        // Evita crescer sem fim em passeios muito longos.
+        if (caminho.size > 4000) Rota.simplificar(caminho, 2000).let { caminho.clear(); caminho += it }
+    }
+
+    fun pausar(context: Context) {
+        if (pausadoDesde > 0) return
+        pausadoDesde = agora()
+        guardar(context)
+        ServicoCardio.mandar(context, ServicoCardio.PAUSAR)
+    }
+
+    fun continuar(context: Context) {
+        if (pausadoDesde == 0L) return
+        parado += agora() - pausadoDesde
+        pausadoDesde = 0
+        guardar(context)
+        ServicoCardio.mandar(context, ServicoCardio.CONTINUAR)
+    }
+
     /** Termina e, se `salvar`, registra no histórico (que vai para o celular). */
-    fun terminar(context: Context, salvar: Boolean) {
+    fun terminar(context: Context, salvar: Boolean, ate: Long = agora()) {
         val atual = tipo ?: return
-        val minutos = ((agora() - inicio + 30_000) / 60_000).toInt()
+        val tempo = segundos(ate)
+        val minutos = (tempo + 30) / 60
         if (salvar && minutos > 0) {
             val km = metros?.takeIf { it >= 10 }?.let { Math.round(it / 10) / 100.0 }
             val media = if (amostras > 0) (somaFc / amostras).toInt() else null
-            Acoes.registrarCardio(atual, minutos, km, kcal, media)
+            val rota = if (caminho.size > 1) Rota.codificar(Rota.simplificar(caminho)) else ""
+            Acoes.registrarCardio(atual, minutos, km, kcal, media, tempo, rota, parciais)
         }
         tipo = null
         zerar()
@@ -96,21 +186,27 @@ object CardioEmAndamento {
     }
 }
 
-/** Mede batimentos, calorias e distância enquanto o cardio está ativo. */
+/** Mede batimentos, calorias, distância e o caminho enquanto o cardio está ativo. */
 class ServicoCardio : Service() {
     private var medindo = false
     private val cliente by lazy { HealthServices.getClient(this).exerciseClient }
+    private val depois = Handler(Looper.getMainLooper())
+    private var paradoEm = 0L
+
+    private val confirmar = Runnable {
+        CardioEmAndamento.confirmar(this)
+        vibrar()
+        avisos().notify(AVISO, aviso())
+    }
+    private val encerrar = Runnable { CardioEmAndamento.terminar(this, salvar = true, ate = paradoEm) }
 
     private val retorno = object : ExerciseUpdateCallback {
         override fun onExerciseUpdateReceived(update: ExerciseUpdate) {
             val c = CardioEmAndamento
-            update.latestMetrics.getData(DataType.HEART_RATE_BPM).lastOrNull()?.value?.toInt()?.takeIf { it > 0 }?.let {
-                c.fc = it
-                c.somaFc += it
-                c.amostras++
-            }
+            update.latestMetrics.getData(DataType.HEART_RATE_BPM).lastOrNull()?.value?.toInt()?.takeIf { it > 0 }?.let { c.medirFc(it) }
             update.latestMetrics.getData(DataType.CALORIES_TOTAL)?.total?.let { c.kcal = it.toInt() }
-            update.latestMetrics.getData(DataType.DISTANCE_TOTAL)?.total?.let { c.metros = it }
+            update.latestMetrics.getData(DataType.LOCATION).forEach { c.medirPonto(it.value.latitude, it.value.longitude) }
+            update.latestMetrics.getData(DataType.DISTANCE_TOTAL)?.total?.let { c.medirDistancia(this@ServicoCardio, it) }
         }
 
         override fun onLapSummaryReceived(lapSummary: ExerciseLapSummary) {}
@@ -119,39 +215,125 @@ class ServicoCardio : Service() {
         override fun onAvailabilityChanged(dataType: DataType<*, *>, availability: Availability) {}
     }
 
-    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        if (medindo) return START_STICKY
-        CardioEmAndamento.carregar(this)
-        val tipo = CardioEmAndamento.tipo
-        val avisos = getSystemService(NotificationManager::class.java)
-        avisos.createNotificationChannel(NotificationChannel("treino", "Treino em andamento", NotificationManager.IMPORTANCE_LOW))
-        val aviso = Notification.Builder(this, "treino")
+    private fun avisos() = getSystemService(NotificationManager::class.java)
+
+    private fun acao(texto: String, comando: String, codigo: Int) = Notification.Action.Builder(
+        null,
+        texto,
+        PendingIntent.getForegroundService(this, codigo, Intent(this, ServicoCardio::class.java).setAction(comando), PendingIntent.FLAG_IMMUTABLE),
+    ).build()
+
+    private fun aviso(): Notification {
+        val c = CardioEmAndamento
+        val gravandoSozinho = c.automatico && !c.provisorio
+        // O aviso que aparece na tela e vibra usa um canal mais alto que o silencioso.
+        val canal = if (gravandoSozinho) "cardio-auto" else "treino"
+        val construtor = Notification.Builder(this, canal)
             .setSmallIcon(R.drawable.icone)
-            .setContentTitle("Cardio em andamento")
+            .setContentTitle(
+                when {
+                    c.provisorio -> "Percebendo o movimento"
+                    gravandoSozinho -> "Gravando: ${c.tipo}"
+                    else -> "Cardio em andamento"
+                },
+            )
             .setOngoing(true)
             .setContentIntent(PendingIntent.getActivity(this, 4, Intent(this, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE))
-            .build()
-        val iniciou = runCatching {
-            if (Build.VERSION.SDK_INT >= 34) startForeground(3, aviso, ServiceInfo.FOREGROUND_SERVICE_TYPE_HEALTH)
-            else startForeground(3, aviso)
-        }.isSuccess
-        if (!iniciou || tipo == null) {
-            stopSelf()
+        if (gravandoSozinho) construtor.addAction(acao("Cancelar", CANCELAR, 5)).addAction(acao("Parar e salvar", PARAR, 6))
+        return construtor.build()
+    }
+
+    private fun vibrar() {
+        val v = getSystemService(Vibrator::class.java)
+        v.vibrate(VibrationEffect.createWaveform(longArrayOf(0, 350, 150, 350), -1))
+    }
+
+    private fun primeiroPlano(): Boolean {
+        avisos().createNotificationChannel(NotificationChannel("treino", "Treino em andamento", NotificationManager.IMPORTANCE_LOW))
+        avisos().createNotificationChannel(NotificationChannel("cardio-auto", "Cardio que começou sozinho", NotificationManager.IMPORTANCE_HIGH))
+        val aviso = aviso()
+        if (Build.VERSION.SDK_INT < 34) return runCatching { startForeground(AVISO, aviso) }.isSuccess
+        val saude = ServiceInfo.FOREGROUND_SERVICE_TYPE_HEALTH
+        val comGps = saude or ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION
+        // Sem a permissão de localização o tempo todo, o sistema recusa o GPS vindo de segundo plano.
+        return runCatching { startForeground(AVISO, aviso, comGps) }.isSuccess || runCatching { startForeground(AVISO, aviso, saude) }.isSuccess
+    }
+
+    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        val c = CardioEmAndamento
+        c.carregar(this)
+        val comando = intent?.action
+        val percebido = intent?.getStringExtra(TIPO)
+        if (comando == MOVIMENTO && c.tipo == null && percebido != null) c.preparar(this, percebido, sozinho = true)
+        if (!primeiroPlano() || c.tipo == null) {
+            if (!medindo) stopSelf()
             return START_NOT_STICKY
         }
-        medindo = true
-        runCatching {
-            cliente.setUpdateCallback(retorno)
-            cliente.startExerciseAsync(
-                ExerciseConfig.builder(if (tipo == CAMINHADA) ExerciseType.WALKING else ExerciseType.RUNNING)
-                    .setDataTypes(setOf(DataType.HEART_RATE_BPM, DataType.CALORIES_TOTAL, DataType.DISTANCE_TOTAL))
-                    .build(),
-            )
+        when (comando) {
+            CANCELAR -> {
+                c.terminar(this, salvar = false)
+                return START_NOT_STICKY
+            }
+            PARAR -> {
+                c.terminar(this, salvar = true)
+                return START_NOT_STICKY
+            }
+            PAUSAR -> if (medindo) runCatching { cliente.pauseExerciseAsync() }
+            CONTINUAR -> if (medindo) runCatching { cliente.resumeExerciseAsync() }
+            MOVIMENTO -> depois.removeCallbacks(encerrar)
+            PAROU -> if (c.automatico) {
+                // Parou antes de completar o mínimo: não era um treino.
+                if (c.provisorio) {
+                    c.terminar(this, salvar = false)
+                    return START_NOT_STICKY
+                }
+                paradoEm = agora()
+                depois.removeCallbacks(encerrar)
+                depois.postDelayed(encerrar, ESPERA_PARADO)
+            }
+        }
+        if (!medindo) {
+            medindo = true
+            if (c.provisorio) depois.postDelayed(confirmar, (minimo(c.tipo) - c.segundos() * 1000L).coerceAtLeast(0))
+            medir()
         }
         return START_STICKY
     }
 
+    private fun minimo(tipo: String?) = when (tipo) {
+        CORRIDA -> 60_000L
+        BICICLETA -> 120_000L
+        else -> 180_000L
+    }
+
+    private fun medir() {
+        val tipo = CardioEmAndamento.tipo ?: return
+        val gps = permitido(android.Manifest.permission.ACCESS_FINE_LOCATION)
+        val dados = mutableSetOf<DataType<*, *>>(DataType.HEART_RATE_BPM, DataType.CALORIES_TOTAL, DataType.DISTANCE_TOTAL)
+        if (gps) dados += DataType.LOCATION
+        val forma = when (tipo) {
+            CAMINHADA -> ExerciseType.WALKING
+            BICICLETA -> ExerciseType.BIKING
+            else -> ExerciseType.RUNNING
+        }
+        runCatching {
+            val atual = cliente.getCurrentExerciseInfoAsync()
+            atual.addListener({
+                runCatching {
+                    // Não derruba a gravação que outro app (como o Samsung Health) já esteja fazendo.
+                    if (CardioEmAndamento.automatico && atual.get().exerciseTrackedStatus == ExerciseTrackedStatus.OTHER_APP_IN_PROGRESS) {
+                        CardioEmAndamento.terminar(this, salvar = false)
+                        return@runCatching
+                    }
+                    cliente.setUpdateCallback(retorno)
+                    cliente.startExerciseAsync(ExerciseConfig.builder(forma).setDataTypes(dados).setIsGpsEnabled(gps).build())
+                }
+            }, mainExecutor)
+        }
+    }
+
     override fun onDestroy() {
+        depois.removeCallbacksAndMessages(null)
         if (medindo) runCatching { cliente.endExerciseAsync() }
         super.onDestroy()
     }
@@ -159,64 +341,23 @@ class ServicoCardio : Service() {
     override fun onBind(intent: Intent?): IBinder? = null
 
     companion object {
-        fun iniciar(context: Context) {
-            val permitido = context.checkSelfPermission(android.Manifest.permission.ACTIVITY_RECOGNITION) == PackageManager.PERMISSION_GRANTED
-            if (permitido) runCatching { context.startForegroundService(Intent(context, ServicoCardio::class.java)) }
-        }
-    }
-}
+        const val MOVIMENTO = "movimento"
+        const val PAROU = "parou"
+        const val PAUSAR = "pausar"
+        const val CONTINUAR = "continuar"
+        const val CANCELAR = "cancelar"
+        const val PARAR = "parar"
+        const val TIPO = "tipo"
+        private const val AVISO = 3
+        private const val ESPERA_PARADO = 5 * 60_000L
 
-const val CORRIDA = "Corrida leve"
-const val CAMINHADA = "Caminhada"
-
-private val apagado = Color(0xFF9AA0AC)
-
-@Composable
-fun EscolherCardio(voltar: () -> Unit) {
-    val context = LocalContext.current
-    Lista {
-        titulo("Cardio")
-        item { Cartao(CORRIDA) { CardioEmAndamento.comecar(context, CORRIDA) } }
-        item { Cartao(CAMINHADA) { CardioEmAndamento.comecar(context, CAMINHADA) } }
-        item { Pilula("Voltar", aoTocar = voltar) }
-    }
-}
-
-@Composable
-fun TelaCardio() {
-    val context = LocalContext.current
-    var relogio by remember { mutableLongStateOf(agora()) }
-    var terminando by remember { mutableStateOf(false) }
-    LaunchedEffect(Unit) {
-        ServicoCardio.iniciar(context)
-        while (true) {
-            relogio = agora()
-            delay(500)
+        fun mandar(context: Context, comando: String?, tipo: String? = null) {
+            if (!context.permitido(android.Manifest.permission.ACTIVITY_RECOGNITION)) return
+            val pedido = Intent(context, ServicoCardio::class.java).setAction(comando)
+            if (tipo != null) pedido.putExtra(TIPO, tipo)
+            runCatching { context.startForegroundService(pedido) }
         }
-    }
-    BackHandler(enabled = terminando) { terminando = false }
-    val c = CardioEmAndamento
-    val segundos = (relogio - c.inicio) / 1000
-    if (terminando) {
-        Centro {
-            Text("Terminar o cardio?", color = Color.White, fontSize = 15.sp)
-            Pilula("Salvar", Modifier.fillMaxWidth(0.7f).padding(top = 6.dp), Color(Repositorio.dados.ajustes.cor.destaque)) {
-                c.terminar(context, salvar = true)
-            }
-            Pilula("Descartar", Modifier.fillMaxWidth(0.7f)) { c.terminar(context, salvar = false) }
-            Pilula("Continuar", Modifier.fillMaxWidth(0.7f)) { terminando = false }
-            if (segundos < 30) Text("Menos de 1 minuto não é salvo.", color = apagado, fontSize = 10.sp)
-        }
-        return
-    }
-    Centro {
-        Text(c.tipo ?: "", color = apagado, fontSize = 12.sp)
-        Text("%d:%02d".format(segundos / 60, segundos % 60), color = Color.White, fontSize = 40.sp, fontWeight = FontWeight.ExtraBold)
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            Text("♥ ${c.fc ?: "—"}", color = apagado, fontSize = 13.sp)
-            Text("${c.kcal ?: "—"} kcal", color = apagado, fontSize = 13.sp)
-        }
-        Text(c.metros?.let { "${numero(Math.round(it / 10) / 100.0)} km" } ?: "— km", color = apagado, fontSize = 13.sp)
-        Pilula("Terminar", Modifier.fillMaxWidth(0.65f).padding(top = 6.dp), Color(Repositorio.dados.ajustes.cor.destaque)) { terminando = true }
+
+        fun iniciar(context: Context) = mandar(context, null)
     }
 }

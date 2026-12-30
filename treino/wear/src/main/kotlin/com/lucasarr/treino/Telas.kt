@@ -162,7 +162,8 @@ fun Relogio() {
     Box(Modifier.fillMaxSize().background(Color.Black)) {
         val sessao = Regras.sessaoAberta(Repositorio.dados)
         when {
-            CardioEmAndamento.tipo != null -> TelaCardio()
+            // Um começo automático ainda não confirmado não toma a tela.
+            CardioEmAndamento.tipo != null && !CardioEmAndamento.provisorio -> TelaCardio()
             sessao == null -> Comecar()
             else -> Treinando(sessao)
         }
@@ -203,7 +204,7 @@ private fun Comecar() {
                     if (sim) destaque.copy(alpha = 0.28f) else botao,
                 ) { vendo = t.letra }
             }
-            item { Cartao("Cardio", "Corrida ou caminhada") { cardio = true } }
+            item { Cartao("Cardio", "Corrida, caminhada, bicicleta") { cardio = true } }
             item { Cartao("Visual do descanso", d.ajustes.estiloDescanso.nome) { estilos = true } }
         }
     } else {

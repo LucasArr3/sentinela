@@ -117,8 +117,17 @@ object Acoes {
         d.copy(ajustes = transformar(d.ajustes).copy(atualizadoEm = agora()))
     }
 
-    fun registrarCardio(tipo: String, minutos: Int, km: Double?, kcal: Int? = null, fcMedia: Int? = null) = repo.mudar { d ->
-        d.copy(cardios = d.cardios + Cardio(novoId(), tipo, minutos, km, agora(), kcal = kcal, fcMedia = fcMedia))
+    fun registrarCardio(
+        tipo: String,
+        minutos: Int,
+        km: Double?,
+        kcal: Int? = null,
+        fcMedia: Int? = null,
+        segundos: Int = 0,
+        rota: String = "",
+        parciais: List<Int> = emptyList(),
+    ) = repo.mudar { d ->
+        d.copy(cardios = d.cardios + Cardio(novoId(), tipo, minutos, km, agora(), kcal = kcal, fcMedia = fcMedia, segundos = segundos, rota = rota, parciais = parciais))
     }
 
     fun apagarCardio(id: String) = repo.mudar { d ->

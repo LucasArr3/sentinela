@@ -46,6 +46,18 @@ class TelasTest {
         Thread.sleep(900)
     }
 
+    private fun subir() {
+        val x = aparelho.displayWidth / 2
+        aparelho.swipe(x, aparelho.displayHeight * 80 / 100, x, aparelho.displayHeight * 20 / 100, 12)
+        Thread.sleep(900)
+    }
+
+    private fun voltarPagina() {
+        val y = aparelho.displayHeight / 2
+        aparelho.swipe(aparelho.displayWidth * 15 / 100, y, aparelho.displayWidth * 85 / 100, y, 12)
+        Thread.sleep(900)
+    }
+
     @Test fun fotografarTelas() {
         ActivityScenario.launch(MainActivity::class.java).use {
             aparelho.wait(Until.findObject(By.text("Monte seu treino no celular.")), 30_000)
@@ -90,9 +102,18 @@ class TelasTest {
             instrumento.runOnMainSync {
                 Acoes.apagarSessao(Regras.sessaoAberta(Repositorio.dados)!!.id)
                 CardioEmAndamento.comecar(instrumento.targetContext, CAMINHADA)
+                listOf(0.0 to 0.0, 0.002 to 0.001, 0.003 to 0.003, 0.001 to 0.004, -0.001 to 0.002).forEach { (a, o) ->
+                    CardioEmAndamento.medirPonto(-27.6 + a, -48.5 + o)
+                }
             }
-            foto("relogio-8-cardio")
-            tocar("Terminar")
+            foto("relogio-8a-cardio")
+            listOf("8b-zonas", "8c-campos", "8d-mapa").forEach {
+                subir()
+                foto("relogio-$it")
+            }
+            voltarPagina()
+            foto("relogio-8e-botoes")
+            tocar("■")
             foto("relogio-9-cardio-fim")
         }
     }
