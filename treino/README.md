@@ -20,4 +20,5 @@ A chave nunca entra no código.
 ## Para qualquer pessoa
 - Instalação nova começa sem treino: o app faz 6 perguntas e sugere um programa (regras fixas, sem internet), ou a pessoa monta o seu.
 - Biblioteca com cerca de 290 exercícios, com busca por nome, músculo ou aparelho.
-- No relógio: cardio (corrida leve ou caminhada) com tempo, batimentos, calorias e distância estimada.
+- No relógio: cardio (corrida leve, caminhada ou bicicleta) com GPS, rota, zonas de batimento, pausa e início automático opcional.
+- No celular: imagens do treino para postar, em oito modelos e três formatos.
