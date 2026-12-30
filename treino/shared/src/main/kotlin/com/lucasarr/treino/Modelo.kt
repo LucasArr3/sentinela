@@ -193,6 +193,15 @@ data class Ajustes(
     val corDoDescanso: Long get() = corLivre ?: cor.descanso
 }
 
+/** O que a pessoa anotou sobre um treino ou cardio. O id é o da atividade; a foto fica só no celular. */
+@Serializable
+data class Registro(
+    val id: String,
+    val texto: String = "",
+    val local: String = "",
+    val atualizadoEm: Long = 0,
+)
+
 @Serializable
 data class Dados(
     val versao: Int = 1,
@@ -202,6 +211,7 @@ data class Dados(
     val cardios: List<Cardio> = emptyList(),
     val pesos: List<Peso> = emptyList(),
     val ajustes: Ajustes = Ajustes(),
+    val registros: List<Registro> = emptyList(),
 ) {
     /** Treinos do programa atual. */
     val fichas: List<Treino> get() = treinos.filter { !it.removido }

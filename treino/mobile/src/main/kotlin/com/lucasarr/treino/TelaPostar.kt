@@ -48,11 +48,14 @@ import java.io.File
 object Postagem {
     var cartaz by mutableStateOf<Cartaz?>(null)
 
-    /** Treino recém-salvo, para perguntar se a pessoa quer a imagem. */
+    /** Treino recém-salvo, ou registro do diário aberto para anotar. */
     var oferecer by mutableStateOf<String?>(null)
+
+    /** Foto já escolhida no diário, para a imagem começar com ela. */
+    var foto: Bitmap? = null
 }
 
-private fun abrirFoto(context: Context, uri: Uri): Bitmap? = runCatching {
+internal fun abrirFoto(context: Context, uri: Uri): Bitmap? = runCatching {
     if (Build.VERSION.SDK_INT >= 28) {
         ImageDecoder.decodeBitmap(ImageDecoder.createSource(context.contentResolver, uri)) { d, info, _ ->
             d.allocator = ImageDecoder.ALLOCATOR_SOFTWARE
@@ -92,7 +95,7 @@ fun TelaPostar(cartaz: Cartaz, fechar: () -> Unit) {
     val context = LocalContext.current
     val desenho = remember { Desenho(context) }
     var formato by remember { mutableStateOf(Formato.STORIES) }
-    var foto by remember { mutableStateOf<Bitmap?>(null) }
+    var foto by remember { mutableStateOf(Postagem.foto) }
     val paginas = rememberPagerState { Modelo.entries.size }
     // Começa no branco, mais sóbrio; as outras cores ficam à escolha.
     var destaque by remember { mutableStateOf(0xFFFFFFFF.toInt()) }

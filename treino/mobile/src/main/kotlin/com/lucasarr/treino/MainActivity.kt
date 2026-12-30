@@ -75,9 +75,13 @@ private fun Progresso() {
     var parte by rememberSaveable { mutableIntStateOf(0) }
     Column {
         Box(Modifier.padding(start = 14.dp, end = 14.dp, top = 10.dp)) {
-            Seletor(listOf(0 to "Treinos", 1 to "Corpo e cardio"), parte) { parte = it }
+            Seletor(listOf(0 to "Diário", 1 to "Treinos", 2 to "Corpo e cardio"), parte) { parte = it }
         }
-        if (parte == 0) TelaHistorico() else TelaCorpo()
+        when (parte) {
+            0 -> TelaDiario()
+            1 -> TelaHistorico()
+            else -> TelaCorpo()
+        }
     }
 }
 
@@ -95,7 +99,14 @@ private fun App() {
     }
     Postagem.cartaz?.let { cartaz ->
         Surface(Modifier.fillMaxSize(), color = Cores.fundo, contentColor = Color.White) {
-            Box(Modifier.systemBarsPadding()) { TelaPostar(cartaz) { Postagem.cartaz = null } }
+            Box(Modifier.systemBarsPadding()) { TelaPostar(cartaz) { Postagem.cartaz = null; Postagem.foto = null } }
+        }
+        Aviso()
+        return
+    }
+    Postagem.oferecer?.let { id ->
+        Surface(Modifier.fillMaxSize(), color = Cores.fundo, contentColor = Color.White) {
+            Box(Modifier.systemBarsPadding().imePadding()) { TelaRegistrar(id) { Postagem.oferecer = null } }
         }
         Aviso()
         return
@@ -159,22 +170,6 @@ private fun App() {
                 }
             }
         }
-    }
-    Postagem.oferecer?.let { id ->
-        AlertDialog(
-            onDismissRequest = { Postagem.oferecer = null },
-            title = { Text("Treino salvo") },
-            text = { Text("Quer criar uma imagem para postar?") },
-            confirmButton = {
-                TextButton(onClick = {
-                    val d = Repositorio.dados
-                    Postagem.cartaz = d.sessoes.firstOrNull { it.id == id }?.let { Cartaz.de(d, it) }
-                        ?: d.cardios.firstOrNull { it.id == id }?.let { Cartaz.de(it) }
-                    Postagem.oferecer = null
-                }) { Text("Criar imagem") }
-            },
-            dismissButton = { TextButton(onClick = { Postagem.oferecer = null }) { Text("Agora não") } },
-        )
     }
     Aviso()
 }

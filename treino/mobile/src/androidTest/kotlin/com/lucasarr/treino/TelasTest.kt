@@ -149,6 +149,17 @@ class TelasTest {
                 val rota = List(60) { Rota.Ponto(-27.6 + 0.004 * kotlin.math.sin(it / 9.5), -48.5 + 0.006 * kotlin.math.cos(it / 9.5)) }
                 Acoes.registrarCardio(Atividades.CORRIDA, 32, 5.02, 356, 148, 1900, Rota.codificar(rota), listOf(385, 372, 380, 391, 362))
             }
+            foto("09f-diario")
+            instrumento.runOnMainSync {
+                val c = Repositorio.dados.cardios.last()
+                Acoes.anotar(c.id, "Corrida leve no fim da tarde. Perna respondeu bem.", "Praça da Matriz")
+            }
+            Thread.sleep(800)
+            foto("09g-diario")
+            tocar("Corrida leve no fim da tarde. Perna respondeu bem.")
+            foto("09h-registrar")
+            tocar("Fechar")
+            tocar("Treinos")
             foto("09-progresso")
             rolar()
             foto("09b-progresso")

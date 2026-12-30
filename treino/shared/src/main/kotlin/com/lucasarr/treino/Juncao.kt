@@ -16,6 +16,7 @@ object Juncao {
         series = porChave(a.series, b.series, { it.id }, { it.atualizadoEm }).sortedBy { it.feitaEm },
         cardios = porChave(a.cardios, b.cardios, { it.id }, { it.atualizadoEm }).sortedBy { it.data },
         pesos = porChave(a.pesos, b.pesos, { it.id }, { it.atualizadoEm }).sortedBy { it.data },
+        registros = porChave(a.registros, b.registros, { it.id }, { it.atualizadoEm }),
         ajustes = if (b.ajustes.atualizadoEm > a.ajustes.atualizadoEm) b.ajustes else a.ajustes,
     )
 
