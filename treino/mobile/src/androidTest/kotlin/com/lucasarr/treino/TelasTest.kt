@@ -62,7 +62,7 @@ class TelasTest {
         val assets = instrumento.targetContext.assets
         for (voz in Vozes.nomes.keys - Vozes.CELULAR) {
             val arquivos = assets.list("vozes/$voz")!!
-            assertEquals("Gravações da voz $voz", 100, arquivos.size)
+            assertEquals("Gravações da voz $voz", 102, arquivos.size)
             arquivos.forEach { assets.openFd("vozes/$voz/$it").close() }
         }
     }

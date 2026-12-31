@@ -32,7 +32,7 @@ A chave nunca entra no código.
 - Um editor só para todos os estilos: a imagem ocupa a tela; dados e frase se arrastam nela, a foto é cortada, girada, clareada ou escurecida.
 - Mapa das ruas (OpenStreetMap, gratuito) no histórico e nas imagens, em três estilos. Ao baixar o mapa, o servidor dele vê a região do percurso.
 - Vídeo curto do percurso, gerado no próprio celular, para compartilhar ou baixar. Antes de gerar, dá para escolher os dados, arrastar os blocos, trocar o visual e a frase.
-- Cada exercício tem passo a passo completo ou resumido, erros comuns e leitura em voz alta, com voz escolhida: Feminina, Masculina, Treinador (gravadas no ElevenLabs, funcionam sem internet) ou a do próprio celular. No treino, cada exercício pode ser falado sozinho ao chegar nele (🔊 no alto, ou Perfil → Treino). Os textos não foram revisados por um profissional de educação física.
+- Cada exercício tem passo a passo completo ou resumido, erros comuns e leitura em voz alta, com voz escolhida: Feminina, Masculina, Treinador (gravadas no ElevenLabs, funcionam sem internet) ou a do próprio celular. No treino, cada exercício pode ser falado sozinho ao chegar nele (🔊 no alto, ou Perfil → Treino). A ficha inicial de pernas agrupa quadríceps e depois posterior. Os textos não foram revisados por um profissional de educação física.
 - Corrida pelo celular: voz a cada quilômetro, pausa automática opcional e calorias estimadas pelo peso. No relógio, vibra a cada quilômetro.
 - Trocar treinos com o Claude: na ficha, "⋮ → Copiar treinos para o Claude" e depois "Colar treino do Claude".
 - Primeira abertura: criar conta, entrar com Google ou usar sem conta.

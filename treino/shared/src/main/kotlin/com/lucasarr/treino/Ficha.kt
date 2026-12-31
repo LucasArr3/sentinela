@@ -5,6 +5,12 @@ object Ficha {
     /** Quando esta ficha passou a valer. Treinos salvos antes disso são trocados por ela. */
     const val VERSAO = 1798626522000L
 
+    /** Quando o treino de pernas trocou o sentar e levantar pelo hack e agrupou os músculos. */
+    private const val PERNAS_AGRUPADAS = 1798720261118L
+    private val ORDEM_PERNAS = listOf(
+        "hack-squat", "leg-press", "extensora", "stiff", "mesa-flexora", "cadeira-flexora", "panturrilha-em-pe", "panturrilha-sentado",
+    )
+
     private const val COMPOSTO = 105
     private const val ISOLADOR = 75
     private const val ABDOMEN = 60
@@ -27,10 +33,10 @@ object Ficha {
             e("dead-bug", "Dead bug", 3, 10, 10, ABDOMEN, lado = true),
         ), VERSAO),
         Treino("B", listOf(
-            e("sentar-levantar-halter", "Sentar e levantar com halter", 3, 10, 10, COMPOSTO),
+            e("hack-squat", "Agachamento hack", 3, 10, 10, COMPOSTO),
             e("leg-press", "Leg press", 4, 10, 12, COMPOSTO),
-            e("stiff", "Stiff leve", 3, 10, 10, COMPOSTO),
             e("extensora", "Extensora leve", 3, 12, 15, ISOLADOR),
+            e("stiff", "Stiff leve", 3, 10, 10, COMPOSTO),
             e("mesa-flexora", "Mesa flexora", 3, 10, 12, ISOLADOR),
             e("cadeira-flexora", "Cadeira flexora", 2, 12, 15, ISOLADOR),
             e("panturrilha-em-pe", "Panturrilha em pé", 4, 12, 15, ISOLADOR),
@@ -60,6 +66,19 @@ object Ficha {
 
     /** Treinos salvos de uma ficha anterior passam para a atual; o que foi mexido depois fica. */
     fun atualizar(d: Dados): Dados = d.copy(
-        treinos = d.treinos.map { t -> if (t.atualizadoEm < VERSAO) inicial.firstOrNull { it.letra == t.letra } ?: t else t },
+        treinos = d.treinos.map { t ->
+            agruparPernas(if (t.atualizadoEm < VERSAO) inicial.firstOrNull { it.letra == t.letra } ?: t else t)
+        },
     )
+
+    /** Mexe só no que mudou: séries, cargas e exercícios acrescentados pela pessoa continuam. */
+    private fun agruparPernas(t: Treino): Treino {
+        if (t.atualizadoEm >= PERNAS_AGRUPADAS || t.exercicios.none { it.id == "sentar-levantar-halter" }) return t
+        val trocados = t.exercicios.map {
+            if (it.id != "sentar-levantar-halter") it
+            else it.copy(id = "hack-squat", nome = "Agachamento hack", nota = "", cargaInicial = 0.0)
+        }
+        val ordem = trocados.sortedBy { ORDEM_PERNAS.indexOf(it.id).let { i -> if (i < 0) ORDEM_PERNAS.size else i } }
+        return t.copy(exercicios = ordem, atualizadoEm = PERNAS_AGRUPADAS)
+    }
 }

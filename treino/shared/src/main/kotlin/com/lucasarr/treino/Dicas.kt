@@ -34,6 +34,7 @@ object Dicas {
         "pallof-press" to Dica("Empurre à frente sem deixar o tronco girar.", listOf("Deixar o cabo puxar o tronco", "Carga alta demais", "Ficar muito perto do aparelho")),
         "abdominal-polia" to Dica("Curve a coluna levando os cotovelos aos joelhos.", listOf("Sentar para trás usando o quadril", "Puxar com os braços", "Carga que impede enrolar o tronco")),
         "sentar-levantar-halter" to Dica("Sente no banco com controle e levante sem impulso.", listOf("Joelhos caindo para dentro", "Desabar no banco", "Curvar as costas")),
+        "hack-squat" to Dica("Costas no encosto, desça controlando e empurre sem travar os joelhos.", listOf("Tirar as costas do apoio", "Joelhos caindo para dentro", "Travar os joelhos no alto")),
         "leg-press" to Dica("Lombar apoiada, desça até onde der sem soltar o quadril.", listOf("Quadril descolando do banco", "Travar os joelhos com força no alto", "Joelhos caindo para dentro")),
         "agachamento-livre" to Dica("Quadril para trás e para baixo, pés no chão.", listOf("Calcanhar saindo do chão", "Joelhos caindo para dentro", "Curvar as costas")),
         "extensora" to Dica("Estenda as pernas sem tranco e volte devagar.", listOf("Chutar o peso", "Tirar o quadril do banco", "Carga que causa dor no joelho")),
