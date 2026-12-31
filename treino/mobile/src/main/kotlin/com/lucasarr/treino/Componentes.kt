@@ -1,5 +1,8 @@
 package com.lucasarr.treino
 
+import androidx.compose.foundation.layout.size
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.material3.Icon
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.background
@@ -112,6 +115,20 @@ fun BotaoGrande(texto: String, modifier: Modifier = Modifier, cor: Color = Cores
             contentColor = if (cor == Cores.destaque) Cores.sobre else Color.White,
         ),
     ) { Text(texto, fontSize = 19.sp, fontWeight = FontWeight.ExtraBold) }
+}
+
+/** Para botões lado a lado: mesma altura, mesmo formato e ícone desenhado (não emoji). */
+@Composable
+fun BotaoComIcone(texto: String, icone: ImageVector, modifier: Modifier = Modifier, aoTocar: () -> Unit) {
+    Button(
+        onClick = aoTocar,
+        modifier = modifier.height(48.dp),
+        shape = RoundedCornerShape(14.dp),
+        colors = ButtonDefaults.buttonColors(containerColor = Cores.botao, contentColor = Color.White),
+    ) {
+        Icon(icone, null, Modifier.padding(end = 6.dp).size(18.dp))
+        Text(texto, fontWeight = FontWeight.Bold, maxLines = 1)
+    }
 }
 
 @Composable

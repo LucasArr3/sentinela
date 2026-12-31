@@ -132,7 +132,7 @@ class TelasTest {
             tocar("Salvar treino")
             foto("07a-registrar")
             rolar()
-            tocar("✎ Editar")
+            tocar("Editar")
             foto("07b-editor", 3000)
             tocar("Estilo")
             foto("07c-editor-estilos", 3000)
@@ -190,7 +190,13 @@ class TelasTest {
             }
             tocar("Corrida leve no fim da tarde. Perna respondeu bem.")
             foto("09h-salvar")
-            tocar("✎ Editar")
+            tocar("Vídeo")
+            foto("09k-video", 9000)
+            tocar("Visual")
+            foto("09l-video-visual", 2000)
+            desc("Fechar").click()
+            Thread.sleep(900)
+            tocar("Editar")
             // Dá tempo de o mapa baixar.
             foto("09i-editor", 9000)
             tocar("Frase")
@@ -314,7 +320,7 @@ class TelasTest {
             guardar("sim-mapa-$estilo", desenho.imagem(Modelo.MAPA, Formato.STORIES, corrida, null, verde, 0.5f,
                 Montagem(mapa = estilo, cor = verde), mapa))
         }
-        Video.gerar(contexto, corrida, verde, "Constância vence.") {}?.let { video ->
+        Video.gerar(contexto, corrida, OpcoesVideo(cor = verde, frase = "Constância vence.")) {}?.let { video ->
             video.copyTo(File(pasta, "sim-video.mp4"), overwrite = true)
             val leitor = android.media.MediaMetadataRetriever()
             leitor.setDataSource(video.path)

@@ -146,8 +146,13 @@ object Acoes {
         d.copy(cardios = d.cardios.map { if (it.id == id) it.copy(apagado = true, atualizadoEm = agora()) else it })
     }
 
+    fun guardarVideo(id: String, video: OpcoesVideo) = repo.mudar { d ->
+        val nota = d.registros.firstOrNull { it.id == id } ?: Registro(id)
+        d.copy(registros = d.registros.filter { it.id != id } + nota.copy(video = video, atualizadoEm = agora()))
+    }
+
     fun anotar(id: String, texto: String, local: String, arte: Int = -1, montagem: Montagem? = null) = repo.mudar { d ->
-        d.copy(registros = d.registros.filter { it.id != id } + Registro(id, texto.trim(), local.trim(), agora(), arte, montagem))
+        d.copy(registros = d.registros.filter { it.id != id } + Registro(id, texto.trim(), local.trim(), agora(), arte, montagem, d.registros.firstOrNull { it.id == id }?.video))
     }
 
     fun registrarPeso(kg: Double) = repo.mudar { d -> d.copy(pesos = d.pesos + Peso(novoId(), kg, agora())) }

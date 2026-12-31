@@ -151,6 +151,13 @@ private fun App() {
         Aviso()
         return
     }
+    Postagem.video?.let { edicao ->
+        Surface(Modifier.fillMaxSize(), color = Cores.fundo, contentColor = Color.White) {
+            Box(Modifier.systemBarsPadding().imePadding()) { TelaVideo(edicao) { Postagem.video = null } }
+        }
+        Aviso()
+        return
+    }
     Postagem.editar?.let { edicao ->
         Surface(Modifier.fillMaxSize(), color = Cores.fundo, contentColor = Color.White) {
             Box(Modifier.systemBarsPadding().imePadding()) { TelaEditor(edicao) { Postagem.editar = null } }

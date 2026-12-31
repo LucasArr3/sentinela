@@ -1,5 +1,7 @@
 package com.lucasarr.treino
 
+import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.ui.graphics.toArgb
 import android.os.Build
@@ -281,7 +283,6 @@ fun TelaRegistrar(id: String, fechar: () -> Unit) {
     var foto by remember(id) { mutableStateOf(FotoDiario.ler(context, id)) }
     var mudouFoto by remember(id) { mutableStateOf(false) }
     var escolherFoto by remember { mutableStateOf(false) }
-    var video by remember { mutableStateOf(false) }
     var detalhes by rememberSaveable(id) { mutableStateOf(false) }
     val cartaz = remember(id, Repositorio.dados) { cartazDe(Repositorio.dados, id) }
     val mapa = rememberMapa(cartaz?.rota.orEmpty(), 1080, 1350)
@@ -356,12 +357,15 @@ fun TelaRegistrar(id: String, fechar: () -> Unit) {
             }
             Column(Modifier.padding(horizontal = 18.dp)) {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                    BotaoMenor("✎ Editar", Modifier.weight(1f)) {
+                    BotaoComIcone("Editar", Icons.Filled.Edit, Modifier.weight(1f)) {
                         val modelo = Modelo.entries.getOrNull(arte) ?: if (foto != null) Modelo.FOTO else Modelo.MAPA
                         guardar()
                         cartaz?.let { Postagem.editar = Edicao(id, it, modelo, ajustada(arte), foto) }
                     }
-                    if ((cartaz?.rota?.size ?: 0) > 1) BotaoMenor("▶ Vídeo", Modifier.weight(1f)) { video = true }
+                    if ((cartaz?.rota?.size ?: 0) > 1) BotaoComIcone("Vídeo", Icons.Filled.PlayArrow, Modifier.weight(1f)) {
+                        guardar()
+                        cartaz?.let { Postagem.video = EdicaoDeVideo(id, it) }
+                    }
                     IconButton(onClick = { imagem()?.let { compartilhar(context, it) } }) { Icon(Icons.Filled.Share, "Compartilhar", tint = Cores.destaque) }
                 }
                 Campo(texto, "Como foi o treino?", 2, null) { texto = it.take(500) }
@@ -376,7 +380,6 @@ fun TelaRegistrar(id: String, fechar: () -> Unit) {
         Box(Modifier.padding(horizontal = 16.dp, vertical = 10.dp)) { BotaoGrande("Salvar") { guardar(); fechar() } }
     }
 
-    if (video) cartaz?.let { DialogoVideo(it, ajustada(arte)) { video = false } }
     if (escolherFoto) AlertDialog(
         onDismissRequest = { escolherFoto = false },
         title = { Text("Foto do treino") },

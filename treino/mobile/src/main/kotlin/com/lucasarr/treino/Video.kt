@@ -28,24 +28,30 @@ import kotlin.math.hypot
  * subindo. Feito no próprio celular, sem servidor.
  */
 object Video {
-    private const val LARGURA = 1080
-    private const val ALTURA = 1920
-    private const val QPS = 30
+    const val LARGURA = 1080
+    const val ALTURA = 1920
+    const val QPS = 30
     private const val TRACO = 6 * QPS
     private const val ABRIR = QPS
     private const val FIM = 2 * QPS
+    const val TOTAL = TRACO + ABRIR + FIM
+
+    /** Onde cada bloco fica sem a pessoa mexer, em fração da altura. */
+    const val TOPO = 0.13f
+    const val NUMEROS = 0.91f
+    const val FRASE = 0.82f
 
     /** Demora alguns segundos; chamar fora da tela principal. Null se não der (sem internet, por exemplo). */
-    fun gerar(context: Context, d: Cartaz, cor: Int, frase: String, progresso: (Float) -> Unit): File? {
+    fun gerar(context: Context, d: Cartaz, opcoes: OpcoesVideo, progresso: (Float) -> Unit): File? {
         val mapa = Mapa.montar(context, d.rota, LARGURA * 2, ALTURA * 2, 0.24, 0.28) ?: return null
         val arquivo = File(context.cacheDir, "postar").apply { mkdirs() }.let { File(it, "treino.mp4") }
         return runCatching {
-            gravar(arquivo, Cena(context, d, mapa, cor, frase), progresso)
+            gravar(arquivo, Cena(context, d, mapa, opcoes), progresso)
             arquivo
         }.getOrNull()
     }
 
-    private class Cena(context: Context, val d: Cartaz, val mapa: MapaPronto, val cor: Int, val frase: String) {
+    class Cena(context: Context, private val d: Cartaz, private val mapa: MapaPronto, var opcoes: OpcoesVideo) {
         private val w = LARGURA.toFloat()
         private val h = ALTURA.toFloat()
         private val anton = Typeface.createFromAsset(context.assets, "fontes/Anton.ttf")
@@ -54,6 +60,10 @@ object Video {
         private val andado = pontos.zipWithNext { a, b -> hypot(b.first - a.first, b.second - a.second) }.runningFold(0f, Float::plus)
         private var cx = pontos.first().first
         private var cy = pontos.first().second
+        private var anterior = 0
+        private val cor get() = opcoes.cor.takeIf { it != -1 } ?: 0xFFB6F23D.toInt()
+
+        private fun mostra(campo: String) = opcoes.campos?.contains(campo) ?: true
 
         // Deita o mapa: a parte de cima fica mais longe.
         private val inclinar = Matrix().apply {
@@ -64,6 +74,12 @@ object Video {
         }
 
         fun desenhar(c: Canvas, quadro: Int) {
+            // A prévia repete o vídeo: a câmera volta ao começo junto.
+            if (quadro < anterior) {
+                cx = pontos.first().first
+                cy = pontos.first().second
+            }
+            anterior = quadro
             val parte = (quadro.toFloat() / TRACO).coerceAtMost(1f)
             val abre = ((quadro - TRACO).toFloat() / ABRIR).coerceIn(0f, 1f).let { it * it * (3 - 2 * it) }
             val alvo = andado.last() * parte
@@ -81,11 +97,11 @@ object Video {
 
             c.drawColor(0xFF0D0F13.toInt())
             c.save()
-            c.concat(inclinar)
+            if (opcoes.inclinado) c.concat(inclinar)
             c.translate(w / 2, h * (0.56f - 0.06f * abre))
             c.scale(zoom, zoom)
             c.translate(-meioX, -meioY)
-            mapa.ruas(c, w, h, 3)
+            mapa.ruas(c, w, h, opcoes.mapa)
             val linha = Path()
             linha.moveTo(pontos[0].first, pontos[0].second)
             for (n in 1..i) linha.lineTo(pontos[n].first, pontos[n].second)
@@ -111,23 +127,36 @@ object Video {
 
             degrade(c, 0f, h * 0.34f, 0xF50D0F13.toInt(), 0x000D0F13)
             degrade(c, h * 0.7f, h, 0x000D0F13, 0xF50D0F13.toInt())
+            val t = opcoes.tamanho
+            c.save()
+            c.translate(0f, opcoes.topoY * h)
+            c.scale(t, t, w / 2, h * TOPO)
             val data = SimpleDateFormat("dd/MM/yyyy", Locale("pt", "BR")).format(Date(d.data))
-            texto(c, "${d.nome.uppercase()} • $data", w / 2, 130f, 40f, 0xFFC3C9D4.toInt())
-            val km = (d.metros ?: 0.0) / 1000 * parte
-            texto(c, "%.2f".format(Locale.US, km).replace('.', ','), w / 2, 350f, 210f, 0xFFFFFFFF.toInt())
-            texto(c, "QUILÔMETROS", w / 2, 410f, 36f, 0xFFC3C9D4.toInt())
+            if (mostra("Nome e data")) texto(c, "${d.nome.uppercase()} • $data", w / 2, 130f, 40f, 0xFFC3C9D4.toInt())
+            if (mostra("Distância")) {
+                val km = (d.metros ?: 0.0) / 1000 * parte
+                texto(c, "%.2f".format(Locale.US, km).replace('.', ','), w / 2, 350f, 210f, 0xFFFFFFFF.toInt())
+                texto(c, "QUILÔMETROS", w / 2, 410f, 36f, 0xFFC3C9D4.toInt())
+            }
+            c.restore()
             val numeros = listOfNotNull(
-                "TEMPO" to Ritmo.relogio((d.segundos * parte).toInt()),
-                "RITMO /KM" to d.ritmo,
-                d.kcal?.let { "CALORIAS" to "${(it * parte).toInt()}" },
-                d.fcMedia?.let { "BPM MÉDIO" to "$it" },
-            )
+                "Tempo" to Ritmo.relogio((d.segundos * parte).toInt()),
+                "Ritmo /km" to d.ritmo,
+                d.kcal?.let { "Calorias" to "${(it * parte).toInt()}" },
+                d.fcMedia?.let { "BPM médio" to "$it" },
+            ).filter { mostra(it.first) }
+            c.save()
+            c.translate(0f, opcoes.numerosY * h)
+            c.scale(t, t, w / 2, h * NUMEROS)
             numeros.forEachIndexed { n, (rotulo, valor) ->
                 val nx = w * (n + 0.5f) / numeros.size
-                texto(c, rotulo, nx, h - 230, 30f, 0xFFC3C9D4.toInt())
+                texto(c, rotulo.uppercase(), nx, h - 230, 30f, 0xFFC3C9D4.toInt())
                 texto(c, valor, nx, h - 130, 80f, 0xFFFFFFFF.toInt())
             }
-            if (abre > 0 && frase.isNotBlank()) texto(c, frase.uppercase(), w / 2, h - 340, 90f, cor, (abre * 255).toInt())
+            c.restore()
+            if (abre > 0 && opcoes.frase.isNotBlank()) {
+                texto(c, opcoes.frase.uppercase(), w / 2, h * (FRASE + opcoes.fraseY), 90f * t, cor, (abre * 255).toInt())
+            }
             texto(c, "© OpenStreetMap", w - 140, h - 20, 22f, 0xFF8B93A1.toInt())
         }
 
@@ -192,8 +221,7 @@ object Video {
                     }
                 }
             }
-            val total = TRACO + ABRIR + FIM
-            for (quadro in 0 until total) {
+            for (quadro in 0 until TOTAL) {
                 val tela = superficie.lockHardwareCanvas()
                 try {
                     cena.desenhar(tela, quadro)
@@ -201,7 +229,7 @@ object Video {
                     superficie.unlockCanvasAndPost(tela)
                 }
                 escoar(false)
-                if (quadro % 10 == 0) progresso(quadro.toFloat() / total)
+                if (quadro % 10 == 0) progresso(quadro.toFloat() / TOTAL)
             }
             codificador.signalEndOfInputStream()
             escoar(true)

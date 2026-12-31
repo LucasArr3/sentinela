@@ -16,7 +16,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import java.io.File
@@ -25,15 +24,14 @@ import kotlinx.coroutines.withContext
 
 /** Gera o vídeo do percurso mostrando o andamento e depois oferece compartilhar ou baixar. */
 @Composable
-fun DialogoVideo(cartaz: Cartaz, montagem: Montagem?, fechar: () -> Unit) {
+fun DialogoVideo(cartaz: Cartaz, opcoes: OpcoesVideo, fechar: () -> Unit) {
     val context = LocalContext.current
     var progresso by remember { mutableFloatStateOf(0f) }
     var arquivo by remember { mutableStateOf<File?>(null) }
     var falhou by remember { mutableStateOf(false) }
-    val cor = montagem?.cor?.takeIf { it != -1 } ?: Cores.destaque.toArgb()
     LaunchedEffect(Unit) {
         val pronto = withContext(Dispatchers.Default) {
-            Video.gerar(context, cartaz, cor, montagem?.frase?.ifBlank { null } ?: "Treino feito.") { progresso = it }
+            Video.gerar(context, cartaz, opcoes) { progresso = it }
         }
         if (pronto == null) falhou = true else arquivo = pronto
     }

@@ -21,7 +21,6 @@ import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.calculatePan
 import androidx.compose.foundation.gestures.calculateZoom
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -32,8 +31,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.FilterChip
@@ -184,15 +181,7 @@ fun TelaEditor(edicao: Edicao, fechar: () -> Unit) {
                                 )
                             }
                         }
-                        Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                            listOf(0xFFFFFFFF.toInt(), Cores.destaque.toArgb(), 0xFFFF3B47.toInt(), 0xFFFFD54A.toInt(), 0xFF3D8BFF.toInt()).distinct().forEach { cor ->
-                                Box(
-                                    Modifier.size(30.dp).background(Color(cor), CircleShape)
-                                        .border(3.dp, if (m.cor == cor) Cores.suave else Color.Transparent, CircleShape)
-                                        .clickable { m = m.copy(cor = cor) },
-                                )
-                            }
-                        }
+                        FileiraDeCores(m.cor) { m = m.copy(cor = it) }
                     }
                     Ferramenta.FUNDO -> {
                         val temCaminho = cartaz.rota.size > 1
@@ -236,22 +225,6 @@ fun TelaEditor(edicao: Edicao, fechar: () -> Unit) {
                 }
             }
         }
-        Row(Modifier.fillMaxWidth().padding(vertical = 6.dp)) {
-            Ferramenta.entries.forEach { f ->
-                val cor = if (aberta == f) Cores.destaque else Cores.suave
-                Column(
-                    Modifier.weight(1f).clickable { aberta = if (aberta == f) null else f }.padding(vertical = 6.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                ) {
-                    Icon(f.icone, null, Modifier.size(22.dp), tint = cor)
-                    Text(f.nome, color = cor, fontSize = 12.sp)
-                }
-            }
-        }
+        BarraDeFerramentas(Ferramenta.entries.map { it.nome to it.icone }, aberta?.ordinal ?: -1) { aberta = Ferramenta.entries.getOrNull(it) }
     }
-}
-
-@Composable
-private fun Fila(conteudo: @Composable () -> Unit) {
-    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) { conteudo() }
 }

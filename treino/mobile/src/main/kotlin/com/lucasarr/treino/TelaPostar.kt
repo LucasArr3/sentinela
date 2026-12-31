@@ -23,6 +23,9 @@ object Postagem {
 
     /** Imagem aberta no editor. */
     var editar by mutableStateOf<Edicao?>(null)
+
+    /** Vídeo sendo montado. */
+    var video by mutableStateOf<EdicaoDeVideo?>(null)
 }
 
 internal fun abrirFoto(context: Context, uri: Uri): Bitmap? = runCatching {

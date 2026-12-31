@@ -211,6 +211,7 @@ data class Registro(
     val arte: Int = -1,
     /** O que foi arrumado nessa arte. */
     val montagem: Montagem? = null,
+    val video: OpcoesVideo? = null,
 )
 
 @Serializable
