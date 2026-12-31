@@ -73,6 +73,18 @@ fun TelaPerfil() {
             "Backup salvo."
         }.getOrDefault("Não foi possível salvar o backup.")
     }
+    val paraOHevy = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("text/csv")) { uri: Uri? ->
+        if (uri == null) return@rememberLauncherForActivityResult
+        Repositorio.aviso = runCatching {
+            val formato = java.time.format.DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss")
+            val csv = HevyCsv.gerar(Repositorio.dados) {
+                java.time.Instant.ofEpochMilli(it).atZone(java.time.ZoneId.systemDefault()).format(formato)
+            }
+            context.contentResolver.openOutputStream(uri, "wt")!!.use { it.write(csv.encodeToByteArray()) }
+            "Arquivo salvo. No Hevy: Profile, Settings, Export & Import Data, Import Data, Import Strong CSV. " +
+                "Se já importou antes, desfaça a importação anterior primeiro."
+        }.getOrDefault("Não foi possível criar o arquivo.")
+    }
     val abrir = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
         if (uri == null) return@rememberLauncherForActivityResult
         Repositorio.aviso = runCatching {
@@ -195,6 +207,11 @@ fun TelaPerfil() {
                     Linha("Fazer backup", "›") { salvar.launch("treino-backup-${java.time.LocalDate.now()}.json") }
                     Divisor()
                     Linha("Restaurar backup", "›") { abrir.launch(arrayOf("*/*")) }
+                    Divisor()
+                    Linha("Exportar treinos para o Hevy", "›") {
+                        if (HevyCsv.gerar(Repositorio.dados) { "" }.isEmpty()) Repositorio.aviso = "Conclua um treino para poder exportar."
+                        else paraOHevy.launch("treinos-para-o-hevy.csv")
+                    }
                     Divisor()
                     Linha("Sobre e créditos", "›") {
                         Repositorio.aviso = "Desenhos dos exercícios: workout-guide (bryllim), baseados em Everkinetic. Licença CC BY-SA 4.0."
