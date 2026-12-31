@@ -1,7 +1,11 @@
 package com.lucasarr.treino
 
 import android.content.Context
+import android.media.AudioAttributes
+import android.media.AudioFocusRequest
+import android.media.AudioManager
 import android.media.MediaPlayer
+import android.os.PowerManager
 import android.speech.tts.TextToSpeech
 import android.speech.tts.UtteranceProgressListener
 import androidx.compose.runtime.getValue
@@ -18,15 +22,43 @@ object Voz {
     private var esperando = emptyList<String>()
 
     private var tocador: MediaPlayer? = null
+    private var falandoDe: String? = null
+    private var foco: Pair<AudioManager, AudioFocusRequest>? = null
+    private val atributos = AudioAttributes.Builder()
+        .setUsage(AudioAttributes.USAGE_ASSISTANCE_NAVIGATION_GUIDANCE)
+        .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build()
+
+    /** A música do fone abaixa enquanto a instrução toca. */
+    private fun pedirFoco(context: Context) {
+        val audio = context.getSystemService(AudioManager::class.java)
+        val pedido = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK).setAudioAttributes(atributos).build()
+        audio.requestAudioFocus(pedido)
+        foco = audio to pedido
+    }
+
+    /** Pedidos do relógio: "ouvir;exercício" (tocar de novo para) ou "chegou;treino;exercício". */
+    fun doRelogio(context: Context, partes: List<String>) {
+        val modo = Repositorio.dados.ajustes.ouvirExercicio
+        val guia = Catalogo.guia(partes.lastOrNull() ?: return) ?: return
+        when (partes[0]) {
+            "ouvir" -> if (falando && falandoDe == guia.id) parar() else exercicio(context, guia, modo != "completo")
+            "chegou" -> if (partes.size == 3) chegou(context, partes[1], guia, modo)
+        }
+    }
 
     /** Toca a gravação do exercício na voz escolhida; sem gravação, a voz do celular lê [frases]. */
     fun ouvir(context: Context, id: String, curto: Boolean, frases: List<String>) {
         parar()
+        falandoDe = id
+        pedirFoco(context)
         val voz = Repositorio.dados.ajustes.voz
         val gravacao = "vozes/$voz/$id-${if (curto) "r" else "c"}.mp3"
         val tocou = voz != Vozes.CELULAR && runCatching {
             context.assets.openFd(gravacao).use { arquivo ->
                 tocador = MediaPlayer().apply {
+                    setAudioAttributes(atributos)
+                    // Com a tela do celular apagada a fala não pode cortar no meio.
+                    setWakeMode(context.applicationContext, PowerManager.PARTIAL_WAKE_LOCK)
                     setDataSource(arquivo.fileDescriptor, arquivo.startOffset, arquivo.length)
                     setOnCompletionListener { parar() }
                     prepare()
@@ -51,6 +83,8 @@ object Voz {
 
     /** Fala o exercício em que a pessoa chegou, uma vez por treino. */
     fun chegou(context: Context, sessaoId: String, guia: Guia, modo: String) {
+        // Celular e relógio podem avisar do mesmo exercício: não corta a fala em andamento.
+        if (falando && falandoDe == guia.id) return
         parar()
         if (modo != "nao" && jaFalados.add("$sessaoId:${guia.id}")) exercicio(context, guia, modo == "resumido")
     }
@@ -77,7 +111,7 @@ object Voz {
             tts.setSpeechRate(0.97f)
             tts.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
                 override fun onStart(id: String) {}
-                override fun onDone(id: String) { if (id == "fim") falando = false }
+                override fun onDone(id: String) { if (id == "fim") terminou() }
 
                 @Deprecated("Exigido em Android antigo")
                 override fun onError(id: String) { falando = false }
@@ -101,6 +135,12 @@ object Voz {
         tocador = null
         esperando = emptyList()
         motor?.stop()
+        terminou()
+    }
+
+    private fun terminou() {
         falando = false
+        foco?.let { (audio, pedido) -> audio.abandonAudioFocusRequest(pedido) }
+        foco = null
     }
 }

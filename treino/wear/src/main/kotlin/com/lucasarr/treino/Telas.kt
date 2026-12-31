@@ -305,6 +305,16 @@ private fun Treinando(sessao: Sessao) {
     val proximo = Regras.proximaSerie(d, sessao, escolhido)
     val ex = proximo?.first
     var aquecendo by remember(ex?.id) { mutableStateOf(false) }
+    LaunchedEffect(sessao.id, ex?.id) {
+        if (ex != null && d.ajustes.ouvirExercicio != "nao") Sync.pedirVoz(context, "chegou;${sessao.id};${ex.id}")
+    }
+    fun ouvir() {
+        ex?.let {
+            Sync.pedirVoz(context, "ouvir;${it.id}") {
+                android.widget.Toast.makeText(context, "Celular fora de alcance", android.widget.Toast.LENGTH_SHORT).show()
+            }
+        }
+    }
     val numeroDaSerie = when {
         ex == null -> 1
         aquecendo -> -(Regras.aquecimentos(d, sessao.id, ex.id).size + 1)
@@ -454,7 +464,7 @@ private fun Treinando(sessao: Sessao) {
                 val fase = if (falta > 0) 1 else if (ex == null) 2 else 0
                 Surgindo(if (pagina == 0) fase else 0) {
                     when {
-                        pagina == 1 -> ComoFazerNoPulso(ex)
+                        pagina == 1 -> ComoFazerNoPulso(ex) { ouvir() }
                         pagina == 2 -> Lista {
                             titulo(ex?.nome ?: "Opções")
                             item { Pilula("Concluir treino", Modifier.fillMaxWidth(0.85f), destaque) { painel = Painel.FIM } }
@@ -474,6 +484,12 @@ private fun Treinando(sessao: Sessao) {
                             }
                             item { Cartao("Adicionar exercício") { painel = Painel.ADICIONAR } }
                             item { Cartao("Ver exercícios") { painel = Painel.LISTA } }
+                            item {
+                                val ligada = d.ajustes.ouvirExercicio != "nao"
+                                Cartao("Voz automática", if (ligada) "Ligada" else "Desligada") {
+                                    Acoes.ajustar { it.copy(ouvirExercicio = if (ligada) "nao" else "resumido") }
+                                }
+                            }
                             item { Cartao("Visual do descanso", d.ajustes.estiloDescanso.nome) { painel = Painel.ESTILO } }
                         }
 
@@ -525,6 +541,11 @@ private fun Treinando(sessao: Sessao) {
                                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                     Valor(numero(carga), "kg") { painel = Painel.CARGA }
                                     Valor("$reps", if (ex.emSegundos) "seg" else "reps") { painel = Painel.REPS }
+                                    Box(
+                                        Modifier.align(Alignment.CenterVertically).size(34.dp).background(botao, CircleShape)
+                                            .semantics { contentDescription = "Ouvir no fone" }.clickable { ouvir() },
+                                        contentAlignment = Alignment.Center,
+                                    ) { Text("🔊", fontSize = 15.sp) }
                                 }
                                 Pilula(if (ex.emSegundos) "Cronometrar" else "Concluir", Modifier.fillMaxWidth(0.7f), destaque) {
                                     if (ex.emSegundos) {
@@ -628,13 +649,14 @@ private fun TelaDoDescanso(exercicioId: String?, tela: TelaDescanso) {
 }
 
 @Composable
-private fun ComoFazerNoPulso(ex: Exercicio?) {
+private fun ComoFazerNoPulso(ex: Exercicio?, ouvir: () -> Unit) {
     val guia = ex?.let { Catalogo.guia(it.id) }
     Lista {
         if (ex == null || guia == null) titulo("Sem instruções para este exercício.")
         else {
             titulo(ex.nome)
             item { Figura(ex.id, 120, animar = true) }
+            item { Pilula("🔊 Ouvir no fone", Modifier.fillMaxWidth(0.85f), aoTocar = ouvir) }
             items(guia.passos.size) { i ->
                 Text("${i + 1}. ${guia.passos[i]}", Modifier.padding(horizontal = 10.dp), color = Color.White, fontSize = 12.sp, textAlign = TextAlign.Center)
             }

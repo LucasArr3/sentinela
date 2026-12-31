@@ -44,7 +44,16 @@ object Sync {
     private const val VIVO = "/treino/vivo"
     private const val CARDIO = "/treino/cardio"
     private const val COMANDO = "/treino/comando"
+    private const val VOZ = "/treino/voz"
     private const val AVISO_CARDIO = 31
+
+    /** No celular, quem fala o que o relógio pede: o som sai no fone ligado ao celular. */
+    var aoPedirVoz: ((List<String>) -> Unit)? = null
+
+    /** O relógio pede uma fala; [semCelular] roda se não houver celular por perto. */
+    fun pedirVoz(context: Context, texto: String, semCelular: () -> Unit = {}) {
+        temRelogio(context) { ha -> if (ha) mensagem(context, VOZ, texto) else semCelular() }
+    }
 
     /** O cardio que o relógio está gravando, visto pelo celular. */
     var cardioRemoto by mutableStateOf<CardioRemoto?>(null)
@@ -186,6 +195,7 @@ object Sync {
                 DESCANSO -> Descanso.aplicar(context, partes[0].toLongOrNull() ?: 0, partes.getOrNull(1)?.toLongOrNull() ?: 1)
                 CARDIO -> aoReceberCardio(context.applicationContext, partes)
                 COMANDO -> aoComandoCardio?.invoke(partes[0])
+                VOZ -> aoPedirVoz?.invoke(partes)
                 VIVO -> aoVivo = AoVivo(partes[0].toIntOrNull(), partes.getOrNull(1)?.toIntOrNull(), agora())
             }
         }

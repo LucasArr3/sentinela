@@ -7,12 +7,13 @@ Lista única do que falta, em ordem. Atualizada a cada rodada de mudanças.
 - [ ] Instalar a versão nova no relógio
 - [ ] Um treino de musculação inteiro usando celular e relógio
 - [ ] Ouvir as vozes e a fala automática no celular
+- [ ] Voz pedida pelo relógio, com o celular bloqueado no bolso e fone
 - [ ] Exportar para o Hevy e ver se o arquivo é aceito
 - [ ] Cardio na esteira e começo automático
 
 ## Próximo: confiabilidade e praticidade
 - [ ] Esteira: perguntar a distância do painel ao terminar
-- [ ] Voz e vibração no relógio (início, fim do descanso, cada quilômetro)
+- [ ] Avisos curtos por voz no fim do descanso e a cada quilômetro
 - [ ] Transições e visual no relógio (opções na prévia)
 - [ ] Revisar telas com pouco uso e tirar o que sobra
 
