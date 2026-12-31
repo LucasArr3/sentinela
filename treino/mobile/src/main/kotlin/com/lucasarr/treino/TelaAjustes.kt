@@ -69,7 +69,7 @@ fun TelaPerfil() {
     val salvar = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri: Uri? ->
         if (uri == null) return@rememberLauncherForActivityResult
         Repositorio.aviso = runCatching {
-            context.contentResolver.openOutputStream(uri, "wt")!!.use { it.write(Repositorio.exportar().encodeToByteArray()) }
+            context.contentResolver.openOutputStream(uri, "wt")!!.use { it.write(Backup.gerar(context).encodeToByteArray()) }
             "Backup salvo."
         }.getOrDefault("Não foi possível salvar o backup.")
     }
@@ -77,7 +77,7 @@ fun TelaPerfil() {
         if (uri == null) return@rememberLauncherForActivityResult
         Repositorio.aviso = runCatching {
             val texto = context.contentResolver.openInputStream(uri)!!.use { it.readBytes().decodeToString() }
-            Repositorio.restaurar(texto)
+            Backup.restaurar(context, texto)
             "Backup restaurado."
         }.getOrDefault("Este arquivo não é um backup válido.")
     }

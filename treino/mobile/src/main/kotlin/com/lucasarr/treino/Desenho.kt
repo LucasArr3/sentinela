@@ -45,28 +45,23 @@ fun camposDe(d: Cartaz): List<Pair<String, String>> = listOfNotNull(
 
 /** Frases prontas; a pessoa também pode escrever a sua. */
 fun frasesDe(d: Cartaz) = listOf(
-    "Treino feito.",
-    if (d.cardio) "Hoje foi dia de ${d.nome.lowercase()}." else "Hoje foi dia de ${d.nome.lowercase()}.",
+    "Treino feito.", "Hoje foi dia de ${d.nome.lowercase()}.",
     "Mais forte que ontem.", "Constância vence.", "Sem desculpas.", "Um dia de cada vez.", "Só termina quando acaba.",
 )
 
-/** O que a pessoa arrumou na montagem. Posições em fração da imagem. */
-data class Montagem(
-    val campos: Set<String>,
-    val dadosX: Float = 0.5f,
-    val dadosY: Float = 0.76f,
-    val dadosTamanho: Float = 1f,
-    val frase: String = "Treino feito.",
-    val fraseX: Float = 0.5f,
-    val fraseY: Float = 0.16f,
-    val fraseTamanho: Float = 1f,
-    val letra: Int = 0,
-    val cor: Int = 0xFFFFFFFF.toInt(),
-) {
-    companion object {
-        val letras = listOf("Impacto", "Manuscrita", "Moderna")
-        fun inicial(d: Cartaz) = Montagem(camposDe(d).take(3).map { it.first }.toSet())
-    }
+/** Como cada estilo começa antes de a pessoa mexer. */
+fun montagemDe(modelo: Modelo) = if (modelo == Modelo.MONTAGEM) Montagem(frase = "Treino feito.") else Montagem()
+
+/** Os dados marcados: os escolhidos ou, na montagem, os três primeiros. */
+fun marcados(d: Cartaz, m: Montagem): List<String> = m.campos ?: camposDe(d).take(3).map { it.first }
+
+/** Quanto a foto pode andar para cada lado sem deixar buraco, em fração da imagem. */
+fun folgaDaFoto(foto: Bitmap, formato: Formato, m: Montagem): Pair<Float, Float> {
+    val deitada = m.fotoGiro % 2 != 0
+    val fl = (if (deitada) foto.height else foto.width).toFloat()
+    val fa = (if (deitada) foto.width else foto.height).toFloat()
+    val s = maxOf(formato.largura / fl, formato.altura / fa) * m.fotoZoom
+    return (fl * s - formato.largura) / 2 / formato.largura to (fa * s - formato.altura) / 2 / formato.altura
 }
 
 /** Desenha as imagens para postar. A mesma rotina serve para a prévia e para o arquivo final. */
@@ -86,16 +81,24 @@ class Desenho(context: Context) {
     /** [escala] 1 gera o tamanho final; menor que 1, a prévia. */
     fun imagem(
         modelo: Modelo, formato: Formato, d: Cartaz, foto: Bitmap?, destaque: Int, escala: Float = 1f, montagem: Montagem? = null,
+        mapa: MapaPronto? = null,
     ): Bitmap {
         val bitmap = Bitmap.createBitmap((formato.largura * escala).toInt(), (formato.altura * escala).toInt(), Bitmap.Config.ARGB_8888)
         val c = Canvas(bitmap)
         c.scale(escala, escala)
-        val folha = Folha(c, formato.largura.toFloat(), formato.altura.toFloat(), d, foto, destaque)
-        if (modelo == Modelo.MONTAGEM) folha.montar(montagem ?: Montagem.inicial(d)) else folha.desenhar(modelo)
+        val m = montagem ?: montagemDe(modelo)
+        // O mapa entra no estilo de percurso; sem escolha, só quando não há foto.
+        val comMapa = mapa?.takeIf { modelo == Modelo.MAPA && (m.mapa > 0 || (m.mapa < 0 && foto == null)) }
+        val folha = Folha(c, formato.largura.toFloat(), formato.altura.toFloat(), d, foto, destaque, m, comMapa)
+        if (modelo == Modelo.MONTAGEM) folha.montar() else folha.desenhar(modelo)
+        folha.frase()
         return bitmap
     }
 
-    private inner class Folha(val c: Canvas, val w: Float, val h: Float, val d: Cartaz, val foto: Bitmap?, val destaque: Int) {
+    private inner class Folha(
+        val c: Canvas, val w: Float, val h: Float, val d: Cartaz, val foto: Bitmap?, val destaque: Int,
+        val m: Montagem, val mapa: MapaPronto?,
+    ) {
         private val p = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
         private var sombraNoTexto = false
 
@@ -136,11 +139,22 @@ class Desenho(context: Context) {
             if (!comFoto) return false
             val f = foto
             if (f != null) {
-                val s = maxOf(w / f.width, h / f.height)
-                val largura = f.width * s
-                val altura = f.height * s
+                val deitada = m.fotoGiro % 2 != 0
+                val fl = (if (deitada) f.height else f.width).toFloat()
+                val fa = (if (deitada) f.width else f.height).toFloat()
+                val s = maxOf(w / fl, h / fa) * m.fotoZoom
+                val sobraX = (fl * s - w) / 2
+                val sobraY = (fa * s - h) / 2
+                val dx = (m.fotoX * w).coerceIn(-sobraX.coerceAtLeast(0f), sobraX.coerceAtLeast(0f))
+                val dy = (m.fotoY * h).coerceIn(-sobraY.coerceAtLeast(0f), sobraY.coerceAtLeast(0f))
                 p.color = branco
-                c.drawBitmap(f, null, RectF((w - largura) / 2, (h - altura) / 2, (w + largura) / 2, (h + altura) / 2), p)
+                c.save()
+                c.translate(w / 2 + dx, h / 2 + dy)
+                c.rotate(90f * m.fotoGiro)
+                c.drawBitmap(f, null, RectF(-f.width * s / 2, -f.height * s / 2, f.width * s / 2, f.height * s / 2), p)
+                c.restore()
+                if (m.fotoLuz < 0) caixa(0f, 0f, w, h, ((-m.fotoLuz * 255).toInt() shl 24))
+                if (m.fotoLuz > 0) caixa(0f, 0f, w, h, ((m.fotoLuz * 255).toInt() shl 24) or 0xFFFFFF)
                 return true
             }
             degrade(0f, h, 0xFF3A4252.toInt(), 0xFF11141A.toInt())
@@ -149,8 +163,42 @@ class Desenho(context: Context) {
 
         private val principal get() = if (d.cardio) d.distancia to "km" else d.volume to "kg levantados"
 
+        /** Daqui em diante o desenho anda e cresce conforme o que a pessoa arrumou. */
+        private fun mexer() {
+            c.save()
+            c.translate((m.dadosX - 0.5f) * w, (m.dadosY - 0.5f) * h)
+            c.scale(m.dadosTamanho, m.dadosTamanho, w / 2, h / 2)
+            if (m.dadosX != 0.5f || m.dadosY != 0.5f || m.dadosTamanho != 1f) sombraNoTexto = true
+        }
+
+        /** A frase fica por cima de tudo, em qualquer estilo. */
+        fun frase() {
+            c.restoreToCount(1)
+            if (m.frase.isBlank()) return
+            sombraNoTexto = true
+            val letra = m.letra.coerceIn(0, 2)
+            val fonte = listOf(anton, manuscrita, forte)[letra]
+            val tamanho = listOf(140f, 160f, 92f)[letra] * m.fraseTamanho
+            val texto = if (letra == 0) m.frase.uppercase() else m.frase
+            // Quebra a frase em linhas que cabem na imagem.
+            p.typeface = fonte
+            p.textSize = tamanho
+            val prontas = mutableListOf("")
+            texto.split(" ").forEach { palavra ->
+                val junta = (prontas.last() + " " + palavra).trim()
+                if (p.measureText(junta) <= w * 0.86f || prontas.last().isEmpty()) prontas[prontas.lastIndex] = junta
+                else prontas.add(palavra)
+            }
+            val inicio = m.fraseY * h - (prontas.size - 1) * tamanho * 0.55f
+            prontas.forEachIndexed { i, l -> meio(l, m.fraseX * w, inicio + i * tamanho * 1.1f, tamanho, m.cor, fonte, w * 0.92f) }
+        }
+
         private val itens: List<Pair<String, String>>
             get() {
+                m.campos?.let { escolhidos ->
+                    val grande = if (d.cardio) "Distância" else "Volume"
+                    return camposDe(d).filter { it.first in escolhidos && it.first != grande }.take(4)
+                }
                 val calorias = d.kcal?.let { "Calorias" to "$it" } ?: d.fcMedia?.let { "♥\uFE0E médio" to "$it" }
                 val base = if (d.cardio) listOf("Tempo" to d.tempo, "Ritmo /km" to d.ritmo)
                 else listOf("Tempo" to d.tempo, "Séries" to "${d.series}")
@@ -159,6 +207,7 @@ class Desenho(context: Context) {
 
         fun fileira(y: Float, cor: Int = branco) {
             val lista = itens
+            if (lista.isEmpty()) return
             lista.forEachIndexed { i, (rotulo, valor) ->
                 val x = w * (i + 0.5f) / lista.size
                 meio(rotulo.uppercase(), x, y, 30f, claro, forte, w / lista.size - 20)
@@ -204,37 +253,22 @@ class Desenho(context: Context) {
             get() = if (d.cardio) d.parciais.mapIndexed { i, s -> "Km ${i + 1}" to Ritmo.relogio(s) } else d.exercicios
 
         /** A foto da pessoa, com os dados e a frase onde ela deixou. */
-        fun montar(m: Montagem) {
+        fun montar() {
             fundo()
             sombraNoTexto = true
-            val lista = camposDe(d).filter { it.first in m.campos }
+            val escolhidos = marcados(d, m)
+            val lista = camposDe(d).filter { it.first in escolhidos }
             val colunas = if (lista.size < 2) 1 else if (lista.size == 3) 3 else 2
             val celulaL = (if (colunas == 3) 345f else 460f) * m.dadosTamanho
             val celulaA = 190f * m.dadosTamanho
             val linhas = (lista.size + colunas - 1) / colunas
-            val topo = m.dadosY * h - linhas * celulaA / 2
+            val topo = (m.dadosY + 0.26f) * h - linhas * celulaA / 2
             lista.forEachIndexed { i, (rotulo, valor) ->
                 val naLinha = minOf(colunas, lista.size - i / colunas * colunas)
                 val x = m.dadosX * w - naLinha * celulaL / 2 + (i % colunas + 0.5f) * celulaL
                 val y = topo + (i / colunas) * celulaA
                 meio(rotulo.uppercase(), x, y + 42 * m.dadosTamanho, 42f * m.dadosTamanho, branco, forte, celulaL - 16)
                 meio(valor, x, y + 150 * m.dadosTamanho, 112f * m.dadosTamanho, m.cor, anton, celulaL - 16)
-            }
-            if (m.frase.isNotBlank()) {
-                val fonte = listOf(anton, manuscrita, forte)[m.letra.coerceIn(0, 2)]
-                val tamanho = listOf(140f, 160f, 92f)[m.letra.coerceIn(0, 2)] * m.fraseTamanho
-                val texto = if (m.letra == 0) m.frase.uppercase() else m.frase
-                // Quebra a frase em linhas que cabem na imagem.
-                p.typeface = fonte
-                p.textSize = tamanho
-                val prontas = mutableListOf("")
-                texto.split(" ").forEach { palavra ->
-                    val junta = (prontas.last() + " " + palavra).trim()
-                    if (p.measureText(junta) <= w * 0.86f || prontas.last().isEmpty()) prontas[prontas.lastIndex] = junta
-                    else prontas.add(palavra)
-                }
-                val inicio = m.fraseY * h - (prontas.size - 1) * tamanho * 0.55f
-                prontas.forEachIndexed { i, l -> meio(l, m.fraseX * w, inicio + i * tamanho * 1.1f, tamanho, m.cor, fonte, w * 0.92f) }
             }
         }
 
@@ -245,6 +279,7 @@ class Desenho(context: Context) {
             when (modelo) {
                 Modelo.MONTAGEM -> Unit
                 Modelo.ADESIVO -> {
+                    mexer()
                     sombraNoTexto = true
                     meio(d.nome.uppercase(), w / 2, h * 0.16f, 50f)
                     val lista = listOf((if (d.cardio) "Distância" else "Volume") to "$numero ${if (d.cardio) "km" else "kg"}") + itens.take(2)
@@ -259,6 +294,7 @@ class Desenho(context: Context) {
                 Modelo.FOTO -> {
                     fundo()
                     degrade(h * 0.45f, h, 0, 0xEE000000.toInt())
+                    mexer()
                     texto(d.nome, 70f, h - 530, 62f, max = w - 140)
                     texto(numero, 70f, h - 310, 190f, destaque, fonte = anton, max = w - 140)
                     texto(unidade, 76f, h - 240, 40f)
@@ -266,20 +302,30 @@ class Desenho(context: Context) {
                     marca(70f, branco)
                 }
                 Modelo.MAPA -> {
-                    if (fundo(foto != null)) caixa(0f, 0f, w, h, 0x99000000.toInt())
+                    if (mapa != null) {
+                        mapa.pintar(c, w, h, m.mapa, destaque)
+                        degrade(0f, h * 0.24f, 0xE6000000.toInt(), 0)
+                        degrade(h * 0.74f, h, 0, 0xE6000000.toInt())
+                        meio("© OpenStreetMap", w - 130, h - 8, 22f, claro, normal)
+                    } else if (fundo(foto != null)) caixa(0f, 0f, w, h, 0x66000000)
+                    if (mapa == null && foto == null) sombraNoTexto = false
+                    // Sobre o mapa o caminho já está no lugar certo; só os números andam.
+                    if (mapa == null && d.cardio && d.rota.size > 1) percurso(90f, h * 0.2f, w - 180, h * 0.56f, destaque, 14f)
+                    mexer()
                     meio(if (d.cardio) "$numero KM" else d.nome.uppercase(), w / 2, h * 0.12f + 40, if (d.cardio) 170f else 100f, branco, anton)
-                    if (d.cardio && d.rota.size > 1) percurso(90f, h * 0.2f, w - 180, h * 0.56f, destaque, 14f)
-                    else if (d.cardio) meio(d.nome, w / 2, h / 2, 64f, claro)
-                    else {
+                    if (d.cardio) {
+                        if (d.rota.size <= 1) meio(d.nome, w / 2, h / 2, 64f, claro)
+                    } else {
                         meio("${d.volume} kg • ${d.series} ${if (d.series == 1) "série" else "séries"}", w / 2, h * 0.12f + 130, 46f, destaque)
                         barras(90f, h * 0.34f, w - 180)
                     }
                     fileira(h - 170)
-                    marca(h - 30)
+                    marca(h - 40)
                 }
                 Modelo.PLACAR -> {
                     val comFoto = foto != null && fundo()
                     if (comFoto) sombraNoTexto = true else caixa(0f, 0f, w, h, destaque)
+                    mexer()
                     meio(numero, w / 2, h * 0.46f, if (numero.length > 4) 330f else 420f, if (comFoto) branco else sobre, anton, w - 60)
                     meio(unidade.uppercase(), w / 2, h * 0.46f + 130, 80f, if (comFoto) branco else sobre, anton)
                     caixa(0f, h * 0.66f, w, h * 0.34f, escuro)
@@ -290,6 +336,7 @@ class Desenho(context: Context) {
                 Modelo.FICHA -> {
                     val comFoto = fundo()
                     caixa(0f, 0f, w, h, if (comFoto) 0xAA000000.toInt() else 0xFF000000.toInt())
+                    mexer()
                     val topo = h * 0.07f
                     texto(d.nome, 70f, topo + 50, 70f, max = w - 140)
                     texto(itens.joinToString("  •  ") { (r, v) -> if (r == "Séries") (if (v == "1") "1 série" else "$v séries") else if (r == "Calorias") "$v kcal" else v }, 70f, topo + 120, 38f, claro, fonte = normal, max = w - 140)
@@ -307,6 +354,7 @@ class Desenho(context: Context) {
                 Modelo.RECIBO -> {
                     fundo()
                     caixa(0f, 0f, w, h, 0x88000000.toInt())
+                    mexer()
                     val itensDoRecibo = mutableListOf<Pair<String, String>>()
                     if (d.cardio) {
                         itensDoRecibo += listOf("DISTÂNCIA" to "${d.distancia} km", "TEMPO" to d.tempo, "RITMO" to "${d.ritmo}/km")
@@ -315,6 +363,10 @@ class Desenho(context: Context) {
                     } else {
                         itensDoRecibo += d.exercicios.take(6).map { it.first.take(17).uppercase() to it.second }
                         itensDoRecibo += listOf("" to "", "VOLUME" to "${d.volume} kg", "SÉRIES" to "${d.series}", "TEMPO" to d.tempo)
+                    }
+                    m.campos?.let { escolhidos ->
+                        val fora = camposDe(d).map { it.first }.filter { it !in escolhidos }.map { it.uppercase().substringBefore(" /") }
+                        itensDoRecibo.removeAll { it.first in fora }
                     }
                     val largura = w * 0.76f
                     val altura = minOf(h - 90, 390f + itensDoRecibo.size * 62)
@@ -346,6 +398,7 @@ class Desenho(context: Context) {
                 Modelo.ANEL -> {
                     fundo(foto != null)
                     caixa(0f, 0f, w, h, 0xBB000000.toInt())
+                    mexer()
                     val cx = w / 2
                     val cy = h * 0.43f
                     val r = minOf(w * 0.38f, h * 0.26f)
@@ -374,6 +427,7 @@ class Desenho(context: Context) {
                     fundo()
                     degrade(h * 0.55f, h, 0, 0xEE000000.toInt())
                     degrade(0f, h * 0.3f, 0xCC000000.toInt(), 0)
+                    mexer()
                     meio(if (d.cardio) d.nome.uppercase() else "TREINO FEITO", w / 2, 230f, 200f, branco, anton)
                     meio("hoje foi dia de " + d.nome.lowercase(), w / 2, 320f, 64f, destaque, manuscrita)
                     val lista = itens + ((if (d.cardio) "Distância" else "Volume") to "$numero ${if (d.cardio) "km" else "kg"}")

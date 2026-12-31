@@ -33,6 +33,7 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -40,6 +41,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -53,66 +55,109 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-/** Monta a foto com os dados do treino: arrasta, aumenta com dois dedos e escolhe o que aparece. */
+/** O que o editor está arrumando. */
+class Edicao(val id: String, val cartaz: Cartaz, val modelo: Modelo, val montagem: Montagem?, val foto: Bitmap?)
+
+/** Um editor só, para todos os estilos: foto, dados, frase e cor. */
 @Composable
-fun TelaEditor(cartaz: Cartaz, fechar: () -> Unit) {
+fun TelaEditor(edicao: Edicao, fechar: () -> Unit) {
     val context = LocalContext.current
+    val cartaz = edicao.cartaz
     val desenho = remember { Desenho(context) }
-    var foto by remember { mutableStateOf<Bitmap?>(Postagem.foto) }
-    var m by remember { mutableStateOf(Montagem.inicial(cartaz)) }
+    var foto by remember { mutableStateOf(edicao.foto) }
+    var mudouFoto by remember { mutableStateOf(false) }
+    var modelo by remember { mutableStateOf(edicao.modelo) }
+    var m by remember { mutableStateOf(edicao.montagem ?: montagemDe(edicao.modelo)) }
     var formato by remember { mutableStateOf(Formato.STORIES) }
-    var parte by remember { mutableIntStateOf(1) }
+    var parte by remember { mutableIntStateOf(0) }
+    val mapa = rememberMapa(cartaz.rota, formato.largura, formato.altura)
     val escolher = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
-        if (uri != null) abrirFoto(context, uri)?.let { foto = it }
+        if (uri != null) abrirFoto(context, uri)?.let {
+            foto = it
+            mudouFoto = true
+            // Foto nova começa centralizada e aparece no lugar do mapa.
+            m = m.copy(fotoZoom = 1f, fotoX = 0f, fotoY = 0f, fotoGiro = 0, mapa = 0)
+        }
     }
-    BackHandler(onBack = fechar)
-    fun pronta() = desenho.imagem(Modelo.MONTAGEM, formato, cartaz, foto, m.cor, montagem = m)
+    fun pedirFoto() = escolher.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+    fun sair() {
+        if (mudouFoto) FotoDiario.salvar(context, edicao.id, foto)
+        val nota = Repositorio.dados.registros.firstOrNull { it.id == edicao.id }
+        Acoes.anotar(edicao.id, nota?.texto.orEmpty(), nota?.local.orEmpty(), modelo.ordinal, m)
+        fechar()
+    }
+    BackHandler(onBack = ::sair)
+    fun pronta() = desenho.imagem(modelo, formato, cartaz, foto, m.cor, montagem = m, mapa = mapa)
 
     Column(Modifier.fillMaxSize().padding(horizontal = 14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = fechar) { Icon(Icons.Filled.Close, "Fechar") }
-            Text("Montar foto", Modifier.weight(1f).padding(start = 6.dp), fontSize = 19.sp, fontWeight = FontWeight.ExtraBold)
-            TextButton(onClick = { escolher.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }) {
-                Text(if (foto == null) "Escolher foto" else "Trocar foto")
-            }
+            IconButton(onClick = ::sair) { Icon(Icons.Filled.Close, "Fechar") }
+            Text("Editar imagem", Modifier.weight(1f).padding(start = 6.dp), fontSize = 19.sp, fontWeight = FontWeight.ExtraBold)
+            TextButton(onClick = ::sair) { Text("Pronto") }
         }
         Box(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) {
-            val imagem = remember(m, foto, formato) { desenho.imagem(Modelo.MONTAGEM, formato, cartaz, foto, m.cor, 0.35f, m).asImageBitmap() }
+            val imagem = remember(modelo, m, foto, formato, mapa) {
+                desenho.imagem(modelo, formato, cartaz, foto, m.cor, 0.35f, m, mapa).asImageBitmap()
+            }
+            // A aba aberta diz o que o dedo move: a foto, a frase ou os dados.
+            val alvo by rememberUpdatedState(parte)
             Image(
-                imagem, "Sua montagem",
+                imagem, "Sua imagem",
                 Modifier.aspectRatio(formato.largura.toFloat() / formato.altura, matchHeightConstraintsFirst = true)
+                    .background(Cores.botao)
                     .pointerInput(formato) {
                         awaitEachGesture {
-                            val toque = awaitFirstDown()
-                            // Pega o que estiver mais perto do dedo: os dados ou a frase.
-                            fun longe(x: Float, y: Float) = (toque.position - Offset(x * size.width, y * size.height)).getDistance()
-                            val frase = m.frase.isNotBlank() && longe(m.fraseX, m.fraseY) < longe(m.dadosX, m.dadosY)
+                            awaitFirstDown()
                             do {
                                 val evento = awaitPointerEvent()
-                                val anda = evento.calculatePan()
+                                val anda: Offset = evento.calculatePan()
                                 val zoom = evento.calculateZoom()
                                 val dx = anda.x / size.width
                                 val dy = anda.y / size.height
-                                m = if (frase) m.copy(
-                                    fraseX = (m.fraseX + dx).coerceIn(0.1f, 0.9f), fraseY = (m.fraseY + dy).coerceIn(0.05f, 0.95f),
-                                    fraseTamanho = (m.fraseTamanho * zoom).coerceIn(0.4f, 2.2f),
-                                ) else m.copy(
-                                    dadosX = (m.dadosX + dx).coerceIn(0.1f, 0.9f), dadosY = (m.dadosY + dy).coerceIn(0.08f, 0.94f),
-                                    dadosTamanho = (m.dadosTamanho * zoom).coerceIn(0.4f, 2.2f),
-                                )
+                                when (alvo) {
+                                    1 -> foto?.let { f ->
+                                        val novo = m.copy(fotoZoom = (m.fotoZoom * zoom).coerceIn(1f, 4f))
+                                        val (fx, fy) = folgaDaFoto(f, formato, novo)
+                                        m = novo.copy(
+                                            fotoX = (novo.fotoX + dx).coerceIn(-fx.coerceAtLeast(0f), fx.coerceAtLeast(0f)),
+                                            fotoY = (novo.fotoY + dy).coerceIn(-fy.coerceAtLeast(0f), fy.coerceAtLeast(0f)),
+                                        )
+                                    }
+                                    3 -> m = m.copy(
+                                        fraseX = (m.fraseX + dx).coerceIn(0.1f, 0.9f), fraseY = (m.fraseY + dy).coerceIn(0.05f, 0.95f),
+                                        fraseTamanho = (m.fraseTamanho * zoom).coerceIn(0.4f, 2.2f),
+                                    )
+                                    else -> m = m.copy(
+                                        dadosX = (m.dadosX + dx).coerceIn(0.1f, 0.9f), dadosY = (m.dadosY + dy).coerceIn(0.05f, 0.95f),
+                                        dadosTamanho = (m.dadosTamanho * zoom).coerceIn(0.4f, 2.2f),
+                                    )
+                                }
                                 evento.changes.forEach { it.consume() }
                             } while (evento.changes.any { it.pressed })
                         }
                     },
             )
         }
-        Seletor(listOf(0 to "Modelo", 1 to "Dados", 2 to "Frase"), parte) { parte = it }
-        Column(Modifier.fillMaxWidth().height(108.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Seletor(listOf(0 to "Modelo", 1 to "Foto", 2 to "Dados", 3 to "Frase"), parte) { parte = it }
+        Column(Modifier.fillMaxWidth().height(150.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             when (parte) {
                 0 -> {
                     Fila {
+                        Modelo.entries.forEach { novo ->
+                            // Trocar de estilo mantém a foto e devolve os dados ao lugar.
+                            FilterChip(modelo == novo, {
+                                val frase = if (novo == Modelo.MONTAGEM && m.frase.isBlank()) "Treino feito." else m.frase
+                                modelo = novo
+                                m = m.copy(dadosX = 0.5f, dadosY = 0.5f, dadosTamanho = 1f, frase = frase)
+                            }, { Text(novo.nome) })
+                        }
+                    }
+                    Fila {
                         Formato.entries.forEach { f -> FilterChip(formato == f, { formato = f }, { Text(f.nome) }) }
-                        Montagem.letras.forEachIndexed { i, nome -> FilterChip(m.letra == i, { m = m.copy(letra = i) }, { Text(nome) }) }
+                        if (modelo == Modelo.MAPA && cartaz.rota.size > 1) Montagem.mapas.forEachIndexed { i, nome ->
+                            val marcado = if (m.mapa < 0) i == (if (foto == null) 3 else 0) else m.mapa == i
+                            FilterChip(marcado, { m = m.copy(mapa = i) }, { Text(nome) })
+                        }
                     }
                     Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
                         listOf(0xFFFFFFFF.toInt(), Cores.destaque.toArgb(), 0xFFFF3B47.toInt(), 0xFFFFD54A.toInt(), 0xFF3D8BFF.toInt()).distinct().forEach { cor ->
@@ -124,13 +169,28 @@ fun TelaEditor(cartaz: Cartaz, fechar: () -> Unit) {
                         }
                     }
                 }
-                1 -> {
+                1 -> if (foto == null) BotaoMenor("Escolher foto", Modifier.fillMaxWidth()) { pedirFoto() }
+                else {
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        BotaoMenor("Trocar", Modifier.weight(1f)) { pedirFoto() }
+                        BotaoMenor("Girar", Modifier.weight(1f)) { m = m.copy(fotoGiro = (m.fotoGiro + 1) % 4, fotoX = 0f, fotoY = 0f) }
+                        BotaoMenor("Tirar", Modifier.weight(1f)) { foto = null; mudouFoto = true }
+                    }
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Suave("Luz", Modifier.padding(end = 10.dp))
+                        Slider(m.fotoLuz, { m = m.copy(fotoLuz = it) }, Modifier.weight(1f), valueRange = -0.6f..0.4f)
+                    }
+                    Suave("Arraste para cortar; dois dedos para aproximar.")
+                }
+                2 -> {
+                    val marcados = marcados(cartaz, m)
                     Fila {
                         camposDe(cartaz).forEach { (nome, _) ->
-                            FilterChip(nome in m.campos, { m = m.copy(campos = if (nome in m.campos) m.campos - nome else m.campos + nome) }, { Text(nome) })
+                            FilterChip(nome in marcados, { m = m.copy(campos = if (nome in marcados) marcados - nome else marcados + nome) }, { Text(nome) })
                         }
                     }
-                    Suave("Na foto: arraste para mover, dois dedos para aumentar.")
+                    Suave("Arraste os dados na imagem; dois dedos para o tamanho.")
+                    TextButton(onClick = { m = m.copy(dadosX = 0.5f, dadosY = 0.5f, dadosTamanho = 1f, campos = null) }) { Text("Voltar ao original") }
                 }
                 else -> {
                     Fila {
@@ -138,6 +198,7 @@ fun TelaEditor(cartaz: Cartaz, fechar: () -> Unit) {
                         frasesDe(cartaz).forEach { f -> FilterChip(m.frase == f, { m = m.copy(frase = f) }, { Text(f) }) }
                     }
                     OutlinedTextField(m.frase, { m = m.copy(frase = it.take(60)) }, Modifier.fillMaxWidth(), placeholder = { Text("Ou escreva a sua") }, singleLine = true)
+                    Fila { Montagem.letras.forEachIndexed { i, nome -> FilterChip(m.letra == i, { m = m.copy(letra = i) }, { Text(nome) }) } }
                 }
             }
         }

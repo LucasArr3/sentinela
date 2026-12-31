@@ -132,8 +132,12 @@ class TelasTest {
             tocar("Salvar treino")
             foto("07a-registrar")
             rolar()
-            tocar("Outros formatos e cores")
-            foto("07b-postar", 4000)
+            tocar("✎ Editar imagem")
+            foto("07b-editor", 3000)
+            tocar("Dados")
+            foto("07c-editor-dados")
+            tocar("Pronto")
+            Thread.sleep(900)
             // Guarda também as imagens finais, para conferir o desenho.
             instrumento.runOnMainSync {
                 val contexto = instrumento.targetContext
@@ -151,7 +155,8 @@ class TelasTest {
                     }
                 }
             }
-            tocar("Fechar")
+            desc("Fechar").click()
+            Thread.sleep(900)
             desc("Início").click()
             foto("08-inicio-depois")
             desc("Progresso").click()
@@ -179,8 +184,9 @@ class TelasTest {
             foto("09g-historico")
             tocar("Corrida leve no fim da tarde. Perna respondeu bem.")
             foto("09h-salvar")
-            tocar("✎ Montar foto com os dados")
-            foto("09i-editor", 3000)
+            tocar("✎ Editar imagem")
+            // Dá tempo de o mapa baixar.
+            foto("09i-editor", 9000)
             tocar("Frase")
             // As frases ficam numa fileira que corre para o lado.
             repeat(4) {

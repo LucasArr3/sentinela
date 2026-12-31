@@ -206,6 +206,8 @@ data class Registro(
     val atualizadoEm: Long = 0,
     /** Arte escolhida para o registro (posição na lista de artes); -1 é sem arte. */
     val arte: Int = -1,
+    /** O que foi arrumado nessa arte. */
+    val montagem: Montagem? = null,
 )
 
 @Serializable

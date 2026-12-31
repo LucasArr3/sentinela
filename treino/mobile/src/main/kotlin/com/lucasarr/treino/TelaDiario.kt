@@ -1,5 +1,6 @@
 package com.lucasarr.treino
 
+import androidx.compose.ui.graphics.toArgb
 import android.os.Build
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -99,7 +100,7 @@ internal fun feitos(d: Dados): List<Feito> {
             s.id, d.tituloDe(s.letra), s.inicio,
             listOf(
                 "${((s.fim ?: s.inicio) - s.inicio) / 60000}" to "min",
-                "${doDia.size}" to "séries",
+                "${doDia.size}" to if (doDia.size == 1) "série" else "séries",
                 "${doDia.sumOf { it.cargaKg * it.reps }.toInt()}" to "kg",
             ),
         )
@@ -134,13 +135,12 @@ private fun cartazDe(d: Dados, id: String): Cartaz? =
     d.sessoes.firstOrNull { it.id == id }?.let { Cartaz.de(d, it) } ?: d.cardios.firstOrNull { it.id == id }?.let { Cartaz.de(it) }
 
 @Composable
-private fun rememberArte(cartaz: Cartaz?, arte: Int, foto: Bitmap?, escala: Float): ImageBitmap? {
+private fun rememberArte(cartaz: Cartaz?, arte: Int, foto: Bitmap?, montagem: Montagem?, mapa: MapaPronto?, escala: Float): ImageBitmap? {
     val context = LocalContext.current
-    val cor = 0xFFFFFFFF.toInt()
-    return remember(cartaz, arte, foto, escala) {
+    return remember(cartaz, arte, foto, montagem, mapa, escala) {
         val modelo = Modelo.entries.getOrNull(arte)
         if (cartaz == null || modelo == null) null
-        else Desenho(context).imagem(modelo, Formato.FEED, cartaz, foto, cor, escala).asImageBitmap()
+        else Desenho(context).imagem(modelo, Formato.FEED, cartaz, foto, montagem?.cor ?: -1, escala, montagem, mapa).asImageBitmap()
     }
 }
 
@@ -154,10 +154,25 @@ private fun Retrato(imagem: ImageBitmap) {
     Image(imagem, "Foto do treino", Modifier.fillMaxWidth().height(220.dp).clip(RoundedCornerShape(12.dp)), contentScale = ContentScale.Crop)
 }
 
+/** O caminho sobre as ruas; sem internet, só o traçado. */
 @Composable
 private fun Caminho(rota: String) {
     val pontos = remember(rota) { Rota.decodificar(rota) }
-    if (pontos.size > 1) DesenhoDaRota(pontos, Modifier.fillMaxWidth().height(160.dp).padding(14.dp))
+    if (pontos.size < 2) return
+    val mapa = rememberMapa(pontos, 1080, 560, 0.08, 0.08)
+    val cor = Cores.destaque.toArgb()
+    if (mapa == null) DesenhoDaRota(pontos, Modifier.fillMaxWidth().height(160.dp).padding(14.dp))
+    else {
+        val imagem = remember(mapa, cor) {
+            val b = Bitmap.createBitmap(1080, 560, Bitmap.Config.ARGB_8888)
+            mapa.pintar(android.graphics.Canvas(b), 1080f, 560f, 3, cor)
+            b.asImageBitmap()
+        }
+        Column {
+            Image(imagem, "Mapa do caminho", Modifier.fillMaxWidth().aspectRatio(1080f / 560).clip(RoundedCornerShape(12.dp)))
+            Suave("© OpenStreetMap")
+        }
+    }
 }
 
 /** Uma atividade na lista do histórico. */
@@ -173,7 +188,8 @@ internal fun CartaoAtividade(d: Dados, f: Feito) {
         }
         nota?.texto?.ifBlank { null }?.let { Text(it, fontSize = 14.sp) }
         val cartaz = remember(d, f.id) { if ((nota?.arte ?: -1) >= 0) cartazDe(d, f.id) else null }
-        val arte = rememberArte(cartaz, nota?.arte ?: -1, foto, 0.5f)
+        val mapa = rememberMapa(cartaz?.rota.orEmpty(), 1080, 1350)
+        val arte = rememberArte(cartaz, nota?.arte ?: -1, foto, nota?.montagem, mapa, 0.5f)
         if (arte != null) Arte(arte) else {
             foto?.let { Retrato(it.asImageBitmap()) }
             Caminho(f.rota)
@@ -265,6 +281,9 @@ fun TelaRegistrar(id: String, fechar: () -> Unit) {
     var mudouFoto by remember(id) { mutableStateOf(false) }
     var escolherFoto by remember { mutableStateOf(false) }
     val cartaz = remember(id, Repositorio.dados) { cartazDe(Repositorio.dados, id) }
+    val mapa = rememberMapa(cartaz?.rota.orEmpty(), 1080, 1350)
+    val mapaDoStories = rememberMapa(cartaz?.rota.orEmpty(), 1080, 1920)
+    fun ajustada(arte: Int) = nota?.montagem?.takeIf { arte == nota.arte }
     // Primeira página: a foto (ou os dados simples); depois, uma por arte.
     val paginas = rememberPagerState((nota?.arte ?: -1) + 1) { Modelo.entries.size + 1 }
     val arte = paginas.currentPage - 1
@@ -281,14 +300,15 @@ fun TelaRegistrar(id: String, fechar: () -> Unit) {
     val camera = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { tirou -> if (tirou) usar(daCamera) }
 
     fun guardar() {
-        Acoes.anotar(id, texto, local, arte)
+        Acoes.anotar(id, texto, local, arte, ajustada(arte))
         if (mudouFoto) FotoDiario.salvar(context, id, foto)
     }
 
     /** A imagem que sai no status, nas redes ou na galeria: a arte escolhida, no formato Stories. */
     fun imagem(): Bitmap? = cartaz?.let {
         val modelo = Modelo.entries.getOrNull(arte) ?: if (foto != null) Modelo.FOTO else Modelo.MAPA
-        Desenho(context).imagem(modelo, Formato.STORIES, it, foto, 0xFFFFFFFF.toInt())
+        val montagem = ajustada(arte)
+        Desenho(context).imagem(modelo, Formato.STORIES, it, foto, montagem?.cor ?: -1, montagem = montagem, mapa = mapaDoStories)
     }
 
     Column(Modifier.fillMaxSize()) {
@@ -306,7 +326,8 @@ fun TelaRegistrar(id: String, fechar: () -> Unit) {
                     Modifier.fillMaxWidth().aspectRatio(0.8f).clip(RoundedCornerShape(16.dp)).background(Cores.cartao),
                     contentAlignment = Alignment.Center,
                 ) {
-                    val desenhada = rememberArte(cartaz, i - 1, foto, 0.4f)
+                    // A arte editada mostra os ajustes; as outras, o estilo original.
+                    val desenhada = rememberArte(cartaz, i - 1, foto, ajustada(i - 1), mapa, 0.4f)
                     val minha = foto
                     when {
                         desenhada != null -> Image(desenhada, Modelo.entries[i - 1].nome, Modifier.fillMaxSize(), contentScale = ContentScale.Fit)
@@ -328,10 +349,10 @@ fun TelaRegistrar(id: String, fechar: () -> Unit) {
                 }
             }
             Column(Modifier.padding(horizontal = 18.dp)) {
-                BotaoMenor("✎ Montar foto com os dados", Modifier.fillMaxWidth()) {
+                BotaoMenor("✎ Editar imagem", Modifier.fillMaxWidth()) {
+                    val modelo = Modelo.entries.getOrNull(arte) ?: if (foto != null) Modelo.FOTO else Modelo.MAPA
                     guardar()
-                    Postagem.foto = foto
-                    Postagem.editar = cartaz
+                    cartaz?.let { Postagem.editar = Edicao(id, it, modelo, ajustada(arte), foto) }
                 }
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
                     TextButton(onClick = { escolherFoto = true }) { Text(if (foto == null) "Adicionar foto" else "Trocar foto") }
@@ -347,13 +368,6 @@ fun TelaRegistrar(id: String, fechar: () -> Unit) {
                     lugares.forEach { FilterChip(selected = false, onClick = { local = it }, label = { Text(it) }) }
                 }
                 Detalhes(id, fechar)
-                TextButton(onClick = {
-                    guardar()
-                    Postagem.foto = foto
-                    Postagem.pagina = maxOf(arte, 0)
-                    Postagem.cartaz = cartazDe(Repositorio.dados, id)
-                    fechar()
-                }) { Text("Outros formatos e cores", color = Cores.suave) }
             }
         }
         Box(Modifier.padding(horizontal = 16.dp, vertical = 10.dp)) { BotaoGrande("Salvar") { guardar(); fechar() } }

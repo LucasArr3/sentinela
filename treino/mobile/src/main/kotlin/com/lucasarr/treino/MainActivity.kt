@@ -151,16 +151,9 @@ private fun App() {
         Aviso()
         return
     }
-    Postagem.editar?.let { cartaz ->
+    Postagem.editar?.let { edicao ->
         Surface(Modifier.fillMaxSize(), color = Cores.fundo, contentColor = Color.White) {
-            Box(Modifier.systemBarsPadding().imePadding()) { TelaEditor(cartaz) { Postagem.editar = null; Postagem.foto = null } }
-        }
-        Aviso()
-        return
-    }
-    Postagem.cartaz?.let { cartaz ->
-        Surface(Modifier.fillMaxSize(), color = Cores.fundo, contentColor = Color.White) {
-            Box(Modifier.systemBarsPadding()) { TelaPostar(cartaz) { Postagem.cartaz = null; Postagem.foto = null; Postagem.pagina = 0 } }
+            Box(Modifier.systemBarsPadding().imePadding()) { TelaEditor(edicao) { Postagem.editar = null } }
         }
         Aviso()
         return

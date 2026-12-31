@@ -152,8 +152,14 @@ private fun TreinoAberto(d: Dados, sessao: Sessao) {
     Column(Modifier.fillMaxSize()) {
         Row(Modifier.fillMaxWidth().padding(start = 18.dp, end = 14.dp, top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             Text("Treino ${sessao.letra}", Modifier.weight(1f), fontSize = 24.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1)
-            TextButton(onClick = { descartar = true }) { Text("Descartar", color = Color(0xFFFF8F8F), fontWeight = FontWeight.Bold) }
             Button(onClick = { concluir = true }) { Text("Concluir", fontWeight = FontWeight.ExtraBold) }
+            Box {
+                var opcoes by remember { mutableStateOf(false) }
+                TextButton(onClick = { opcoes = true }) { Text("⋯", fontSize = 22.sp, color = Cores.suave) }
+                DropdownMenu(opcoes, { opcoes = false }) {
+                    DropdownMenuItem({ Text("Descartar treino", color = Color(0xFFFF8F8F)) }, { opcoes = false; descartar = true })
+                }
+            }
         }
         Numeros(d, sessao)
         HorizontalDivider(color = Cores.botao)

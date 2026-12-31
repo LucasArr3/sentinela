@@ -186,16 +186,10 @@ private fun Comecar() {
     var vendo by remember { mutableStateOf<String?>(null) }
     var musculacao by remember { mutableStateOf(false) }
     var contando by remember { mutableStateOf<String?>(null) }
-    var estilos by remember { mutableStateOf(false) }
     BackHandler(enabled = vendo != null) { vendo = null }
-    BackHandler(enabled = estilos) { estilos = false }
-    BackHandler(enabled = musculacao && vendo == null && !estilos) { musculacao = false }
+    BackHandler(enabled = musculacao && vendo == null) { musculacao = false }
     contando?.let { tipo ->
         PreparoCardio(tipo, cancelar = { contando = null }) { CardioEmAndamento.comecar(context, tipo) }
-        return
-    }
-    if (estilos) {
-        Estilos { estilos = false }
         return
     }
     val treino = d.fichas.firstOrNull { it.letra == vendo }
@@ -214,8 +208,6 @@ private fun Comecar() {
                     if (sim) destaque.copy(alpha = 0.28f) else botao,
                 ) { vendo = t.letra }
             }
-            item { Cartao("Visual do descanso", d.ajustes.estiloDescanso.nome) { estilos = true } }
-            item { Pilula("Voltar") { musculacao = false } }
         }
     } else {
         fun iniciar() {
@@ -230,7 +222,6 @@ private fun Comecar() {
                 Cartao(ex.nomeCurto, ex.alvo + if (Regras.grupo(treino.exercicios, ex.id).size > 1) " • bi-set" else "", inicio = { Figura(ex.id, 34) }) {}
             }
             if (treino.exercicios.size > 2) item { Pilula("▶ Iniciar treino", Modifier.fillMaxWidth(0.85f), destaque) { iniciar() } }
-            item { Pilula("Voltar") { vendo = null } }
         }
     }
 }
@@ -347,7 +338,6 @@ private fun Treinando(sessao: Sessao) {
                     { Figura(e.id, 34) },
                 ) { escolhido = e.id; voltarAoTreino() }
             }
-            item { Pilula("Voltar") { voltarAoTreino() } }
         }
 
         Painel.TROCAR, Painel.ADICIONAR -> {
@@ -379,7 +369,6 @@ private fun Treinando(sessao: Sessao) {
                         if (trocando) titulo("Ou escolha o músculo")
                         items(Catalogo.musculos, key = { "m$it" }) { m -> Cartao(m) { musculo = m } }
                     }
-                    item { Pilula("Voltar") { if (musculo != null) musculo = null else voltarAoTreino() } }
                 }
             }
         }
@@ -531,7 +520,6 @@ private fun Estilos(pronto: () -> Unit) {
                 pronto()
             }
         }
-        item { Pilula("Voltar", aoTocar = pronto) }
     }
 }
 
