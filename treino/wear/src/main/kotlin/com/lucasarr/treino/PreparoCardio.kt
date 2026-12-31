@@ -37,7 +37,8 @@ import kotlinx.coroutines.delay
 @Composable
 fun PreparoCardio(tipo: String, cancelar: () -> Unit, comecar: () -> Unit) {
     val context = LocalContext.current
-    var gps by remember { mutableStateOf(false) }
+    // Na esteira não há o que esperar do GPS.
+    var gps by remember { mutableStateOf(tipo == ESTEIRA) }
     var contando by remember { mutableStateOf(false) }
     var iniciou by remember { mutableStateOf(false) }
     var permitiu by remember {
@@ -66,7 +67,7 @@ fun PreparoCardio(tipo: String, cancelar: () -> Unit, comecar: () -> Unit) {
         val aquecer = permitiu && CardioEmAndamento.tipo == null
         if (aquecer) runCatching {
             cliente.setUpdateCallback(retorno)
-            cliente.prepareExerciseAsync(WarmUpConfig(formaDe(tipo), setOf(DataType.HEART_RATE_BPM, DataType.LOCATION)))
+            cliente.prepareExerciseAsync(WarmUpConfig(formaDe(tipo), if (tipo == ESTEIRA) setOf(DataType.HEART_RATE_BPM) else setOf(DataType.HEART_RATE_BPM, DataType.LOCATION)))
         }
         onDispose {
             if (aquecer) runCatching {
@@ -88,7 +89,7 @@ fun PreparoCardio(tipo: String, cancelar: () -> Unit, comecar: () -> Unit) {
     Centro {
         Icon(painterResource(iconeDe(tipo)), null, Modifier.size(34.dp), tint = if (gps) Color(Repositorio.dados.ajustes.corPrincipal) else Color(0xFF9AA0AC))
         Text(Atividades.rotulo(tipo), color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.Bold)
-        Text(if (gps) "GPS pronto" else "Conectando GPS…", color = if (gps) Color.White else Color(0xFF9AA0AC), fontSize = 13.sp)
+        Text(if (tipo == ESTEIRA) "Sem GPS" else if (gps) "GPS pronto" else "Conectando GPS…", color = if (gps) Color.White else Color(0xFF9AA0AC), fontSize = 13.sp)
         Pilula(
             "Iniciar",
             Modifier.fillMaxWidth(0.7f).padding(top = 10.dp),

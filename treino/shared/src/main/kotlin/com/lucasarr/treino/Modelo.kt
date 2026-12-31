@@ -144,6 +144,8 @@ object Atividades {
     const val CORRIDA = "Corrida leve"
     const val CAMINHADA = "Caminhada"
     const val BICICLETA = "Bicicleta"
+    /** Dentro da academia: sem GPS. */
+    const val ESTEIRA = "Esteira"
 
     fun rotulo(tipo: String) = if (tipo == CORRIDA) "Corrida" else tipo
 }

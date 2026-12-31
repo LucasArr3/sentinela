@@ -33,6 +33,7 @@ import com.lucasarr.treino.comum.R
 const val CORRIDA = Atividades.CORRIDA
 const val CAMINHADA = Atividades.CAMINHADA
 const val BICICLETA = Atividades.BICICLETA
+const val ESTEIRA = Atividades.ESTEIRA
 
 fun Context.permitido(permissao: String) = checkSelfPermission(permissao) == PackageManager.PERMISSION_GRANTED
 
@@ -219,6 +220,7 @@ fun LocationAvailability.temSinal() =
 fun formaDe(tipo: String) = when (tipo) {
     CAMINHADA -> ExerciseType.WALKING
     BICICLETA -> ExerciseType.BIKING
+    ESTEIRA -> ExerciseType.RUNNING_TREADMILL
     else -> ExerciseType.RUNNING
 }
 
@@ -370,7 +372,7 @@ class ServicoCardio : Service() {
 
     private fun medir() {
         val tipo = CardioEmAndamento.tipo ?: return
-        val gps = permitido(android.Manifest.permission.ACCESS_FINE_LOCATION)
+        val gps = tipo != ESTEIRA && permitido(android.Manifest.permission.ACCESS_FINE_LOCATION)
         val dados = mutableSetOf<DataType<*, *>>(DataType.HEART_RATE_BPM, DataType.CALORIES_TOTAL, DataType.DISTANCE_TOTAL)
         if (gps) dados += DataType.LOCATION
         if (tipo != BICICLETA) {

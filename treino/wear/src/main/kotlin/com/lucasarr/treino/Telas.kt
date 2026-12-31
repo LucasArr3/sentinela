@@ -261,7 +261,14 @@ private fun Atividade(musculacao: () -> Unit, cardio: (String) -> Unit) {
                     Botao("Bicicleta", R.drawable.ic_bicicleta) { cardio(BICICLETA) }
                 }
             }
-            Box(Modifier.fillMaxWidth().padding(start = 22.dp, end = 22.dp, bottom = 48.dp)) { BotaoSozinho() }
+            Column(
+                Modifier.fillMaxWidth().padding(start = 22.dp, end = 22.dp, bottom = 48.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                Cartao("Esteira", "Caminhada ou corrida sem GPS") { cardio(ESTEIRA) }
+                BotaoSozinho()
+            }
         }
     }
 }
