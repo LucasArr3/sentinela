@@ -139,7 +139,7 @@ fun TelaEditor(edicao: Edicao, fechar: () -> Unit) {
             )
         }
         Seletor(listOf(0 to "Modelo", 1 to "Foto", 2 to "Dados", 3 to "Frase"), parte) { parte = it }
-        Column(Modifier.fillMaxWidth().height(150.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Column(Modifier.fillMaxWidth().height(if (parte == 0 && modelo == Modelo.MAPA && cartaz.rota.size > 1) 190.dp else 150.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             when (parte) {
                 0 -> {
                     Fila {
@@ -148,13 +148,15 @@ fun TelaEditor(edicao: Edicao, fechar: () -> Unit) {
                             FilterChip(modelo == novo, {
                                 val frase = if (novo == Modelo.MONTAGEM && m.frase.isBlank()) "Treino feito." else m.frase
                                 modelo = novo
-                                m = m.copy(dadosX = 0.5f, dadosY = 0.5f, dadosTamanho = 1f, frase = frase)
+                                m = m.copy(dadosX = 0.5f, dadosY = 0.5f, dadosTamanho = 1f, frase = frase, fraseX = 0.5f, fraseY = alturaDaFrase(novo))
                             }, { Text(novo.nome) })
                         }
                     }
                     Fila {
                         Formato.entries.forEach { f -> FilterChip(formato == f, { formato = f }, { Text(f.nome) }) }
-                        if (modelo == Modelo.MAPA && cartaz.rota.size > 1) Montagem.mapas.forEachIndexed { i, nome ->
+                    }
+                    if (modelo == Modelo.MAPA && cartaz.rota.size > 1) Fila {
+                        Montagem.mapas.forEachIndexed { i, nome ->
                             val marcado = if (m.mapa < 0) i == (if (foto == null) 3 else 0) else m.mapa == i
                             FilterChip(marcado, { m = m.copy(mapa = i) }, { Text(nome) })
                         }

@@ -50,7 +50,18 @@ fun frasesDe(d: Cartaz) = listOf(
 )
 
 /** Como cada estilo começa antes de a pessoa mexer. */
-fun montagemDe(modelo: Modelo) = if (modelo == Modelo.MONTAGEM) Montagem(frase = "Treino feito.") else Montagem()
+fun montagemDe(modelo: Modelo) =
+    Montagem(frase = if (modelo == Modelo.MONTAGEM) "Treino feito." else "", fraseY = alturaDaFrase(modelo))
+
+/** Onde a frase começa em cada estilo, para não cair em cima do que já está escrito. */
+fun alturaDaFrase(modelo: Modelo) = when (modelo) {
+    Modelo.MONTAGEM -> 0.16f
+    Modelo.PLACAR -> 0.17f
+    Modelo.REVISTA -> 0.46f
+    Modelo.FOTO -> 0.58f
+    Modelo.FICHA, Modelo.RECIBO -> 0.93f
+    else -> 0.69f
+}
 
 /** Os dados marcados: os escolhidos ou, na montagem, os três primeiros. */
 fun marcados(d: Cartaz, m: Montagem): List<String> = m.campos ?: camposDe(d).take(3).map { it.first }
