@@ -5,10 +5,12 @@ object Ficha {
     /** Quando esta ficha passou a valer. Treinos salvos antes disso são trocados por ela. */
     const val VERSAO = 1798626522000L
 
-    /** Quando o treino de pernas trocou o sentar e levantar pelo hack e agrupou os músculos. */
-    private const val PERNAS_AGRUPADAS = 1798720261118L
+    /** A versão que trocou o sentar e levantar pelo hack, desfeita em seguida. */
+    private const val PERNAS_COM_HACK = 1798720261118L
+    /** Quando o treino de pernas passou a agrupar quadríceps e depois posterior. */
+    private const val PERNAS_AGRUPADAS = 1798720748417L
     private val ORDEM_PERNAS = listOf(
-        "hack-squat", "leg-press", "extensora", "stiff", "mesa-flexora", "cadeira-flexora", "panturrilha-em-pe", "panturrilha-sentado",
+        "sentar-levantar-halter", "leg-press", "extensora", "stiff", "mesa-flexora", "cadeira-flexora", "panturrilha-em-pe", "panturrilha-sentado",
     )
 
     private const val COMPOSTO = 105
@@ -33,7 +35,7 @@ object Ficha {
             e("dead-bug", "Dead bug", 3, 10, 10, ABDOMEN, lado = true),
         ), VERSAO),
         Treino("B", listOf(
-            e("hack-squat", "Agachamento hack", 3, 10, 10, COMPOSTO),
+            e("sentar-levantar-halter", "Sentar e levantar com halter", 3, 10, 10, COMPOSTO),
             e("leg-press", "Leg press", 4, 10, 12, COMPOSTO),
             e("extensora", "Extensora leve", 3, 12, 15, ISOLADOR),
             e("stiff", "Stiff leve", 3, 10, 10, COMPOSTO),
@@ -73,12 +75,13 @@ object Ficha {
 
     /** Mexe só no que mudou: séries, cargas e exercícios acrescentados pela pessoa continuam. */
     private fun agruparPernas(t: Treino): Treino {
-        if (t.atualizadoEm >= PERNAS_AGRUPADAS || t.exercicios.none { it.id == "sentar-levantar-halter" }) return t
-        val trocados = t.exercicios.map {
-            if (it.id != "sentar-levantar-halter") it
-            else it.copy(id = "hack-squat", nome = "Agachamento hack", nota = "", cargaInicial = 0.0)
+        val desfazer = t.atualizadoEm == PERNAS_COM_HACK
+        if (!desfazer && (t.atualizadoEm >= PERNAS_AGRUPADAS || t.exercicios.none { it.id == "sentar-levantar-halter" })) return t
+        val original = inicial.first { it.letra == "B" }.exercicios.first { it.id == "sentar-levantar-halter" }
+        val certos = t.exercicios.map {
+            if (desfazer && it.id == "hack-squat") original.copy(series = it.series) else it
         }
-        val ordem = trocados.sortedBy { ORDEM_PERNAS.indexOf(it.id).let { i -> if (i < 0) ORDEM_PERNAS.size else i } }
+        val ordem = certos.sortedBy { ORDEM_PERNAS.indexOf(it.id).let { i -> if (i < 0) ORDEM_PERNAS.size else i } }
         return t.copy(exercicios = ordem, atualizadoEm = PERNAS_AGRUPADAS)
     }
 }
