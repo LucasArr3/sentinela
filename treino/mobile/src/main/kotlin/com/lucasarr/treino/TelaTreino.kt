@@ -368,7 +368,7 @@ private fun CartaoExercicio(
 
     Cartao(if (movendo) Modifier.border(2.dp, Cores.destaque, RoundedCornerShape(18.dp)) else Modifier.animateContentSize()) {
         Row(Modifier.fillMaxWidth().then(segurar).clickable(onClick = aoTocar), verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.clickable { comoFazer = true }) { Miniatura(ex.id) }
+            Box(Modifier.clickable { comoFazer = true }.semantics { contentDescription = "Como fazer" }) { Miniatura(ex.id) }
             Column(Modifier.weight(1f).padding(start = 10.dp)) {
                 Text(
                     ex.nomeCurto,

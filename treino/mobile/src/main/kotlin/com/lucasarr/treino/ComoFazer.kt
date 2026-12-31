@@ -9,6 +9,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -69,26 +70,27 @@ fun DialogoComoFazer(guia: Guia, aoFechar: () -> Unit) {
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Animacao(guia.desenho)
-                BotaoMenor(if (Voz.falando) "■ Parar" else "🔊 Ouvir", Modifier.fillMaxWidth()) {
-                    if (Voz.falando) Voz.parar()
-                    else Voz.ouvir(context, guia.id, curto && dica != null, listOf(guia.nome) + when {
-                        curto && dica != null -> listOf(dica.resumo)
-                        else -> guia.passos.mapIndexed { i, p -> "Passo ${i + 1}. $p" } +
-                            dica?.let { d -> listOf("Erros comuns.") + d.erros }.orEmpty()
-                    } + listOfNotNull(guia.obs))
-                }
-                // A escolha vale para todos os exercícios; os da biblioteca usam a voz do celular.
-                if (dica != null) Box {
-                    var abrir by remember { mutableStateOf(false) }
-                    val voz = Repositorio.dados.ajustes.voz
-                    TextButton(onClick = { abrir = true }) { Text("Voz: ${Vozes.nomes[voz]} ▾", color = Cores.suave) }
-                    DropdownMenu(abrir, { abrir = false }) {
-                        Vozes.nomes.forEach { (codigo, nome) ->
-                            DropdownMenuItem({ Text(nome) }, {
-                                abrir = false
-                                Voz.parar()
-                                Acoes.ajustar { it.copy(voz = codigo) }
-                            })
+                // Ouvir e a voz escolhida lado a lado, do mesmo tamanho. A biblioteca só tem a voz do celular.
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    BotaoMenor(if (Voz.falando) "■ Parar" else "🔊 Ouvir", Modifier.weight(1f)) {
+                        if (Voz.falando) Voz.parar()
+                        else Voz.ouvir(context, guia.id, curto && dica != null, listOf(guia.nome) + when {
+                            curto && dica != null -> listOf(dica.resumo)
+                            else -> guia.passos.mapIndexed { i, p -> "Passo ${i + 1}. $p" } +
+                                dica?.let { d -> listOf("Erros comuns.") + d.erros }.orEmpty()
+                        } + listOfNotNull(guia.obs))
+                    }
+                    if (dica != null) Box(Modifier.weight(1f)) {
+                        var abrir by remember { mutableStateOf(false) }
+                        BotaoMenor("${Vozes.nomes[Repositorio.dados.ajustes.voz]} ▾", Modifier.fillMaxWidth()) { abrir = true }
+                        DropdownMenu(abrir, { abrir = false }) {
+                            Vozes.nomes.forEach { (codigo, nome) ->
+                                DropdownMenuItem({ Text(nome) }, {
+                                    abrir = false
+                                    Voz.parar()
+                                    Acoes.ajustar { it.copy(voz = codigo) }
+                                })
+                            }
                         }
                     }
                 }

@@ -1,5 +1,6 @@
 package com.lucasarr.treino
 
+import org.junit.Assert.assertEquals
 import android.graphics.Bitmap
 import android.graphics.Point
 import androidx.test.core.app.ActivityScenario
@@ -57,6 +58,15 @@ class TelasTest {
         aparelho.swipe(x, aparelho.displayHeight * 78 / 100, x, aparelho.displayHeight * 22 / 100, 60)
     }
 
+    @Test fun todasAsGravacoesAbrem() {
+        val assets = instrumento.targetContext.assets
+        for (voz in Vozes.nomes.keys - Vozes.CELULAR) {
+            val arquivos = assets.list("vozes/$voz")!!
+            assertEquals("Gravações da voz $voz", 100, arquivos.size)
+            arquivos.forEach { assets.openFd("vozes/$voz/$it").close() }
+        }
+    }
+
     @Test fun fotografarTelas() {
         ActivityScenario.launch(MainActivity::class.java).use {
             // Instalação nova: perguntas do professor.
@@ -102,6 +112,12 @@ class TelasTest {
             foto("02d-treinos")
             tocar("Iniciar")
             foto("03-treino")
+            desc("Como fazer").click()
+            foto("03b-como-fazer")
+            tocar("Feminina ▾")
+            foto("03c-vozes")
+            tocar("Feminina")
+            tocar("Fechar")
             desc("kg série 1").click()
             Thread.sleep(900)
             instrumento.sendStringSync("22")
