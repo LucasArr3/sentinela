@@ -77,6 +77,13 @@ fun TelaInicio(irParaTreino: () -> Unit, irParaProgresso: () -> Unit, verRelogio
                 Suave(hojeEmTexto(d))
             }
         }
+        androidx.compose.runtime.LaunchedEffect(Unit) { Atualizacao.verificar(context) }
+        Atualizacao.nova?.let {
+            Cartao {
+                Text("Nova versão 1.0.$it", fontWeight = FontWeight.Bold)
+                BotaoMenor(if (Atualizacao.baixando) "Baixando…" else "Atualizar agora", Modifier.fillMaxWidth()) { Atualizacao.instalar(context) }
+            }
+        }
         Cartao(Modifier.border(2.dp, Cores.destaque, RoundedCornerShape(18.dp))) {
             Suave(if (aberta != null) "Treino em andamento" else "Próximo treino")
             Text(treino.titulo, fontSize = 24.sp, fontWeight = FontWeight.ExtraBold)

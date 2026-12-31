@@ -218,6 +218,13 @@ fun TelaPerfil() {
                         else paraOHevy.launch("treinos-para-o-hevy.csv")
                     }
                     Divisor()
+                    Linha(
+                        if (Atualizacao.baixando) "Baixando a atualização…" else "Atualizar aplicativo",
+                        (Atualizacao.nova?.let { "1.0.$it disponível" } ?: "1.0.${Atualizacao.instalada(context)}") + " ›",
+                    ) {
+                        if (Atualizacao.nova != null) Atualizacao.instalar(context) else Atualizacao.verificar(context, pedido = true)
+                    }
+                    Divisor()
                     Linha("Sobre e créditos", "›") {
                         Repositorio.aviso = "Desenhos dos exercícios: workout-guide (bryllim), baseados em Everkinetic. Licença CC BY-SA 4.0."
                     }

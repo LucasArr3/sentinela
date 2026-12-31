@@ -3,6 +3,7 @@
 Lista única do que falta, em ordem. Atualizada a cada rodada de mudanças.
 
 ## Agora: testar de verdade
+- [ ] Atualizar o celular pelo botão dentro do app (na próxima versão)
 - [ ] Instalar a versão nova no relógio
 - [ ] Um treino de musculação inteiro usando celular e relógio
 - [ ] Ouvir as vozes e a fala automática no celular
