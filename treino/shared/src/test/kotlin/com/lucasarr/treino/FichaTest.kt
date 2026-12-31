@@ -44,4 +44,13 @@ class FichaTest {
         )
         assertEquals(setOf("A"), Regras.feitosNaSemana(sessoes, hoje) { it / dia }.keys)
     }
+
+    @Test fun `a última série do treino não abre o descanso`() {
+        val ex = Exercicio("leg-press", "Leg press", 2, 10, 12, 90)
+        val sessao = Sessao("s", "B", 0)
+        fun dados(n: Int) = Dados(treinos = listOf(Treino("B", listOf(ex))), sessoes = listOf(sessao),
+            series = (1..n).map { Serie("s", ex.id, it, ex.nome, 10.0, 10, it.toLong()) })
+        assertEquals(90, Regras.descansoDepois(dados(1), sessao, ex))
+        assertEquals(0, Regras.descansoDepois(dados(2), sessao, ex))
+    }
 }

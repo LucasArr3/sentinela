@@ -1,0 +1,22 @@
+# Rumo do aplicativo
+
+Lista única do que falta, em ordem. Atualizada a cada rodada de mudanças.
+
+## Agora: testar de verdade
+- [ ] Instalar a versão nova no relógio
+- [ ] Um treino de musculação inteiro usando celular e relógio
+- [ ] Ouvir as vozes e a fala automática no celular
+- [ ] Exportar para o Hevy e ver se o arquivo é aceito
+- [ ] Cardio na esteira e começo automático
+
+## Próximo: confiabilidade e praticidade
+- [ ] Esteira: perguntar a distância do painel ao terminar
+- [ ] Voz e vibração no relógio (início, fim do descanso, cada quilômetro)
+- [ ] Transições e visual no relógio (opções na prévia)
+- [ ] Revisar telas com pouco uso e tirar o que sobra
+
+## Depois
+- [ ] Nome e ícone próprios
+- [ ] Revisão dos treinos e textos por profissional de Educação Física
+- [ ] Publicação para outras pessoas (loja), privacidade e conta
+- [ ] Rede social (adiada)

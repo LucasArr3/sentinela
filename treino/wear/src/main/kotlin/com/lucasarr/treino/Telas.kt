@@ -66,7 +66,7 @@ import kotlinx.coroutines.launch
 
 private val cinza = Color(0xFF8B93A1)
 private val botao = Color(0xFF20242D)
-private val vermelho = Color(0xFFFF8F8F)
+private val vermelho = Color(0xFFD32F2F)
 private val destaque get() = Color(Repositorio.dados.ajustes.corPrincipal)
 
 @Composable
@@ -431,7 +431,7 @@ private fun Treinando(sessao: Sessao) {
                 concluir(reps)
             }
             Anel(if (c.preparando) 1f else c.faltam.toFloat() / reps.coerceAtLeast(1), destaque)
-            Hora(relogio)
+            if (d.ajustes.horaNoRelogio == HoraNoRelogio.SEMPRE) Hora(relogio)
             Centro {
                 Text(if (c.preparando) "Prepare-se" else "Segure firme", color = cinza, fontSize = 13.sp)
                 if (lados > 1) Text("Lado ${c.lado} de 2", color = cinza, fontSize = 11.sp)
@@ -486,14 +486,18 @@ private fun Treinando(sessao: Sessao) {
                                 ex?.let { quantas(it) } ?: 0,
                                 if (ex == null) aSeguir.copy(novo = true) else aSeguir,
                                 duracao((relogio - sessao.inicio) / 1000),
-                                horaAgora(context, relogio),
+                                if (d.ajustes.horaNoRelogio == HoraNoRelogio.NUNCA) "" else horaAgora(context, relogio),
                             )
                             TelaDoDescanso(ex?.id, PainelDescanso.montar(d.ajustes.estiloDescanso, d.ajustes, estado))
                         }
 
                         ex == null -> Centro {
-                            Text("Todas as séries feitas!", color = Color.White, fontSize = 17.sp, textAlign = TextAlign.Center)
-                            Pilula("Concluir treino", Modifier.padding(top = 8.dp), destaque) { painel = Painel.FIM }
+                            Text("Treino completo!", color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.ExtraBold, textAlign = TextAlign.Center)
+                            Text("${feitas.size} séries • ${duracao((relogio - sessao.inicio) / 1000)}", color = cinza, fontSize = 12.sp)
+                            Pilula("Concluir e salvar", Modifier.padding(vertical = 6.dp).fillMaxWidth(0.85f), destaque) {
+                                Descanso.cancelar(context)
+                                Acoes.encerrar(sessao)
+                            }
                             Pilula("Exercícios") { painel = Painel.LISTA }
                         }
 
@@ -503,6 +507,7 @@ private fun Treinando(sessao: Sessao) {
                                 val segundos = (relogio - sessao.inicio) / 1000
                                 val vivo = Sync.aoVivo
                                 Text(
+                                    (if (d.ajustes.horaNoRelogio == HoraNoRelogio.SEMPRE) "${horaAgora(context, relogio)}  •  " else "") +
                                     duracao(segundos) +
                                         (vivo.fc?.let { "  ♥ $it" } ?: "") + (vivo.kcal?.let { "  $it kcal" } ?: ""),
                                     color = cinza, fontSize = 11.sp,
@@ -535,7 +540,6 @@ private fun Treinando(sessao: Sessao) {
                     }
                 }
             }
-            if (falta <= 0 && paginas.currentPage == 0) Hora(relogio)
             // Pontinhos das páginas.
             if (falta <= 0 || paginas.currentPage != 0) Box(Modifier.fillMaxSize().padding(bottom = 7.dp), contentAlignment = Alignment.BottomCenter) {
                 Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {

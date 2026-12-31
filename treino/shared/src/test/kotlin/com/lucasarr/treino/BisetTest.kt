@@ -33,7 +33,8 @@ class BisetTest {
     @Test fun descansaSoNoFimDaVolta() {
         assertEquals(0, Regras.descansoDepois(dados("a"), sessao, a))
         assertEquals(60, Regras.descansoDepois(dados("a", "b"), sessao, b))
-        assertEquals(60, Regras.descansoDepois(dados("a", "b", "a", "b", "c"), sessao, c))
+        // Na última série do treino não há o que esperar.
+        assertEquals(0, Regras.descansoDepois(dados("a", "b", "a", "b", "c"), sessao, c))
     }
 
     @Test fun removerNaoLigaOutro() {

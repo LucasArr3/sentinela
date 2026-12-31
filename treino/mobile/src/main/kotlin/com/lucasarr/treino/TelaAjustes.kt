@@ -198,6 +198,11 @@ fun TelaPerfil() {
                 "Relógio" -> Cartao {
                     Linha("Tela de descanso", "${ajustes.estiloDescanso.nome} ›") { visual = true }
                     Divisor()
+                    Suave("Hora no relógio")
+                    Seletor(HoraNoRelogio.entries.map { it to it.nome }, ajustes.horaNoRelogio) { h ->
+                        Acoes.ajustar { it.copy(horaNoRelogio = h) }
+                    }
+                    Divisor()
                     Suave("Cores do cardio")
                     Seletor(listOf(false to "Escuro", true to "Colorido"), ajustes.zonasColoridas) { c ->
                         Acoes.ajustar { it.copy(zonasColoridas = c) }

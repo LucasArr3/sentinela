@@ -163,8 +163,13 @@ object Tons {
     fun textoBranco(argb: Long): Boolean = brilho(argb) < 0.25
 }
 
+/** Quando a hora do dia aparece no relógio durante o treino. */
+@Serializable
+enum class HoraNoRelogio(val nome: String) { DESCANSO("Só no descanso"), SEMPRE("Sempre"), NUNCA("Nunca") }
+
 @Serializable
 data class Ajustes(
+    val horaNoRelogio: HoraNoRelogio = HoraNoRelogio.DESCANSO,
     /** Altura informada no cadastro, para o IMC. */
     val alturaCm: Int? = null,
     val anoNascimento: Int? = null,

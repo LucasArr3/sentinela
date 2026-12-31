@@ -79,11 +79,12 @@ object Regras {
         return ex to (generateSequence(1) { it + 1 }.first { it !in feitas })
     }
 
-    /** Descanso depois de uma série: zero enquanto o parceiro do bi-set ainda deve a mesma volta. */
+    /** Descanso depois de uma série: zero na última do treino e enquanto o parceiro do bi-set ainda deve a mesma volta. */
     fun descansoDepois(d: Dados, sessao: Sessao, ex: Exercicio): Int {
         val lista = d.treinos.first { it.letra == sessao.letra }.exercicios
         val daSessao = seriesDaSessao(d, sessao.id)
         fun quantas(e: Exercicio) = daSessao.count { it.exercicioId == e.id }
+        if (lista.all { completo(d, sessao, it) }) return 0
         val falta = grupo(lista, ex.id).any { it.id != ex.id && !completo(d, sessao, it) && quantas(it) < quantas(ex) }
         return if (falta) 0 else ex.descansoSeg
     }
