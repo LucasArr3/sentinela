@@ -59,7 +59,7 @@ object Video {
         private val inclinar = Matrix().apply {
             setPolyToPoly(
                 floatArrayOf(0f, 0f, w, 0f, w, h, 0f, h), 0,
-                floatArrayOf(w * 0.14f, h * 0.14f, w * 0.86f, h * 0.14f, w * 1.2f, h, -w * 0.2f, h), 0, 4,
+                floatArrayOf(-w * 0.04f, h * 0.08f, w * 1.04f, h * 0.08f, w * 1.45f, h, -w * 0.45f, h), 0, 4,
             )
         }
 

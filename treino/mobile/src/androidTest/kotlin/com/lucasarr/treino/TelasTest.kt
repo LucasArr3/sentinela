@@ -132,7 +132,7 @@ class TelasTest {
             tocar("Salvar treino")
             foto("07a-registrar")
             rolar()
-            tocar("✎ Editar imagem")
+            tocar("✎ Editar")
             foto("07b-editor", 3000)
             tocar("Estilo")
             foto("07c-editor-estilos", 3000)
@@ -190,7 +190,7 @@ class TelasTest {
             }
             tocar("Corrida leve no fim da tarde. Perna respondeu bem.")
             foto("09h-salvar")
-            tocar("✎ Editar imagem")
+            tocar("✎ Editar")
             // Dá tempo de o mapa baixar.
             foto("09i-editor", 9000)
             tocar("Frase")

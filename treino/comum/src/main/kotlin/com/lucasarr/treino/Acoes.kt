@@ -103,6 +103,13 @@ object Acoes {
         d.copy(treinos = d.treinos.map { if (it.letra == letra) it.copy(removido = true, atualizadoEm = agora()) else it })
     }
 
+    /** Troca os treinos pelos que vieram em texto; os que não vieram continuam como estão. */
+    fun aplicarTreinos(novos: List<Treino>) = repo.mudar { d ->
+        val letras = novos.map { it.letra }.toSet()
+        val prontos = novos.map { it.copy(atualizadoEm = agora()) }
+        d.copy(treinos = (d.treinos.filterNot { it.letra in letras } + prontos).sortedBy { it.letra })
+    }
+
     /** Acrescenta um treino vazio na primeira letra livre. */
     fun novoTreino(nome: String) = repo.mudar { d ->
         val letra = Professor.LETRAS_POSSIVEIS.firstOrNull { l -> d.fichas.none { it.letra == l } } ?: return@mudar d

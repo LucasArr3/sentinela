@@ -1,5 +1,6 @@
 package com.lucasarr.treino
 
+import androidx.compose.ui.platform.LocalContext
 import androidx.activity.compose.BackHandler
 import androidx.compose.ui.zIndex
 import androidx.compose.ui.text.style.TextAlign
@@ -76,6 +77,9 @@ fun TelaFicha(letraInicial: String, aoVoltar: () -> Unit) {
     if (arrasto.id == null && arrasto.ordem != lista) arrasto.ordem = lista
     val original by rememberUpdatedState(lista)
     var menuTreino by remember { mutableStateOf(false) }
+    var colar by remember { mutableStateOf(false) }
+    val context = LocalContext.current
+    if (colar) DialogoColar { colar = false }
 
     LazyColumn(Modifier.fillMaxSize().padding(horizontal = 14.dp), state = rolagem, verticalArrangement = Arrangement.spacedBy(6.dp)) {
         item {
@@ -88,6 +92,11 @@ fun TelaFicha(letraInicial: String, aoVoltar: () -> Unit) {
                     }
                     DropdownMenu(menuTreino, { menuTreino = false }) {
                         DropdownMenuItem({ Text("Renomear treino") }, { menuTreino = false; renomear = true })
+                        DropdownMenuItem({ Text("Copiar treinos para o Claude") }, {
+                            menuTreino = false
+                            enviarTexto(context, FichaTexto.escrever(fichas))
+                        })
+                        DropdownMenuItem({ Text("Colar treino do Claude") }, { menuTreino = false; colar = true })
                         if (fichas.size > 1) DropdownMenuItem({ Text("Apagar treino") }, { menuTreino = false; apagarTreino = true })
                     }
                 }

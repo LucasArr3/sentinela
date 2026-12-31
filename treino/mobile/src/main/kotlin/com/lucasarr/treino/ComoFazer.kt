@@ -59,17 +59,31 @@ private fun Animacao(desenho: String) {
 fun DialogoComoFazer(guia: Guia, aoFechar: () -> Unit) {
     val context = LocalContext.current
     DisposableEffect(Unit) { onDispose { Voz.parar() } }
+    val dica = Dicas.de(guia.id)
+    var curto by remember { mutableStateOf(false) }
     AlertDialog(
         onDismissRequest = aoFechar,
         title = { Text(guia.nome, fontWeight = FontWeight.Bold) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Animacao(guia.desenho)
-                BotaoMenor(if (Voz.falando) "■ Parar" else "🔊 Ouvir o passo a passo", Modifier.fillMaxWidth()) {
+                BotaoMenor(if (Voz.falando) "■ Parar" else "🔊 Ouvir", Modifier.fillMaxWidth()) {
                     if (Voz.falando) Voz.parar()
-                    else Voz.falar(context, listOf(guia.nome) + guia.passos.mapIndexed { i, p -> "Passo ${i + 1}. $p" } + listOfNotNull(guia.obs))
+                    else Voz.falar(context, listOf(guia.nome) + when {
+                        curto && dica != null -> listOf(dica.resumo)
+                        else -> guia.passos.mapIndexed { i, p -> "Passo ${i + 1}. $p" } +
+                            dica?.let { d -> listOf("Erros comuns.") + d.erros }.orEmpty()
+                    } + listOfNotNull(guia.obs))
                 }
-                guia.passos.forEachIndexed { i, passo -> Text("${i + 1}. $passo") }
+                if (dica != null) Seletor(listOf(false to "Completo", true to "Resumido"), curto) { curto = it; Voz.parar() }
+                if (curto && dica != null) Text(dica.resumo)
+                else {
+                    guia.passos.forEachIndexed { i, passo -> Text("${i + 1}. $passo") }
+                    dica?.let {
+                        Text("Erros comuns", fontWeight = FontWeight.Bold)
+                        it.erros.forEach { erro -> Text("• $erro", color = Cores.suave) }
+                    }
+                }
                 guia.obs?.let { Text(it, color = Cores.alerta) }
             }
         },

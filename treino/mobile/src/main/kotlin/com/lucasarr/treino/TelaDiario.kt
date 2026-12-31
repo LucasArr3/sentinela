@@ -356,7 +356,7 @@ fun TelaRegistrar(id: String, fechar: () -> Unit) {
             }
             Column(Modifier.padding(horizontal = 18.dp)) {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                    BotaoMenor("✎ Editar imagem", Modifier.weight(1f)) {
+                    BotaoMenor("✎ Editar", Modifier.weight(1f)) {
                         val modelo = Modelo.entries.getOrNull(arte) ?: if (foto != null) Modelo.FOTO else Modelo.MAPA
                         guardar()
                         cartaz?.let { Postagem.editar = Edicao(id, it, modelo, ajustada(arte), foto) }
