@@ -541,11 +541,6 @@ private fun Treinando(sessao: Sessao) {
                                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                     Valor(numero(carga), "kg") { painel = Painel.CARGA }
                                     Valor("$reps", if (ex.emSegundos) "seg" else "reps") { painel = Painel.REPS }
-                                    Box(
-                                        Modifier.align(Alignment.CenterVertically).size(34.dp).background(botao, CircleShape)
-                                            .semantics { contentDescription = "Ouvir no fone" }.clickable { ouvir() },
-                                        contentAlignment = Alignment.Center,
-                                    ) { Text("🔊", fontSize = 15.sp) }
                                 }
                                 Pilula(if (ex.emSegundos) "Cronometrar" else "Concluir", Modifier.fillMaxWidth(0.7f), destaque) {
                                     if (ex.emSegundos) {
@@ -656,7 +651,7 @@ private fun ComoFazerNoPulso(ex: Exercicio?, ouvir: () -> Unit) {
         else {
             titulo(ex.nome)
             item { Figura(ex.id, 120, animar = true) }
-            item { Pilula("🔊 Ouvir no fone", Modifier.fillMaxWidth(0.85f), aoTocar = ouvir) }
+            item { Pilula("🔊 Ouvir", Modifier.fillMaxWidth(0.85f), aoTocar = ouvir) }
             items(guia.passos.size) { i ->
                 Text("${i + 1}. ${guia.passos[i]}", Modifier.padding(horizontal = 10.dp), color = Color.White, fontSize = 12.sp, textAlign = TextAlign.Center)
             }
