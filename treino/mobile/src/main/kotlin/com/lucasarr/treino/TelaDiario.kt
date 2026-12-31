@@ -1,5 +1,6 @@
 package com.lucasarr.treino
 
+import androidx.compose.material.icons.filled.Share
 import androidx.compose.ui.graphics.toArgb
 import android.os.Build
 import androidx.compose.ui.text.TextStyle
@@ -280,6 +281,8 @@ fun TelaRegistrar(id: String, fechar: () -> Unit) {
     var foto by remember(id) { mutableStateOf(FotoDiario.ler(context, id)) }
     var mudouFoto by remember(id) { mutableStateOf(false) }
     var escolherFoto by remember { mutableStateOf(false) }
+    var video by remember { mutableStateOf(false) }
+    var detalhes by rememberSaveable(id) { mutableStateOf(false) }
     val cartaz = remember(id, Repositorio.dados) { cartazDe(Repositorio.dados, id) }
     val mapa = rememberMapa(cartaz?.rota.orEmpty(), 1080, 1350)
     val mapaDoStories = rememberMapa(cartaz?.rota.orEmpty(), 1080, 1920)
@@ -331,7 +334,10 @@ fun TelaRegistrar(id: String, fechar: () -> Unit) {
                     val minha = foto
                     when {
                         desenhada != null -> Image(desenhada, Modelo.entries[i - 1].nome, Modifier.fillMaxSize(), contentScale = ContentScale.Fit)
-                        minha != null -> Image(remember(minha) { minha.asImageBitmap() }, "Foto do treino", Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+                        minha != null -> Image(
+                            remember(minha) { minha.asImageBitmap() }, "Foto do treino",
+                            Modifier.fillMaxSize().clickable { escolherFoto = true }, contentScale = ContentScale.Crop,
+                        )
                         else -> Column(
                             Modifier.fillMaxSize().clickable { escolherFoto = true },
                             horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center,
@@ -349,30 +355,28 @@ fun TelaRegistrar(id: String, fechar: () -> Unit) {
                 }
             }
             Column(Modifier.padding(horizontal = 18.dp)) {
-                BotaoMenor("✎ Editar imagem", Modifier.fillMaxWidth()) {
-                    val modelo = Modelo.entries.getOrNull(arte) ?: if (foto != null) Modelo.FOTO else Modelo.MAPA
-                    guardar()
-                    cartaz?.let { Postagem.editar = Edicao(id, it, modelo, ajustada(arte), foto) }
-                }
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
-                    TextButton(onClick = { escolherFoto = true }) { Text(if (foto == null) "Adicionar foto" else "Trocar foto") }
-                    TextButton(onClick = { imagem()?.let { compartilhar(context, it) } }) { Text("Compartilhar") }
-                    if (Build.VERSION.SDK_INT >= 29) TextButton(onClick = {
-                        val salvou = imagem()?.let { salvarNaGaleria(context, it) } == true
-                        Repositorio.aviso = if (salvou) "Imagem baixada. Está na galeria, na pasta Treino." else "Não consegui baixar a imagem."
-                    }) { Text("Baixar") }
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    BotaoMenor("✎ Editar imagem", Modifier.weight(1f)) {
+                        val modelo = Modelo.entries.getOrNull(arte) ?: if (foto != null) Modelo.FOTO else Modelo.MAPA
+                        guardar()
+                        cartaz?.let { Postagem.editar = Edicao(id, it, modelo, ajustada(arte), foto) }
+                    }
+                    if ((cartaz?.rota?.size ?: 0) > 1) BotaoMenor("▶ Vídeo", Modifier.weight(1f)) { video = true }
+                    IconButton(onClick = { imagem()?.let { compartilhar(context, it) } }) { Icon(Icons.Filled.Share, "Compartilhar", tint = Cores.destaque) }
                 }
                 Campo(texto, "Como foi o treino?", 2, null) { texto = it.take(500) }
                 Campo(local, "Adicionar local", 1, Icons.Filled.LocationOn) { local = it.take(60) }
                 if (local.isEmpty() && lugares.isNotEmpty()) Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     lugares.forEach { FilterChip(selected = false, onClick = { local = it }, label = { Text(it) }) }
                 }
-                Detalhes(id, fechar)
+                TextButton(onClick = { detalhes = !detalhes }) { Text(if (detalhes) "Esconder detalhes ▴" else "Ver detalhes ▾", color = Cores.suave) }
+                if (detalhes) Detalhes(id, fechar)
             }
         }
         Box(Modifier.padding(horizontal = 16.dp, vertical = 10.dp)) { BotaoGrande("Salvar") { guardar(); fechar() } }
     }
 
+    if (video) cartaz?.let { DialogoVideo(it, ajustada(arte)) { video = false } }
     if (escolherFoto) AlertDialog(
         onDismissRequest = { escolherFoto = false },
         title = { Text("Foto do treino") },

@@ -1,0 +1,65 @@
+package com.lucasarr.treino
+
+import android.content.Context
+import android.speech.tts.TextToSpeech
+import android.speech.tts.UtteranceProgressListener
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import java.util.Locale
+
+/** Fala em português com a voz do próprio celular: de graça e sem internet. */
+object Voz {
+    var falando by mutableStateOf(false)
+        private set
+    private var motor: TextToSpeech? = null
+    private var pronto = false
+    private var esperando = emptyList<String>()
+
+    fun falar(context: Context, frases: List<String>) {
+        if (pronto) return dizer(frases)
+        esperando = frases
+        falando = true
+        if (motor != null) return
+        motor = TextToSpeech(context.applicationContext) { status ->
+            val tts = motor ?: return@TextToSpeech
+            if (status != TextToSpeech.SUCCESS || tts.setLanguage(Locale("pt", "BR")) < TextToSpeech.LANG_AVAILABLE) {
+                falando = false
+                Repositorio.aviso = "Este celular não tem voz em português. Instale em Configurações → Conversão de texto em voz."
+                tts.shutdown()
+                motor = null
+                return@TextToSpeech
+            }
+            // Entre as vozes instaladas, a de melhor qualidade é a que soa mais natural.
+            runCatching {
+                tts.voices.filter { it.locale.language == "pt" && it.locale.country == "BR" && !it.isNetworkConnectionRequired }
+                    .maxByOrNull { it.quality }?.let { tts.voice = it }
+            }
+            tts.setSpeechRate(0.97f)
+            tts.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
+                override fun onStart(id: String) {}
+                override fun onDone(id: String) { if (id == "fim") falando = false }
+
+                @Deprecated("Exigido em Android antigo")
+                override fun onError(id: String) { falando = false }
+            })
+            pronto = true
+            dizer(esperando)
+        }
+    }
+
+    private fun dizer(frases: List<String>) {
+        val tts = motor ?: return
+        falando = true
+        frases.forEachIndexed { i, f ->
+            tts.speak(f, if (i == 0) TextToSpeech.QUEUE_FLUSH else TextToSpeech.QUEUE_ADD, null, if (i == frases.lastIndex) "fim" else "$i")
+            tts.playSilentUtterance(350, TextToSpeech.QUEUE_ADD, "pausa$i")
+        }
+    }
+
+    fun parar() {
+        esperando = emptyList()
+        motor?.stop()
+        falando = false
+    }
+}

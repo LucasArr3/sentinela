@@ -134,9 +134,11 @@ class TelasTest {
             rolar()
             tocar("✎ Editar imagem")
             foto("07b-editor", 3000)
+            tocar("Estilo")
+            foto("07c-editor-estilos", 3000)
             tocar("Dados")
-            foto("07c-editor-dados")
-            tocar("Pronto")
+            foto("07d-editor-dados")
+            desc("Fechar").click()
             Thread.sleep(900)
             // Guarda também as imagens finais, para conferir o desenho.
             instrumento.runOnMainSync {
@@ -188,6 +190,7 @@ class TelasTest {
             // Dá tempo de o mapa baixar.
             foto("09i-editor", 9000)
             tocar("Frase")
+            foto("09i2-editor-frases")
             // As frases ficam numa fileira que corre para o lado.
             repeat(4) {
                 if (aparelho.wait(Until.findObject(By.text("Constância vence.")), 1500) == null) {

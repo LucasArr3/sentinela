@@ -22,8 +22,11 @@ import kotlinx.coroutines.withContext
 
 /** O fundo de ruas já montado e o caminho na posição dele. */
 class MapaPronto(private val ruas: Bitmap, private val caminho: List<Pair<Float, Float>>) {
+    /** O caminho em posições de uma imagem do tamanho dado. */
+    fun pontos(w: Float, h: Float): List<Pair<Float, Float>> = caminho.map { (x, y) -> x * w / ruas.width to y * h / ruas.height }
+
     /** [estilo] 1 ruas, 2 claro, 3 escuro (menor que 1 vale como escuro). */
-    fun pintar(c: Canvas, w: Float, h: Float, estilo: Int, cor: Int) {
+    fun ruas(c: Canvas, w: Float, h: Float, estilo: Int) {
         val p = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
         val cores = when (estilo) {
             1 -> null
@@ -36,7 +39,11 @@ class MapaPronto(private val ruas: Bitmap, private val caminho: List<Pair<Float,
         }
         cores?.let { p.colorFilter = ColorMatrixColorFilter(it) }
         c.drawBitmap(ruas, null, RectF(0f, 0f, w, h), p)
-        p.colorFilter = null
+    }
+
+    fun pintar(c: Canvas, w: Float, h: Float, estilo: Int, cor: Int) {
+        ruas(c, w, h, estilo)
+        val p = Paint(Paint.ANTI_ALIAS_FLAG)
         val sx = w / ruas.width
         val sy = h / ruas.height
         val linha = Path()

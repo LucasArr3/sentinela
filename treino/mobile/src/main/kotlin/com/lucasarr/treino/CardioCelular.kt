@@ -39,6 +39,8 @@ object CardioCelular {
     private var parado = 0L
     private var ultimo: Rota.Ponto? = null
     private var ultimoEm = 0L
+    private var automatica = PausaAutomatica()
+    private var pausouSozinho = false
 
     fun segundos(ate: Long = agora()): Int = (((if (pausadoDesde > 0) pausadoDesde else ate) - inicio - parado) / 1000).toInt().coerceAtLeast(0)
 
@@ -74,6 +76,8 @@ object CardioCelular {
         ultimo = null
         ultimoEm = 0
         caminho.clear()
+        automatica = PausaAutomatica()
+        pausouSozinho = false
     }
 
     fun comecar(context: Context, novoTipo: String) {
@@ -86,14 +90,29 @@ object CardioCelular {
 
     /** Uma posição do GPS. Descarta as imprecisas, a tremida de quem está parado e saltos impossíveis. */
     fun medirPonto(context: Context, ponto: Rota.Ponto, precisao: Float, quando: Long = agora()) {
-        if (tipo == null || pausadoDesde > 0 || precisao > 25f) return
+        if (tipo == null || precisao > 25f) return
+        if (Repositorio.dados.ajustes.pausaAutomatica) {
+            val parada = automatica.parada(ponto, quando)
+            if (parada && pausadoDesde == 0L) {
+                pausar(context)
+                pausouSozinho = true
+            } else if (!parada && pausouSozinho) continuar(context)
+        }
+        if (pausadoDesde > 0) return
         val antes = ultimo
         if (antes != null) {
             val passo = Rota.distancia(antes, ponto)
             val tempo = (quando - ultimoEm) / 1000.0
             if (passo < 4 || (tempo > 0 && passo / tempo > 30)) return
             metros += passo
-            while (metros >= (parciais.size + 1) * 1000) parciais = parciais + (segundos() - parciais.sum())
+            while (metros >= (parciais.size + 1) * 1000) {
+                val ultimoKm = segundos() - parciais.sum()
+                parciais = parciais + ultimoKm
+                if (Repositorio.dados.ajustes.vozNaCorrida) Voz.falar(
+                    context,
+                    listOf("Quilômetro ${parciais.size}. Ritmo do último quilômetro: ${ultimoKm / 60} minutos e ${ultimoKm % 60} segundos."),
+                )
+            }
         }
         ultimo = ponto
         ultimoEm = quando
@@ -103,6 +122,7 @@ object CardioCelular {
     }
 
     fun pausar(context: Context) {
+        pausouSozinho = false
         if (pausadoDesde > 0) return
         pausadoDesde = agora()
         // O que andar durante a pausa não conta.
@@ -111,6 +131,7 @@ object CardioCelular {
     }
 
     fun continuar(context: Context) {
+        pausouSozinho = false
         if (pausadoDesde == 0L) return
         parado += agora() - pausadoDesde
         pausadoDesde = 0
@@ -126,7 +147,15 @@ object CardioCelular {
         if (salvou) {
             val km = metros.takeIf { it >= 10 }?.let { Math.round(it / 10) / 100.0 }
             val rota = if (caminho.size > 1) Rota.codificar(Rota.simplificar(caminho.toList())) else ""
-            Acoes.registrarCardio(atual, minutos, km, null, null, tempo, rota, parciais)
+            // Calorias estimadas pelo peso e pela distância; sem peso registrado, ficam em branco.
+            val peso = Repositorio.dados.pesos.filter { !it.apagado }.maxByOrNull { it.data }?.kg
+            val gasto = when (atual) {
+                Atividades.CAMINHADA -> 0.7
+                Atividades.BICICLETA -> 0.35
+                else -> 1.0
+            }
+            val kcal = if (peso != null && km != null) (peso * km * gasto).toInt() else null
+            Acoes.registrarCardio(atual, minutos, km, kcal, null, tempo, rota, parciais)
         }
         tipo = null
         zerar()

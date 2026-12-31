@@ -155,7 +155,11 @@ object CardioEmAndamento {
     fun medirDistancia(context: Context, total: Double) {
         metros = total
         // Fecha os quilômetros completados desde a última medida.
-        while (total >= (parciais.size + 1) * 1000) parciais = parciais + (segundos() - parciais.sum())
+        while (total >= (parciais.size + 1) * 1000) {
+            parciais = parciais + (segundos() - parciais.sum())
+            // Um toque duplo no pulso a cada quilômetro.
+            context.getSystemService(Vibrator::class.java).vibrate(VibrationEffect.createWaveform(longArrayOf(0, 250, 150, 250), -1))
+        }
         guardar(context)
     }
 

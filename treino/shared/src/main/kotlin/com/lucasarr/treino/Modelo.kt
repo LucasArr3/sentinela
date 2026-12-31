@@ -189,6 +189,9 @@ data class Ajustes(
     val formatoSerie: FormatoSerie = FormatoSerie.ESTILO,
     val mostrarCarga: Boolean = true,
     /** Zonas dos batimentos em cinco cores; desligado, fica escuro, só com a zona atual em vermelho. */
+    /** Corrida pelo celular: avisar em voz alta a cada km e pausar sozinho quando parar. */
+    val vozNaCorrida: Boolean = true,
+    val pausaAutomatica: Boolean = false,
     val zonasColoridas: Boolean = false,
     /** Cor escolhida livremente, fora das prontas; vazio = usa [cor]. */
     val corLivre: Long? = null,

@@ -1,5 +1,6 @@
 package com.lucasarr.treino
 
+import androidx.compose.runtime.DisposableEffect
 import android.graphics.BitmapFactory
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -56,12 +57,18 @@ private fun Animacao(desenho: String) {
 
 @Composable
 fun DialogoComoFazer(guia: Guia, aoFechar: () -> Unit) {
+    val context = LocalContext.current
+    DisposableEffect(Unit) { onDispose { Voz.parar() } }
     AlertDialog(
         onDismissRequest = aoFechar,
         title = { Text(guia.nome, fontWeight = FontWeight.Bold) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Animacao(guia.desenho)
+                BotaoMenor(if (Voz.falando) "■ Parar" else "🔊 Ouvir o passo a passo", Modifier.fillMaxWidth()) {
+                    if (Voz.falando) Voz.parar()
+                    else Voz.falar(context, listOf(guia.nome) + guia.passos.mapIndexed { i, p -> "Passo ${i + 1}. $p" } + listOfNotNull(guia.obs))
+                }
                 guia.passos.forEachIndexed { i, passo -> Text("${i + 1}. $passo") }
                 guia.obs?.let { Text(it, color = Cores.alerta) }
             }

@@ -1,5 +1,6 @@
 package com.lucasarr.treino
 
+import androidx.compose.material3.FilterChip
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.material3.Switch
 import androidx.compose.material3.IconButton
@@ -206,6 +207,12 @@ fun TelaPreparo(inicial: String) {
         if (relogio && falta == 0 && !esperando) Row(Modifier.padding(bottom = 14.dp), verticalAlignment = Alignment.CenterVertically) {
             Text("Gravar com o relógio", Modifier.padding(end = 12.dp))
             Switch(comRelogio, { comRelogio = it })
+        }
+        val ajustes = Repositorio.dados.ajustes
+        // Valem para a corrida gravada pelo celular.
+        if (falta == 0 && !esperando && !(relogio && comRelogio)) Row(Modifier.padding(bottom = 14.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            FilterChip(ajustes.vozNaCorrida, { Acoes.ajustar { it.copy(vozNaCorrida = !it.vozNaCorrida) } }, { Text("Voz a cada km") })
+            FilterChip(ajustes.pausaAutomatica, { Acoes.ajustar { it.copy(pausaAutomatica = !it.pausaAutomatica) } }, { Text("Pausa automática") })
         }
         if (falta == 0 && !esperando) Redondo("INICIAR", Cores.destaque, Cores.sobre) {
             if (!permitido) pedir.launch(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION))
