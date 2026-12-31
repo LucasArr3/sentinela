@@ -8,6 +8,10 @@ import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.res.painterResource
 import com.lucasarr.treino.comum.R
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.CubicBezierEasing
+import androidx.compose.animation.core.tween
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -447,7 +451,8 @@ private fun Treinando(sessao: Sessao) {
         // Três páginas: o treino, como fazer e as opções. Desliza-se para o lado.
         Painel.SERIE -> {
             HorizontalPager(paginas, Modifier.fillMaxSize()) { pagina ->
-                Box(Modifier.fillMaxSize()) {
+                val fase = if (falta > 0) 1 else if (ex == null) 2 else 0
+                Surgindo(if (pagina == 0) fase else 0) {
                     when {
                         pagina == 1 -> ComoFazerNoPulso(ex)
                         pagina == 2 -> Lista {
@@ -507,7 +512,6 @@ private fun Treinando(sessao: Sessao) {
                                 val segundos = (relogio - sessao.inicio) / 1000
                                 val vivo = Sync.aoVivo
                                 Text(
-                                    (if (d.ajustes.horaNoRelogio == HoraNoRelogio.SEMPRE) "${horaAgora(context, relogio)}  •  " else "") +
                                     duracao(segundos) +
                                         (vivo.fc?.let { "  ♥ $it" } ?: "") + (vivo.kcal?.let { "  $it kcal" } ?: ""),
                                     color = cinza, fontSize = 11.sp,
@@ -540,6 +544,7 @@ private fun Treinando(sessao: Sessao) {
                     }
                 }
             }
+            if (d.ajustes.horaNoRelogio == HoraNoRelogio.SEMPRE && falta <= 0 && paginas.currentPage == 0) Hora(relogio)
             // Pontinhos das páginas.
             if (falta <= 0 || paginas.currentPage != 0) Box(Modifier.fillMaxSize().padding(bottom = 7.dp), contentAlignment = Alignment.BottomCenter) {
                 Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -555,12 +560,26 @@ private fun Treinando(sessao: Sessao) {
 private fun horaAgora(context: android.content.Context, millis: Long): String =
     android.text.format.DateFormat.getTimeFormat(context).format(java.util.Date(millis))
 
-/** Hora do dia no alto da tela, durante o treino. */
+/** Hora do dia embaixo, durante o treino. */
 @Composable
 private fun Hora(millis: Long) {
-    Box(Modifier.fillMaxSize().padding(top = 13.dp), contentAlignment = Alignment.TopCenter) {
-        Text(horaAgora(LocalContext.current, millis), color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+    Box(Modifier.fillMaxSize().padding(bottom = 16.dp), contentAlignment = Alignment.BottomCenter) {
+        Text(horaAgora(LocalContext.current, millis), color = cinza, fontSize = 12.sp, fontWeight = FontWeight.Bold)
     }
+}
+
+/** A tela cresce de leve ao aparecer, sempre que [chave] muda. */
+@Composable
+private fun Surgindo(chave: Int, conteudo: @Composable () -> Unit) {
+    val passo = remember(chave) { Animatable(0f) }
+    LaunchedEffect(passo) { passo.animateTo(1f, tween(300, easing = CubicBezierEasing(0.2f, 1.3f, 0.4f, 1f))) }
+    Box(
+        Modifier.fillMaxSize().graphicsLayer {
+            alpha = passo.value.coerceIn(0f, 1f)
+            scaleX = 0.75f + 0.25f * passo.value
+            scaleY = scaleX
+        },
+    ) { conteudo() }
 }
 
 @Composable

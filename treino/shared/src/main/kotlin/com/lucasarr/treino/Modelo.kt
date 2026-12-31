@@ -169,7 +169,7 @@ enum class HoraNoRelogio(val nome: String) { DESCANSO("Só no descanso"), SEMPRE
 
 @Serializable
 data class Ajustes(
-    val horaNoRelogio: HoraNoRelogio = HoraNoRelogio.DESCANSO,
+    val horaNoRelogio: HoraNoRelogio = HoraNoRelogio.SEMPRE,
     /** Altura informada no cadastro, para o IMC. */
     val alturaCm: Int? = null,
     val anoNascimento: Int? = null,
