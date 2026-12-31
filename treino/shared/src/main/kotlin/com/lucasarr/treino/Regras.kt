@@ -18,6 +18,11 @@ object Regras {
 
     fun proxima(d: Dados): String = proximaLetra(d.sessoes, d.fichas.map { it.letra })
 
+    /** Treinos concluídos na semana de hoje: letra → início do mais recente. Zera no domingo. */
+    fun feitosNaSemana(sessoes: List<Sessao>, hoje: Long, dia: (Long) -> Long): Map<String, Long> =
+        sessoes.filter { !it.apagada && it.fim != null && Meta.semana(dia(it.inicio)) == Meta.semana(hoje) }
+            .sortedBy { it.inicio }.associate { it.letra to it.inicio }
+
     /** Semana do programa (1, 2, 3...). */
     fun semana(diaHoje: Long, diaInicio: Long?): Int =
         if (diaInicio == null) 1 else (Math.floorDiv(diaHoje - diaInicio, 7L) + 1).toInt().coerceAtLeast(1)

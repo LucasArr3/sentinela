@@ -59,6 +59,8 @@ data class EstadoDescanso(
     val aSeguir: ASeguir,
     /** Tempo total do treino, por exemplo "42:10". */
     val total: String = "",
+    /** Hora do dia, por exemplo "14:35". */
+    val hora: String = "",
 )
 
 /** Minutos e segundos; com horas quando passa de uma. */
@@ -314,6 +316,9 @@ object PainelDescanso {
                     controles(160f)
                 }
             }
+            // A hora fica embaixo, no vão que os anéis deixam livre.
+            val fundo = if (estilo == EstiloDescanso.ANEL_SERIES || estilo == EstiloDescanso.MOSTRADOR || estilo == EstiloDescanso.LIMPO) 208f else 217f
+            texto(C, fundo, e.hora, 11f, Cor.CINZA, 700, max = 60f)
             return TelaDescanso(pecas, toques)
         }
     }

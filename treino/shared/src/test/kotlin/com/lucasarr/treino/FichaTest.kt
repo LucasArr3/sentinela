@@ -33,4 +33,15 @@ class FichaTest {
         val novo = Ficha.atualizar(Dados(treinos = listOf(b))).treinos.single()
         assertEquals("sentar-levantar-halter", novo.exercicios.single().id)
     }
+
+    @Test fun `concluídos valem só para a semana atual`() {
+        val dia = 86_400_000L
+        val hoje = 20_000L
+        val sessoes = listOf(
+            Sessao("1", "A", hoje * dia, fim = hoje * dia + 1),
+            Sessao("2", "B", (hoje - 7) * dia, fim = (hoje - 7) * dia + 1),
+            Sessao("3", "C", hoje * dia),
+        )
+        assertEquals(setOf("A"), Regras.feitosNaSemana(sessoes, hoje) { it / dia }.keys)
+    }
 }

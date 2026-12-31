@@ -100,7 +100,7 @@ private fun Miniatura(estilo: EstiloDescanso, a: Ajustes, novo: Boolean, lado: D
     val context = LocalContext.current
     val figura = remember { DesenhoDescanso.figura(context, "supino-maquina") }
     val exemplo = ASeguir(novo, "Supino na máquina", if (novo) 1 else 2, 4, "10", 8, 8, 10, false)
-    val tela = PainelDescanso.montar(estilo, a, EstadoDescanso("01:43", 0.82f, 72, if (novo) 0 else 1, exemplo))
+    val tela = PainelDescanso.montar(estilo, a, EstadoDescanso("01:43", 0.82f, 72, if (novo) 0 else 1, exemplo, hora = "14:35"))
     Canvas(
         Modifier.size(lado).background(Color.Black, CircleShape)
             .border(2.dp, if (escolhido) Cores.destaque else Cores.botao, CircleShape),

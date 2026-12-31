@@ -185,6 +185,7 @@ fun ListaDeTreinos(d: Dados) {
         return
     }
     val feitos = concluidos(d)
+    val naSemana = Regras.feitosNaSemana(d.sessoes, hoje(), ::diaDe)
     LazyColumn(Modifier.fillMaxSize().padding(horizontal = 14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         item {
             Spacer(Modifier.height(12.dp))
@@ -201,8 +202,13 @@ fun ListaDeTreinos(d: Dados) {
                     ) { Text(t.letra, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold, color = if (t.letra == proxima) Cores.sobre else androidx.compose.ui.graphics.Color.White) }
                     Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
                         Text(t.titulo, fontSize = 17.sp, fontWeight = FontWeight.Bold)
-                        val quando = ultimo?.let { "feito em ${dataCurta(diaDe(it.inicio))}" } ?: "ainda não feito"
-                        Suave("${t.exercicios.size} exercícios • ${Grupos.minutos(t)} min • $quando")
+                        val concluido = naSemana[t.letra]
+                        val quando = if (concluido != null) "" else " • " + (ultimo?.let { "feito em ${dataCurta(diaDe(it.inicio))}" } ?: "ainda não feito")
+                        Suave("${t.exercicios.size} exercícios • ${Grupos.minutos(t)} min$quando")
+                        if (concluido != null) Text(
+                            "✓ Concluído • ${dataCurta(diaDe(concluido))}",
+                            color = Cores.destaque, fontSize = 13.sp, fontWeight = FontWeight.Bold,
+                        )
                     }
                     Suave(if (expandido) "▲" else "▼")
                 }
