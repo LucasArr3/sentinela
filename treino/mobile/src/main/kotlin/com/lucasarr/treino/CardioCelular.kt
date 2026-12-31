@@ -41,6 +41,17 @@ object CardioCelular {
     private var ultimoEm = 0L
     private var automatica = PausaAutomatica()
     private var pausouSozinho = false
+    private var inatividade = Inatividade()
+
+    /** Chamado de tempos em tempos: true quando é hora de perguntar se esqueceu a gravação ligada. */
+    fun esquecido(): Boolean = tipo != null && inatividade.medir(metros, agora())
+
+    /** Salva contando só até o último avanço. */
+    fun encerrarParado(context: Context) {
+        val ate = inatividade.ultimoAvanco
+        if (pausadoDesde == 0L && ate > 0) pausadoDesde = ate
+        terminar(context, salvar = true)
+    }
 
     fun segundos(ate: Long = agora()): Int = (((if (pausadoDesde > 0) pausadoDesde else ate) - inicio - parado) / 1000).toInt().coerceAtLeast(0)
 
@@ -78,6 +89,7 @@ object CardioCelular {
         caminho.clear()
         automatica = PausaAutomatica()
         pausouSozinho = false
+        inatividade = Inatividade()
     }
 
     fun comecar(context: Context, novoTipo: String) {
@@ -91,7 +103,7 @@ object CardioCelular {
     /** Uma posição do GPS. Descarta as imprecisas, a tremida de quem está parado e saltos impossíveis. */
     fun medirPonto(context: Context, ponto: Rota.Ponto, precisao: Float, quando: Long = agora()) {
         if (tipo == null || precisao > 25f) return
-        if (Repositorio.dados.ajustes.pausaAutomatica) {
+        if (Repositorio.dados.ajustes.pausaSozinho) {
             val parada = automatica.parada(ponto, quando)
             if (parada && pausadoDesde == 0L) {
                 pausar(context)
@@ -181,6 +193,30 @@ class ServicoCardioCelular : Service() {
         override fun onStatusChanged(provider: String?, status: Int, extras: android.os.Bundle?) {}
     }
 
+    private val relogio = android.os.Handler(Looper.getMainLooper())
+    private val conferir = object : Runnable {
+        override fun run() {
+            if (CardioCelular.esquecido()) perguntar()
+            relogio.postDelayed(this, 60_000)
+        }
+    }
+
+    private fun perguntar() {
+        val avisos = getSystemService(NotificationManager::class.java)
+        avisos.createNotificationChannel(NotificationChannel("parado", "Cardio parado", NotificationManager.IMPORTANCE_HIGH))
+        val encerrar = PendingIntent.getForegroundService(
+            this, 8, Intent(this, ServicoCardioCelular::class.java).setAction(ENCERRAR), PendingIntent.FLAG_IMMUTABLE,
+        )
+        val abrir = PendingIntent.getActivity(this, 0, Intent(this, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
+        avisos.notify(
+            32,
+            Notification.Builder(this, "parado").setSmallIcon(com.lucasarr.treino.comum.R.drawable.ic_corrida)
+                .setContentTitle("Ainda está no cardio?").setContentText("Sem movimento há 10 minutos.")
+                .setContentIntent(abrir).setAutoCancel(true)
+                .addAction(Notification.Action.Builder(null, "Encerrar e salvar", encerrar).build()).build(),
+        )
+    }
+
     private fun aviso(): Notification {
         getSystemService(NotificationManager::class.java)
             .createNotificationChannel(NotificationChannel("cardio", "Cardio em andamento", NotificationManager.IMPORTANCE_LOW))
@@ -204,6 +240,12 @@ class ServicoCardioCelular : Service() {
             stopSelf()
             return START_NOT_STICKY
         }
+        if (intent?.action == ENCERRAR) {
+            CardioCelular.encerrarParado(this)
+            return START_NOT_STICKY
+        }
+        relogio.removeCallbacks(conferir)
+        relogio.post(conferir)
         if (!ouvindo && checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED) {
             ouvindo = runCatching {
                 gps.requestLocationUpdates(LocationManager.GPS_PROVIDER, 2000L, 0f, ouvinte, Looper.getMainLooper())
@@ -214,12 +256,16 @@ class ServicoCardioCelular : Service() {
 
     override fun onDestroy() {
         if (ouvindo) gps.removeUpdates(ouvinte)
+        relogio.removeCallbacks(conferir)
+        getSystemService(NotificationManager::class.java).cancel(32)
         super.onDestroy()
     }
 
     override fun onBind(intent: Intent?): IBinder? = null
 
     companion object {
+        private const val ENCERRAR = "encerrar"
+
         fun iniciar(context: Context) {
             runCatching { context.startForegroundService(Intent(context, ServicoCardioCelular::class.java)) }
         }

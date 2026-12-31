@@ -230,12 +230,28 @@ class ServicoCardio : Service() {
     private val cliente by lazy { HealthServices.getClient(this).exerciseClient }
     private val depois = Handler(Looper.getMainLooper())
     private var paradoEm = 0L
+    private var inatividade = Inatividade()
+
+    /** Cardio esquecido ligado: vibra e oferece encerrar contando só até o último movimento. */
+    private fun perguntar() {
+        vibrar()
+        avisos().notify(
+            AVISO_PARADO,
+            Notification.Builder(this, "cardio-auto").setSmallIcon(R.drawable.icone)
+                .setContentTitle("Ainda está no cardio?").setContentText("Sem movimento há 10 minutos.")
+                .setContentIntent(PendingIntent.getActivity(this, 4, Intent(this, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE))
+                .setAutoCancel(true)
+                .addAction(acao("Encerrar e salvar", ENCERRAR, 7)).build(),
+        )
+    }
 
     // A cada 2 segundos o celular recebe tempo, distância e batimentos.
     private val contar = object : Runnable {
         override fun run() {
             if (CardioEmAndamento.tipo == null) return
             CardioEmAndamento.avisarCelular(this@ServicoCardio)
+            val c = CardioEmAndamento
+            if (!c.provisorio && inatividade.medir((c.metros ?: 0.0) + (c.passos ?: 0), agora())) perguntar()
             depois.postDelayed(this, 2000)
         }
     }
@@ -325,6 +341,10 @@ class ServicoCardio : Service() {
                 c.terminar(this, salvar = false)
                 return START_NOT_STICKY
             }
+            ENCERRAR -> {
+                c.terminar(this, salvar = true, ate = inatividade.ultimoAvanco.takeIf { it > 0 } ?: agora())
+                return START_NOT_STICKY
+            }
             PARAR -> {
                 c.terminar(this, salvar = true)
                 return START_NOT_STICKY
@@ -345,6 +365,8 @@ class ServicoCardio : Service() {
         }
         if (!medindo) {
             medindo = true
+            inatividade = Inatividade()
+            avisos().createNotificationChannel(NotificationChannel("cardio-auto", "Cardio que começou sozinho", NotificationManager.IMPORTANCE_HIGH))
             val app = applicationContext
             Sync.aoComandoCardio = { comando ->
                 when (comando) {
@@ -398,6 +420,7 @@ class ServicoCardio : Service() {
 
     override fun onDestroy() {
         depois.removeCallbacks(contar)
+        avisos().cancel(AVISO_PARADO)
         depois.removeCallbacksAndMessages(null)
         if (medindo) runCatching { cliente.endExerciseAsync() }
         super.onDestroy()
@@ -412,6 +435,8 @@ class ServicoCardio : Service() {
         const val CONTINUAR = "continuar"
         const val CANCELAR = "cancelar"
         const val PARAR = "parar"
+        const val ENCERRAR = "encerrar"
+        private const val AVISO_PARADO = 9
         const val TIPO = "tipo"
         private const val AVISO = 3
         private const val ESPERA_PARADO = 5 * 60_000L

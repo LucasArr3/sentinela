@@ -10,6 +10,7 @@ Lista única do que falta, em ordem. Atualizada a cada rodada de mudanças.
 - [ ] Voz pedida pelo relógio, com o celular bloqueado no bolso e fone
 - [ ] Exportar para o Hevy e ver se o arquivo é aceito
 - [ ] Cardio na esteira e começo automático
+- [ ] Aviso de cardio parado há 10 minutos (celular e relógio)
 
 ## Próximo: confiabilidade e praticidade
 - [ ] Esteira: perguntar a distância do painel ao terminar

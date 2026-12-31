@@ -212,7 +212,7 @@ fun TelaPreparo(inicial: String) {
         // Valem para a corrida gravada pelo celular.
         if (falta == 0 && !esperando && !(relogio && comRelogio)) Row(Modifier.padding(bottom = 14.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             FilterChip(ajustes.vozNaCorrida, { Acoes.ajustar { it.copy(vozNaCorrida = !it.vozNaCorrida) } }, { Text("Voz a cada km") })
-            FilterChip(ajustes.pausaAutomatica, { Acoes.ajustar { it.copy(pausaAutomatica = !it.pausaAutomatica) } }, { Text("Pausa automática") })
+            FilterChip(ajustes.pausaSozinho, { Acoes.ajustar { it.copy(pausaSozinho = !it.pausaSozinho) } }, { Text("Pausa automática") })
         }
         if (falta == 0 && !esperando) Redondo("INICIAR", Cores.destaque, Cores.sobre) {
             if (!permitido) pedir.launch(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION))
