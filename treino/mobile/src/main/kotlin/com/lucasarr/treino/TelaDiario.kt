@@ -51,6 +51,8 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -187,10 +189,21 @@ internal fun CartaoAtividade(d: Dados, f: Feito) {
     val context = LocalContext.current
     val nota = d.registros.firstOrNull { it.id == f.id }
     val foto = remember(f.id, FotoDiario.versao) { FotoDiario.ler(context, f.id) }
+    var menu by remember { mutableStateOf(false) }
+    var apagar by remember { mutableStateOf(false) }
     Cartao(Modifier.clickable { Postagem.oferecer = f.id }) {
-        Column {
-            Text(f.titulo, fontWeight = FontWeight.Bold, fontSize = 16.sp)
-            Suave(listOfNotNull(data(diaDe(f.quando)), nota?.local?.ifBlank { null }, f.origem).joinToString(" • "))
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text(f.titulo, fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                Suave(listOfNotNull(data(diaDe(f.quando)), nota?.local?.ifBlank { null }, f.origem).joinToString(" • "))
+            }
+            Box {
+                TextButton(onClick = { menu = true }) { Text("⋮", fontSize = 24.sp, color = Cores.suave) }
+                DropdownMenu(menu, { menu = false }) {
+                    DropdownMenuItem({ Text("Editar") }, { menu = false; Postagem.oferecer = f.id })
+                    DropdownMenuItem({ Text("Apagar", color = Color(0xFFFF8F8F)) }, { menu = false; apagar = true })
+                }
+            }
         }
         nota?.texto?.ifBlank { null }?.let { Text(it, fontSize = 14.sp) }
         val cartaz = remember(d, f.id) { if ((nota?.arte ?: -1) >= 0) cartazDe(d, f.id) else null }
@@ -201,6 +214,9 @@ internal fun CartaoAtividade(d: Dados, f: Feito) {
             Caminho(f.rota)
             Numeros(f.numeros)
         }
+    }
+    if (apagar) Confirmar("Apagar esta atividade?", "Apagar", { apagar = false }) {
+        if (d.cardios.any { it.id == f.id }) Acoes.apagarCardio(f.id) else Acoes.apagarSessao(f.id)
     }
 }
 
