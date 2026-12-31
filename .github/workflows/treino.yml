@@ -103,4 +103,4 @@ jobs:
           ls telas/*.png >/dev/null 2>&1 || exit 0
           gh release view treino-previa >/dev/null 2>&1 || gh release create treino-previa --prerelease \
             --target "$GITHUB_SHA" --title "Prévia das telas" --notes "Fotos do app em aparelhos virtuais." || true
-          gh release upload treino-previa telas/*.png --clobber
+          gh release upload treino-previa telas/*.png $(ls telas/*.mp4 2>/dev/null) --clobber

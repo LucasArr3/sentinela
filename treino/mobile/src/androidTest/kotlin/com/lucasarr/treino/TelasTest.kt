@@ -184,6 +184,10 @@ class TelasTest {
             tocar("Histórico")
             rolar()
             foto("09g-historico")
+            // O cartão pode ficar fora da tela conforme a altura da lista.
+            repeat(6) {
+                if (aparelho.wait(Until.findObject(By.text("Corrida leve no fim da tarde. Perna respondeu bem.")), 1500) == null) rolar()
+            }
             tocar("Corrida leve no fim da tarde. Perna respondeu bem.")
             foto("09h-salvar")
             tocar("✎ Editar imagem")
@@ -250,6 +254,74 @@ class TelasTest {
             rolar()
             rolar()
             foto("13-personalizar")
+        }
+    }
+
+    /** Um percurso que segue as ruas de verdade, pedido a um roteador público (só no teste). */
+    private fun percursoNasRuas(): List<Rota.Ponto> = runCatching {
+        val paradas = "-48.5482,-27.5945;-48.5515,-27.5925;-48.5560,-27.5950;-48.5540,-27.5990;-48.5495,-27.5985;-48.5482,-27.5945"
+        val conexao = java.net.URL("https://router.project-osrm.org/route/v1/foot/$paradas?overview=full&geometries=geojson")
+            .openConnection() as java.net.HttpURLConnection
+        conexao.setRequestProperty("User-Agent", "TreinoAndroidApp/1.0")
+        conexao.connectTimeout = 15_000
+        val corpo = conexao.inputStream.use { it.readBytes().decodeToString() }
+        val pontos = org.json.JSONObject(corpo).getJSONArray("routes").getJSONObject(0).getJSONObject("geometry").getJSONArray("coordinates")
+        List(pontos.length()) { Rota.Ponto(pontos.getJSONArray(it).getDouble(1), pontos.getJSONArray(it).getDouble(0)) }
+    }.getOrElse {
+        android.util.Log.w("TelasTest", "Sem percurso nas ruas", it)
+        List(60) { n -> Rota.Ponto(-27.596 + 0.003 * kotlin.math.sin(n / 9.5), -48.552 + 0.004 * kotlin.math.cos(n / 9.5)) }
+    }
+
+    /** Simulação completa: um treino inteiro e uma corrida nas ruas, com as imagens e o vídeo. */
+    @Test fun simulacaoCompleta() {
+        val contexto = instrumento.targetContext
+        val pasta = File(contexto.filesDir, "telas").apply { mkdirs() }
+        fun guardar(nome: String, imagem: Bitmap) = File(pasta, "$nome.png").outputStream().use { imagem.compress(Bitmap.CompressFormat.PNG, 100, it) }
+
+        val agora = System.currentTimeMillis()
+        val exercicios = listOf(
+            Triple("supino-inclinado-halteres" to "Supino inclinado com halteres", 4, 28.0),
+            Triple("supino-maquina" to "Supino na máquina", 4, 50.0),
+            Triple("crucifixo-inclinado" to "Crucifixo inclinado", 2, 14.0),
+            Triple("crossover" to "Crossover de cima para baixo", 2, 17.5),
+            Triple("triceps-testa" to "Tríceps testa", 3, 25.0),
+            Triple("triceps-frances" to "Tríceps francês sentado", 2, 18.0),
+            Triple("triceps-corda" to "Tríceps na corda", 3, 27.5),
+        )
+        val sessao = Sessao("sim", "A", agora - 58 * 60_000L, fim = agora, kcal = 412, fcMedia = 128, fcMax = 164)
+        fun series(id: String, quando: Long, menos: Double) = exercicios.flatMap { (ex, n, kg) ->
+            (1..n).map { Serie(id, ex.first, it, ex.second, kg - menos, 12 - it, quando) }
+        }
+        val dados = Dados(
+            sessoes = listOf(Sessao("antes", "A", agora - 7 * 86_400_000L, fim = agora - 7 * 86_400_000L + 3_000_000L), sessao),
+            series = series("antes", agora - 7 * 86_400_000L, 2.0) + series("sim", agora, 0.0),
+        )
+        val forca = Cartaz.de(dados, sessao)
+        val rota = percursoNasRuas()
+        val metros = rota.zipWithNext { a, b -> Rota.distancia(a, b) }.sum()
+        val segundos = (metros / 1000 * 366).toInt()
+        val corrida = Cartaz.de(
+            Cardio("simc", Atividades.CORRIDA, segundos / 60, metros / 1000, agora, kcal = (metros / 1000 * 72).toInt(), fcMedia = 151,
+                segundos = segundos, rota = Rota.codificar(rota), parciais = List((metros / 1000).toInt()) { 372 - it * 4 }),
+        )
+        val desenho = Desenho(contexto)
+        val mapa = Mapa.montar(contexto, corrida.rota, 1080, 1920, 0.26, 0.26)
+        val verde = 0xFFB6F23D.toInt()
+        Modelo.entries.forEach {
+            guardar("sim-forca-${it.ordinal}", desenho.imagem(it, Formato.STORIES, forca, null, 0xFFFFFFFF.toInt(), 0.5f))
+        }
+        listOf(1, 2, 3).forEach { estilo ->
+            guardar("sim-mapa-$estilo", desenho.imagem(Modelo.MAPA, Formato.STORIES, corrida, null, verde, 0.5f,
+                Montagem(mapa = estilo, cor = verde), mapa))
+        }
+        Video.gerar(contexto, corrida, verde, "Constância vence.") {}?.let { video ->
+            video.copyTo(File(pasta, "sim-video.mp4"), overwrite = true)
+            val leitor = android.media.MediaMetadataRetriever()
+            leitor.setDataSource(video.path)
+            listOf(1_500L, 4_500L, 8_500L).forEachIndexed { i, ms ->
+                leitor.getFrameAtTime(ms * 1000, android.media.MediaMetadataRetriever.OPTION_CLOSEST)?.let { guardar("sim-video-$i", it) }
+            }
+            leitor.release()
         }
     }
 }
