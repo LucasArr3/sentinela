@@ -192,6 +192,8 @@ data class Ajustes(
     /** Corrida pelo celular: avisar em voz alta a cada km e pausar sozinho quando parar. */
     val vozNaCorrida: Boolean = true,
     val pausaAutomatica: Boolean = false,
+    /** Voz que lê os exercícios: um dos códigos de [Vozes]. */
+    val voz: String = Vozes.FEMININA,
     val zonasColoridas: Boolean = false,
     /** Cor escolhida livremente, fora das prontas; vazio = usa [cor]. */
     val corLivre: Long? = null,

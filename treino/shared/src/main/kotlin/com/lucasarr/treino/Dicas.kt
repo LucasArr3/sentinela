@@ -1,5 +1,14 @@
 package com.lucasarr.treino
 
+/** As vozes gravadas que vão dentro do app, mais a do próprio celular. */
+object Vozes {
+    const val FEMININA = "feminina"
+    const val MASCULINA = "masculina"
+    const val TREINADOR = "treinador"
+    const val CELULAR = "celular"
+    val nomes = linkedMapOf(FEMININA to "Feminina", MASCULINA to "Masculina", TREINADOR to "Treinador", CELULAR to "Do celular")
+}
+
 /** A versão curta de como fazer e os erros mais comuns de cada exercício. */
 data class Dica(val resumo: String, val erros: List<String>)
 

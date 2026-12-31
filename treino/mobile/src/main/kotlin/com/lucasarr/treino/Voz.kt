@@ -1,6 +1,7 @@
 package com.lucasarr.treino
 
 import android.content.Context
+import android.media.MediaPlayer
 import android.speech.tts.TextToSpeech
 import android.speech.tts.UtteranceProgressListener
 import androidx.compose.runtime.getValue
@@ -15,6 +16,26 @@ object Voz {
     private var motor: TextToSpeech? = null
     private var pronto = false
     private var esperando = emptyList<String>()
+
+    private var tocador: MediaPlayer? = null
+
+    /** Toca a gravação do exercício na voz escolhida; sem gravação, a voz do celular lê [frases]. */
+    fun ouvir(context: Context, id: String, curto: Boolean, frases: List<String>) {
+        parar()
+        val voz = Repositorio.dados.ajustes.voz
+        val gravacao = "vozes/$voz/$id-${if (curto) "r" else "c"}.mp3"
+        val tocou = voz != Vozes.CELULAR && runCatching {
+            context.assets.openFd(gravacao).use { arquivo ->
+                tocador = MediaPlayer().apply {
+                    setDataSource(arquivo.fileDescriptor, arquivo.startOffset, arquivo.length)
+                    setOnCompletionListener { parar() }
+                    prepare()
+                    start()
+                }
+            }
+        }.isSuccess
+        if (tocou) falando = true else falar(context, frases)
+    }
 
     fun falar(context: Context, frases: List<String>) {
         if (pronto) return dizer(frases)
@@ -58,6 +79,8 @@ object Voz {
     }
 
     fun parar() {
+        tocador?.release()
+        tocador = null
         esperando = emptyList()
         motor?.stop()
         falando = false

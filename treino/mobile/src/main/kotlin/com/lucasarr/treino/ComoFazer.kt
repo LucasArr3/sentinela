@@ -1,5 +1,7 @@
 package com.lucasarr.treino
 
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.DropdownMenu
 import androidx.compose.runtime.DisposableEffect
 import android.graphics.BitmapFactory
 import androidx.compose.foundation.Image
@@ -69,11 +71,26 @@ fun DialogoComoFazer(guia: Guia, aoFechar: () -> Unit) {
                 Animacao(guia.desenho)
                 BotaoMenor(if (Voz.falando) "■ Parar" else "🔊 Ouvir", Modifier.fillMaxWidth()) {
                     if (Voz.falando) Voz.parar()
-                    else Voz.falar(context, listOf(guia.nome) + when {
+                    else Voz.ouvir(context, guia.id, curto && dica != null, listOf(guia.nome) + when {
                         curto && dica != null -> listOf(dica.resumo)
                         else -> guia.passos.mapIndexed { i, p -> "Passo ${i + 1}. $p" } +
                             dica?.let { d -> listOf("Erros comuns.") + d.erros }.orEmpty()
                     } + listOfNotNull(guia.obs))
+                }
+                // A escolha vale para todos os exercícios; os da biblioteca usam a voz do celular.
+                if (dica != null) Box {
+                    var abrir by remember { mutableStateOf(false) }
+                    val voz = Repositorio.dados.ajustes.voz
+                    TextButton(onClick = { abrir = true }) { Text("Voz: ${Vozes.nomes[voz]} ▾", color = Cores.suave) }
+                    DropdownMenu(abrir, { abrir = false }) {
+                        Vozes.nomes.forEach { (codigo, nome) ->
+                            DropdownMenuItem({ Text(nome) }, {
+                                abrir = false
+                                Voz.parar()
+                                Acoes.ajustar { it.copy(voz = codigo) }
+                            })
+                        }
+                    }
                 }
                 if (dica != null) Seletor(listOf(false to "Completo", true to "Resumido"), curto) { curto = it; Voz.parar() }
                 if (curto && dica != null) Text(dica.resumo)
