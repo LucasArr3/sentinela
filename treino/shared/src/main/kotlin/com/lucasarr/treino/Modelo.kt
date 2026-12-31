@@ -194,6 +194,8 @@ data class Ajustes(
     val pausaAutomatica: Boolean = false,
     /** Voz que lê os exercícios: um dos códigos de [Vozes]. */
     val voz: String = Vozes.FEMININA,
+    /** Ouvir a execução ao chegar em cada exercício: "nao", "resumido" ou "completo". */
+    val ouvirExercicio: String = "resumido",
     val zonasColoridas: Boolean = false,
     /** Cor escolhida livremente, fora das prontas; vazio = usa [cor]. */
     val corLivre: Long? = null,

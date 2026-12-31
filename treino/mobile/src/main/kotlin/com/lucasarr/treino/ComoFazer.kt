@@ -74,11 +74,7 @@ fun DialogoComoFazer(guia: Guia, aoFechar: () -> Unit) {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     BotaoMenor(if (Voz.falando) "■ Parar" else "🔊 Ouvir", Modifier.weight(1f)) {
                         if (Voz.falando) Voz.parar()
-                        else Voz.ouvir(context, guia.id, curto && dica != null, listOf(guia.nome) + when {
-                            curto && dica != null -> listOf(dica.resumo)
-                            else -> guia.passos.mapIndexed { i, p -> "Passo ${i + 1}. $p" } +
-                                dica?.let { d -> listOf("Erros comuns.") + d.erros }.orEmpty()
-                        } + listOfNotNull(guia.obs))
+                        else Voz.exercicio(context, guia, curto)
                     }
                     if (dica != null) Box(Modifier.weight(1f)) {
                         var abrir by remember { mutableStateOf(false) }

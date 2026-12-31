@@ -122,7 +122,7 @@ fun TelaInicio(irParaTreino: () -> Unit, irParaProgresso: () -> Unit, verRelogio
                     if (i > 0) HorizontalDivider(color = Cores.botao)
                     Row(Modifier.fillMaxWidth().clickable { Postagem.oferecer = f.id }.padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                         Text(f.titulo, Modifier.weight(1f), fontSize = 15.sp, fontWeight = FontWeight.Bold, maxLines = 1)
-                        Suave("${dataCurta(diaDe(f.quando))} ›")
+                        Suave(listOfNotNull(f.origem, "${dataCurta(diaDe(f.quando))} ›").joinToString(" • "))
                     }
                 }
             }

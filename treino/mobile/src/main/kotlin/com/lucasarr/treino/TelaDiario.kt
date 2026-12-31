@@ -93,7 +93,10 @@ object FotoDiario {
 }
 
 /** Uma atividade do diário: treino de musculação ou cardio. */
-internal class Feito(val id: String, val titulo: String, val quando: Long, val numeros: List<Pair<String, String>>, val rota: String = "")
+internal class Feito(val id: String, val titulo: String, val quando: Long, val numeros: List<Pair<String, String>>, val rota: String = "") {
+    /** Trazido do Hevy; o id guarda a origem. */
+    val origem: String? get() = if (id.startsWith("hevy-")) "Hevy" else null
+}
 
 internal fun feitos(d: Dados): List<Feito> {
     val series = d.series.filter { !it.apagada && it.numero > 0 }.groupBy { it.sessaoId }
@@ -187,7 +190,7 @@ internal fun CartaoAtividade(d: Dados, f: Feito) {
     Cartao(Modifier.clickable { Postagem.oferecer = f.id }) {
         Column {
             Text(f.titulo, fontWeight = FontWeight.Bold, fontSize = 16.sp)
-            Suave(listOfNotNull(data(diaDe(f.quando)), nota?.local?.ifBlank { null }).joinToString(" • "))
+            Suave(listOfNotNull(data(diaDe(f.quando)), nota?.local?.ifBlank { null }, f.origem).joinToString(" • "))
         }
         nota?.texto?.ifBlank { null }?.let { Text(it, fontSize = 14.sp) }
         val cartaz = remember(d, f.id) { if ((nota?.arte ?: -1) >= 0) cartazDe(d, f.id) else null }
@@ -320,7 +323,7 @@ fun TelaRegistrar(id: String, fechar: () -> Unit) {
             IconButton(onClick = fechar) { Icon(Icons.Filled.Close, "Fechar") }
             Column(Modifier.weight(1f).padding(start = 6.dp)) {
                 Text(feito.titulo, fontWeight = FontWeight.ExtraBold, fontSize = 19.sp, maxLines = 1)
-                Suave(data(diaDe(feito.quando)))
+                Suave(listOfNotNull(data(diaDe(feito.quando)), feito.origem).joinToString(" • "))
             }
         }
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {

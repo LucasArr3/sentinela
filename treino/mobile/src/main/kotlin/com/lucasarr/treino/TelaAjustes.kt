@@ -147,6 +147,11 @@ fun TelaPerfil() {
                             Lembrete.agendar(context)
                         }
                         if (ajustes.lembreteHora != null) Suave("Só avisa se a meta não foi batida e você ainda não treinou no dia.")
+                        Suave("Ouvir a execução em cada exercício")
+                        Seletor(listOf("nao" to "Não", "resumido" to "Resumida", "completo" to "Completa"), ajustes.ouvirExercicio) { m ->
+                            Voz.parar()
+                            Acoes.ajustar { it.copy(ouvirExercicio = m) }
+                        }
                         Suave("Tela do treino")
                         Seletor(listOf(ModeloTela.PLANILHA to "Planilha", ModeloTela.FOCO to "Foco"), ajustes.modeloTela) { m ->
                             Acoes.ajustar { it.copy(modeloTela = m) }
