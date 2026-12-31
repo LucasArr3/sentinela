@@ -97,7 +97,11 @@ object FotoDiario {
 /** Uma atividade do diário: treino de musculação ou cardio. */
 internal class Feito(val id: String, val titulo: String, val quando: Long, val numeros: List<Pair<String, String>>, val rota: String = "") {
     /** Trazido do Hevy; o id guarda a origem. */
-    val origem: String? get() = if (id.startsWith("hevy-")) "Hevy" else null
+    val origem: String? get() = when {
+        id.startsWith("hevy-") -> "Hevy"
+        id.startsWith("saude-") -> "Conexão Saúde"
+        else -> null
+    }
 }
 
 internal fun feitos(d: Dados): List<Feito> {

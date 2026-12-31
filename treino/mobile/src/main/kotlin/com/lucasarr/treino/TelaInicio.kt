@@ -66,8 +66,9 @@ fun TelaInicio(irParaTreino: () -> Unit, irParaProgresso: () -> Unit, verRelogio
     val ids = feitos.filter { Meta.semana(diaDe(it.inicio)) == Meta.semana(hoje()) }.map { it.id }.toSet()
     val series = d.series.filter { !it.apagada && it.numero > 0 && it.sessaoId in ids }
     val km = d.cardios.filter { !it.apagado && Meta.semana(diaDe(it.data)) == Meta.semana(hoje()) }.sumOf { it.km ?: 0.0 }
-    val recentes = feitos(d).take(3)
-    val peso = d.pesos.filter { !it.apagado }.maxByOrNull { it.data }
+    val ultimos = Panorama.ultimos(d, hoje(), ::diaDe)
+    val parados = Panorama.parados(d, hoje(), ::diaDe)
+    val recordes = Panorama.recordes(d, hoje(), ::diaDe)
 
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Row(Modifier.padding(top = 16.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -105,7 +106,7 @@ fun TelaInicio(irParaTreino: () -> Unit, irParaProgresso: () -> Unit, verRelogio
         }
         Bloco("Cardio") { AtalhosCardio() }
         Bloco("Esta semana") {
-            Cartao {
+            Cartao(Modifier.clickable(onClick = irParaProgresso)) {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                     Text("$naSemana de $meta treinos", fontSize = 16.sp, fontWeight = FontWeight.Bold)
                     if (seguidas > 0) Suave("🔥 $seguidas ${if (seguidas == 1) "semana" else "semanas"}")
@@ -120,25 +121,27 @@ fun TelaInicio(irParaTreino: () -> Unit, irParaProgresso: () -> Unit, verRelogio
                     Quadro("${series.sumOf { it.cargaKg * it.reps }.toInt()}", "kg", Modifier.weight(1f))
                     Quadro(numero(Math.round(km * 10) / 10.0), "km", Modifier.weight(1f))
                 }
-            }
-        }
-        Bloco("Últimas atividades") {
-            Cartao {
-                if (recentes.isEmpty()) Suave("Seu primeiro treino aparece aqui.")
-                recentes.forEachIndexed { i, f ->
-                    if (i > 0) HorizontalDivider(color = Cores.botao)
-                    Row(Modifier.fillMaxWidth().clickable { Postagem.oferecer = f.id }.padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Text(f.titulo, Modifier.weight(1f), fontSize = 15.sp, fontWeight = FontWeight.Bold, maxLines = 1)
-                        Suave(listOfNotNull(f.origem, "${dataCurta(diaDe(f.quando))} ›").joinToString(" • "))
+                if (dias.isNotEmpty() || km > 0) {
+                    HorizontalDivider(color = Cores.botao)
+                    val media = ultimos.media?.let { " • sua média: ${numero(Math.round(it * 10) / 10.0)}" }.orEmpty()
+                    Suave("Últimos 7 dias: ${ultimos.dias} com treino$media")
+                    when (ultimos.carga) {
+                        Panorama.Carga.MUITO -> Text("Semana puxada: cuide do descanso.", fontSize = 14.sp, color = Cores.destaque)
+                        Panorama.Carga.POUCO -> Text("Abaixo do seu ritmo normal.", fontSize = 14.sp, color = Cores.destaque)
+                        Panorama.Carga.NORMAL -> Unit
                     }
                 }
+                if (parados.isNotEmpty()) Suave("Sem treinar: " + parados.joinToString(" • ") { "${it.first.lowercase()} há ${it.second} dias" })
+                recordes.take(3).forEach { Text("🏆 $it", fontSize = 14.sp) }
             }
         }
-        Bloco("Peso corporal") {
-            Cartao(Modifier.clickable(onClick = irParaProgresso)) {
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                    Text(peso?.let { "${numero(it.kg)} kg" } ?: "Sem registro", fontSize = 16.sp, fontWeight = FontWeight.Bold)
-                    Suave(peso?.let { "${dataCurta(diaDe(it.data))} ›" } ?: "Registrar ›")
+        val passos = Saude.passos
+        val sono = Saude.sonoMinutos
+        if (passos != null || sono != null) Bloco("Hoje") {
+            Cartao {
+                Row(Modifier.fillMaxWidth()) {
+                    Quadro(passos?.toString() ?: "—", "passos", Modifier.weight(1f))
+                    Quadro(sono?.let { "${it / 60}h${(it % 60).toString().padStart(2, '0')}" } ?: "—", "de sono", Modifier.weight(1f))
                 }
             }
         }

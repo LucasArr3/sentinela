@@ -199,6 +199,8 @@ data class Ajustes(
     /** Corrida pelo celular: avisar em voz alta a cada km e pausar sozinho quando parar. */
     val vozNaCorrida: Boolean = true,
     val pausaSozinho: Boolean = true,
+    /** Aviso de dias sem treinar e resumo no domingo. */
+    val avisos: Boolean = true,
     /** Voz que lê os exercícios: um dos códigos de [Vozes]. */
     val voz: String = Vozes.FEMININA,
     /** Ouvir a execução ao chegar em cada exercício: "nao", "resumido" ou "completo". */

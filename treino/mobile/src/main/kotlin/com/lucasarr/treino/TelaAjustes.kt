@@ -129,6 +129,18 @@ fun TelaPerfil() {
             when (aberta) {
                 "Conta" -> Cartao { SecaoConta() }
                 "Meus dados" -> Cartao {
+                    val pedirSaude = rememberLauncherForActivityResult(androidx.health.connect.client.PermissionController.createRequestPermissionResultContract()) {
+                        Saude.sincronizar(context, pedido = true)
+                    }
+                    Linha("Samsung Health (Conexão Saúde)", if (Saude.ligada) "Sincronizar ›" else "Conectar ›") {
+                        when {
+                            !Saude.disponivel(context) -> Repositorio.aviso = "Instale ou atualize o Conexão Saúde pela loja do Google."
+                            Saude.ligada -> Saude.sincronizar(context, pedido = true)
+                            else -> runCatching { pedirSaude.launch(Saude.permissoes) }
+                                .onFailure { Repositorio.aviso = "Não deu para abrir o Conexão Saúde." }
+                        }
+                    }
+                    Divisor()
                     OutlinedTextField(
                         nome, { nome = it.take(30); Acoes.ajustar { a -> a.copy(nome = nome.trim()) } },
                         Modifier.fillMaxWidth(), label = { Text("Nome") }, singleLine = true,
@@ -159,6 +171,11 @@ fun TelaPerfil() {
                             Lembrete.agendar(context)
                         }
                         if (ajustes.lembreteHora != null) Suave("Só avisa se a meta não foi batida e você ainda não treinou no dia.")
+                        Suave("Avisar dias sem treinar e resumo no domingo")
+                        Seletor(listOf(false to "Não", true to "Sim"), ajustes.avisos) { sim ->
+                            Acoes.ajustar { it.copy(avisos = sim) }
+                            Lembrete.agendar(context)
+                        }
                         Suave("Ouvir a execução em cada exercício")
                         Seletor(listOf("nao" to "Não", "resumido" to "Resumida", "completo" to "Completa"), ajustes.ouvirExercicio) { m ->
                             Voz.parar()

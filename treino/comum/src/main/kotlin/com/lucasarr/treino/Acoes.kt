@@ -157,6 +157,14 @@ object Acoes {
 
     fun registrarPeso(kg: Double) = repo.mudar { d -> d.copy(pesos = d.pesos + Peso(novoId(), kg, agora())) }
 
+    /** Traz o que veio de fora; o que já existe (mesmo apagado) fica como está. */
+    fun importar(cardios: List<Cardio>, pesos: List<Peso>) = repo.mudar { d ->
+        val novosCardios = cardios.filter { c -> d.cardios.none { it.id == c.id } }
+        val novosPesos = pesos.filter { p -> d.pesos.none { it.id == p.id } }
+        if (novosCardios.isEmpty() && novosPesos.isEmpty()) d
+        else d.copy(cardios = d.cardios + novosCardios, pesos = d.pesos + novosPesos)
+    }
+
     fun apagarPeso(id: String) = repo.mudar { d ->
         d.copy(pesos = d.pesos.map { if (it.id == id) it.copy(apagado = true, atualizadoEm = agora()) else it })
     }

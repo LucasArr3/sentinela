@@ -12,6 +12,9 @@ Lista única do que falta, em ordem. Atualizada a cada rodada de mudanças.
 - [ ] Cardio na esteira e começo automático
 - [ ] Aviso de cardio parado há 10 minutos (celular e relógio)
 
+- [ ] Conectar o Samsung Health (Perfil → Meus dados) e conferir o que chega
+- [ ] Ver o resumo da tela inicial, os recordes e os avisos depois de alguns dias
+
 ## Próximo: confiabilidade e praticidade
 - [ ] Esteira: perguntar a distância do painel ao terminar
 - [ ] Avisos curtos por voz no fim do descanso e a cada quilômetro

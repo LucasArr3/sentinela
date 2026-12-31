@@ -64,10 +64,12 @@ class MainActivity : ComponentActivity() {
     override fun onStart() {
         super.onStart()
         Conta.sincronizar()
+        Saude.sincronizar(this)
     }
 
     override fun onStop() {
         Conta.sincronizar()
+        Saude.sincronizar(this)
         super.onStop()
     }
 }
