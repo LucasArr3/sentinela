@@ -148,20 +148,9 @@ private fun TreinoAberto(d: Dados, sessao: Sessao) {
     val arrasto = remember(treino.letra) { Arrasto() }
     if (arrasto.id == null && arrasto.ordem != treino.exercicios) arrasto.ordem = treino.exercicios
     val original by rememberUpdatedState(treino.exercicios)
-    val ouvir = d.ajustes.ouvirExercicio
-    LaunchedEffect(aberto, ouvir) { aberto?.let(Catalogo::guia)?.let { Voz.chegou(context, sessao.id, it, ouvir) } }
-
     Column(Modifier.fillMaxSize()) {
         Row(Modifier.fillMaxWidth().padding(start = 18.dp, end = 14.dp, top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             Text("Treino ${sessao.letra}", Modifier.weight(1f), fontSize = 24.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1)
-            // Liga e desliga a fala de cada exercício sem sair do treino.
-            TextButton(
-                onClick = {
-                    Voz.parar()
-                    Acoes.ajustar { it.copy(ouvirExercicio = if (ouvir == "nao") "resumido" else "nao") }
-                },
-                modifier = Modifier.semantics { contentDescription = if (ouvir == "nao") "Ligar voz" else "Desligar voz" },
-            ) { Text(if (ouvir == "nao") "🔇" else "🔊", fontSize = 20.sp) }
             Button(onClick = { concluir = true }) { Text("Concluir", fontWeight = FontWeight.ExtraBold) }
             Box {
                 var opcoes by remember { mutableStateOf(false) }

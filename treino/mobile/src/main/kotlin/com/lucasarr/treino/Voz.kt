@@ -36,14 +36,11 @@ object Voz {
         foco = audio to pedido
     }
 
-    /** Pedidos do relógio: "ouvir;exercício" (tocar de novo para) ou "chegou;treino;exercício". */
+    /** Pedido do relógio: "ouvir;exercício" (tocar de novo para). */
     fun doRelogio(context: Context, partes: List<String>) {
-        val modo = Repositorio.dados.ajustes.ouvirExercicio
+        if (partes.firstOrNull() != "ouvir") return
         val guia = Catalogo.guia(partes.lastOrNull() ?: return) ?: return
-        when (partes[0]) {
-            "ouvir" -> if (falando && falandoDe == guia.id) parar() else exercicio(context, guia, modo != "completo")
-            "chegou" -> if (partes.size == 3) chegou(context, partes[1], guia, modo)
-        }
+        if (falando && falandoDe == guia.id) parar() else exercicio(context, guia, true)
     }
 
     /** Toca a gravação do exercício na voz escolhida; sem gravação, a voz do celular lê [frases]. */
@@ -69,9 +66,6 @@ object Voz {
         if (tocou) falando = true else falar(context, frases)
     }
 
-    /** Exercícios já falados sozinhos neste treino, para não repetir ao voltar para a tela. */
-    private val jaFalados = mutableSetOf<String>()
-
     fun exercicio(context: Context, guia: Guia, curto: Boolean) {
         val dica = Dicas.de(guia.id)
         ouvir(context, guia.id, curto && dica != null, listOf(guia.nome) + when {
@@ -79,14 +73,6 @@ object Voz {
             else -> guia.passos.mapIndexed { i, p -> "Passo ${i + 1}. $p" } +
                 dica?.let { d -> listOf("Erros comuns.") + d.erros }.orEmpty()
         } + listOfNotNull(guia.obs))
-    }
-
-    /** Fala o exercício em que a pessoa chegou, uma vez por treino. */
-    fun chegou(context: Context, sessaoId: String, guia: Guia, modo: String) {
-        // Celular e relógio podem avisar do mesmo exercício: não corta a fala em andamento.
-        if (falando && falandoDe == guia.id) return
-        parar()
-        if (modo != "nao" && jaFalados.add("$sessaoId:${guia.id}")) exercicio(context, guia, modo == "resumido")
     }
 
     fun falar(context: Context, frases: List<String>) {

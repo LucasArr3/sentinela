@@ -369,9 +369,6 @@ private fun Treinando(sessao: Sessao) {
     val proximo = Regras.proximaSerie(d, sessao, escolhido)
     val ex = proximo?.first
     var aquecendo by remember(ex?.id) { mutableStateOf(false) }
-    LaunchedEffect(sessao.id, ex?.id) {
-        if (ex != null && d.ajustes.ouvirExercicio != "nao") Sync.pedirVoz(context, "chegou;${sessao.id};${ex.id}")
-    }
     fun ouvir() {
         ex?.let {
             Sync.pedirVoz(context, "ouvir;${it.id}") {
@@ -548,12 +545,6 @@ private fun Treinando(sessao: Sessao) {
                             }
                             item { Cartao("Adicionar exercício") { painel = Painel.ADICIONAR } }
                             item { Cartao("Ver exercícios") { painel = Painel.LISTA } }
-                            item {
-                                val ligada = d.ajustes.ouvirExercicio != "nao"
-                                Cartao("Voz automática", if (ligada) "Ligada" else "Desligada") {
-                                    Acoes.ajustar { it.copy(ouvirExercicio = if (ligada) "nao" else "resumido") }
-                                }
-                            }
                             item { Cartao("Visual do descanso", d.ajustes.estiloDescanso.nome) { painel = Painel.ESTILO } }
                         }
 
