@@ -662,7 +662,13 @@ private fun DialogoAnilhas(inicial: Double, aoFechar: () -> Unit, usar: (Double)
                     Suave("Toque nas anilhas de UM lado")
                     listOf(listOf(25.0, 20.0, 15.0, 10.0), listOf(5.0, 2.5, 1.25)).forEach { linha ->
                         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                            linha.forEach { a -> BotaoMenor(numero(a), Modifier.weight(1f)) { lado = lado + a } }
+                            linha.forEach { a ->
+                                Text(
+                                    numero(a),
+                                    Modifier.weight(1f).background(Cores.botao, RoundedCornerShape(12.dp)).clickable { lado = lado + a }.padding(vertical = 12.dp),
+                                    textAlign = TextAlign.Center, fontSize = 15.sp, fontWeight = FontWeight.Bold, maxLines = 1,
+                                )
+                            }
                         }
                     }
                     Text("Total: ${numero(soma)} kg", fontSize = 22.sp, fontWeight = FontWeight.ExtraBold, color = Cores.destaque)
