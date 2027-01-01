@@ -60,14 +60,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.lucasarr.treino.comum.R
 import kotlinx.coroutines.delay
-
-fun iconeDe(tipo: String) = when (tipo) {
-    Atividades.CORRIDA -> R.drawable.ic_corrida
-    Atividades.BICICLETA -> R.drawable.ic_bicicleta
-    else -> R.drawable.ic_caminhada
-}
 
 /** Os três botões da tela inicial abrem a tela do cardio. */
 @Composable

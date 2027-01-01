@@ -146,6 +146,20 @@ object Atividades {
     const val BICICLETA = "Bicicleta"
     /** Dentro da academia: sem GPS. */
     const val ESTEIRA = "Esteira"
+    const val ELIPTICO = "Elíptico"
+    const val ESCADA = "Escada"
+    const val REMO = "Remo"
+
+    /** Tudo o que o relógio grava, na ordem da lista. */
+    val TODAS = listOf(CORRIDA, CAMINHADA, ESTEIRA, BICICLETA, ELIPTICO, ESCADA, REMO)
+
+    fun semGps(tipo: String?) = tipo == ESTEIRA || semMedida(tipo)
+
+    /** O relógio não mede distância nem passos nestes: só tempo, batimentos e calorias. */
+    fun semMedida(tipo: String?) = tipo == ELIPTICO || tipo == ESCADA || tipo == REMO
+
+    /** Marca ou desmarca um dos três do início; um quarto tira o mais antigo. */
+    fun favoritar(atuais: List<String>, tipo: String) = if (tipo in atuais) atuais - tipo else (atuais + tipo).takeLast(3)
 
     fun rotulo(tipo: String) = if (tipo == CORRIDA) "Corrida" else tipo
 }
@@ -201,6 +215,10 @@ data class Ajustes(
     val pausaSozinho: Boolean = true,
     /** Aviso de dias sem treinar e resumo no domingo. */
     val avisos: Boolean = true,
+    /** As séries de remo escolhidas da última vez. */
+    val remo: Intervalo = Intervalo(),
+    /** Os três cardios da primeira tela do relógio. */
+    val favoritos: List<String> = listOf(Atividades.CORRIDA, Atividades.CAMINHADA, Atividades.ESTEIRA),
     /** Voz que lê os exercícios: um dos códigos de [Vozes]. */
     val voz: String = Vozes.FEMININA,
     /** Ouvir a execução ao chegar em cada exercício: "nao", "resumido" ou "completo". */

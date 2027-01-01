@@ -12,6 +12,8 @@ Lista única do que falta, em ordem. Atualizada a cada rodada de mudanças.
 - [ ] Cardio na esteira e começo automático
 - [ ] Aviso de cardio parado há 10 minutos (celular e relógio)
 
+- [ ] Início do relógio com favoritos, somar anilhas e dica pelo sono
+- [ ] Remo no relógio: livre e em séries (vibração com a tela apagada)
 - [ ] Conectar o Samsung Health (Perfil → Meus dados) e conferir o que chega
 - [ ] Ver o resumo da tela inicial, os recordes e os avisos depois de alguns dias
 

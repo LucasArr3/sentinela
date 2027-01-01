@@ -79,6 +79,9 @@ private val azul get() = Color(Repositorio.dados.ajustes.corDoDescanso)
 private fun atividade(tipo: String?) = when (tipo) {
     CORRIDA -> "Correndo"
     BICICLETA -> "Pedalando"
+    Atividades.ELIPTICO -> "No elíptico"
+    Atividades.ESCADA -> "Na escada"
+    Atividades.REMO -> "Remando"
     else -> "Caminhando"
 }
 
@@ -196,7 +199,7 @@ fun TelaCardio() {
                         Redondo("✕", "Descartar", escuro) { descartando = true }
                     }
                 }
-                1 -> Box(Modifier.fillMaxSize()) {
+                1 -> c.intervalo?.let { TelaSeries(it, segundos) { irPara(0) } } ?: Box(Modifier.fillMaxSize()) {
                     VerticalPager(dados, Modifier.fillMaxSize()) { tela ->
                         // Um toque leva aos botões, para quem não lembrar do gesto.
                         Box(Modifier.fillMaxSize().clickable { irPara(0) }) {

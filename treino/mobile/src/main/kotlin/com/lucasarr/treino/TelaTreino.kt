@@ -400,13 +400,23 @@ private fun CartaoExercicio(
                     }
                     DropdownMenuItem({ Text("Trocar exercício") }, { fechar { trocando = true } })
                     DropdownMenuItem({ Text("Anotação") }, { fechar { anotando = true } })
-                    if (!ex.emSegundos) DropdownMenuItem({ Text("Calculadora de anilhas") }, { fechar { calculando = true } })
+                    if (!ex.emSegundos) DropdownMenuItem({ Text("Somar anilhas") }, { fechar { calculando = true } })
                     DropdownMenuItem({ Text("Remover da ficha") }, { fechar { remover = true } })
                 }
             }
         }
         if (aberto) {
             if (ex.nota.isNotBlank()) Text("📝 ${ex.nota}", color = Cores.alerta, fontSize = 14.sp)
+            val aparelho = Catalogo.guia(ex.id)?.equipamento
+            when {
+                ex.emSegundos -> Unit
+                aparelho == "Barra" -> Text(
+                    "Anote o total, com a barra. Somar anilhas ›",
+                    Modifier.clickable { calculando = true }.padding(vertical = 4.dp), color = Cores.suave, fontSize = 13.sp,
+                )
+                aparelho == "Halteres" -> Suave("Anote o peso de um halter.")
+                aparelho == "Máquina" || aparelho == "Polia" -> Suave("Anote o número marcado na máquina.")
+            }
             val primeiro = d.sessoes.filter { !it.apagada && it.fim != null }.minOfOrNull { it.inicio }
             val semana = Regras.semana(hoje(), d.ajustes.inicioPrograma ?: primeiro?.let(::diaDe))
             if (Calculos.podeSubirCarga(d, ex, sessao.id, semana)) {
@@ -429,7 +439,10 @@ private fun CartaoExercicio(
     if (comoFazer) Catalogo.guia(ex.id)?.let { DialogoComoFazer(it) { comoFazer = false } }
     if (calculando) {
         val proxima = (1..Regras.previstas(sessao, ex)).firstOrNull { n -> feitas.none { it.numero == n } } ?: ex.series
-        DialogoAnilhas(Rascunho.ler(d, sessao.id, ex, proxima).first) { calculando = false }
+        DialogoAnilhas(Rascunho.ler(d, sessao.id, ex, proxima).first, { calculando = false }) { total ->
+            Rascunho.carga(sessao.id, ex, proxima, Regras.previstas(sessao, ex), total)
+            calculando = false
+        }
     }
     if (trocando) DialogoTrocar(sessao.letra, ex, { trocando = false }, aoTrocar = aoTrocar)
     if (anotando) {
@@ -631,27 +644,48 @@ private fun Cronometrar(d: Dados, sessao: Sessao, ex: Exercicio, feitas: List<Se
 }
 
 @Composable
-private fun DialogoAnilhas(inicial: Double, aoFechar: () -> Unit) {
+private fun DialogoAnilhas(inicial: Double, aoFechar: () -> Unit, usar: (Double) -> Unit) {
+    var somando by remember { mutableStateOf(true) }
     var total by remember { mutableStateOf(if (inicial > 0) numero(inicial) else "") }
     var barra by remember { mutableStateOf(20.0) }
+    var lado by remember { mutableStateOf(emptyList<Double>()) }
+    val soma = barra + 2 * lado.sum()
     AlertDialog(
         onDismissRequest = aoFechar,
         title = { Text("Anilhas na barra") },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                CampoNumero("Peso total (kg)", total) { total = it }
-                Suave("Peso da barra")
-                Seletor(listOf(20.0 to "20 kg", 15.0 to "15 kg", 10.0 to "10 kg"), barra) { barra = it }
-                lerNumero(total)?.let { t ->
-                    val (lista, falta) = Anilhas.porLado(t, barra)
-                    Text(
-                        if (lista.isEmpty()) "Só a barra." else "De cada lado: " + lista.joinToString(" + ") { numero(it) },
-                        fontSize = 18.sp, fontWeight = FontWeight.Bold,
-                    )
-                    if (falta > 0) Suave("Faltam ${numero(falta)} kg que as anilhas não completam.")
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Seletor(listOf(true to "Somar", false to "Dividir total"), somando) { somando = it }
+                Suave("Barra (a reta comum tem 20 kg)")
+                Seletor(listOf(20.0 to "20", 15.0 to "15", 10.0 to "10", 0.0 to "Sem"), barra) { barra = it }
+                if (somando) {
+                    Suave("Toque nas anilhas de UM lado")
+                    listOf(listOf(25.0, 20.0, 15.0, 10.0), listOf(5.0, 2.5, 1.25)).forEach { linha ->
+                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            linha.forEach { a -> BotaoMenor(numero(a), Modifier.weight(1f)) { lado = lado + a } }
+                        }
+                    }
+                    Text("Total: ${numero(soma)} kg", fontSize = 22.sp, fontWeight = FontWeight.ExtraBold, color = Cores.destaque)
+                    if (lado.isNotEmpty()) Row(verticalAlignment = Alignment.CenterVertically) {
+                        Suave("Cada lado: " + lado.joinToString(" + ") { numero(it) }, Modifier.weight(1f))
+                        TextButton(onClick = { lado = emptyList() }) { Text("Limpar") }
+                    }
+                } else {
+                    CampoNumero("Peso total (kg)", total) { total = it }
+                    lerNumero(total)?.let { t ->
+                        val (lista, falta) = Anilhas.porLado(t, barra)
+                        Text(
+                            if (lista.isEmpty()) "Só a barra." else "De cada lado: " + lista.joinToString(" + ") { numero(it) },
+                            fontSize = 18.sp, fontWeight = FontWeight.Bold,
+                        )
+                        if (falta > 0) Suave("Faltam ${numero(falta)} kg que as anilhas não completam.")
+                    }
                 }
             }
         },
-        confirmButton = { TextButton(onClick = aoFechar) { Text("Fechar") } },
+        confirmButton = {
+            if (somando && lado.isNotEmpty()) TextButton(onClick = { usar(soma) }) { Text("Usar ${numero(soma)} kg") }
+        },
+        dismissButton = { TextButton(onClick = aoFechar) { Text("Fechar") } },
     )
 }

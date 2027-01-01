@@ -64,6 +64,10 @@ class TelasTest {
             foto("relogio-0-inicio")
             instrumento.runOnMainSync { Acoes.ajustar { it.copy(cor = CorTema.AZUL_FORTE) } }
             foto("relogio-0b-inicio-azul")
+            tocar("Mais")
+            foto("relogio-0d-mais")
+            aparelho.pressBack()
+            Thread.sleep(900)
             tocar("Corrida")
             foto("relogio-0c-gps")
             aparelho.pressBack()

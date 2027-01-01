@@ -36,6 +36,17 @@ class PanoramaTest {
         assertEquals(emptyList(), Panorama.recordes(d.copy(series = listOf(serie("s100", 42.5, 100))), 101, dia))
     }
 
+    @Test fun `sono curto vira dica`() {
+        assertEquals("Você dormiu 5h05. Hoje, pegue mais leve.", Panorama.dicaDoSono(305))
+        assertNull(Panorama.dicaDoSono(420))
+        assertNull(Panorama.dicaDoSono(null))
+    }
+
+    @Test fun `o quarto favorito tira o mais antigo`() {
+        assertEquals(listOf("b", "c", "d"), Atividades.favoritar(listOf("a", "b", "c"), "d"))
+        assertEquals(listOf("a", "c"), Atividades.favoritar(listOf("a", "b", "c"), "b"))
+    }
+
     @Test fun `atividade de fora não repete a que o app já tem`() {
         val d = dados(100)
         val igual = Cardio("saude-1", Atividades.CORRIDA, 30, data = em(100) + 1_800_000L)

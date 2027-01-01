@@ -38,7 +38,7 @@ import kotlinx.coroutines.delay
 fun PreparoCardio(tipo: String, cancelar: () -> Unit, comecar: () -> Unit) {
     val context = LocalContext.current
     // Na esteira não há o que esperar do GPS.
-    var gps by remember { mutableStateOf(tipo == ESTEIRA) }
+    var gps by remember { mutableStateOf(Atividades.semGps(tipo)) }
     var contando by remember { mutableStateOf(false) }
     var iniciou by remember { mutableStateOf(false) }
     var permitiu by remember {
@@ -67,7 +67,7 @@ fun PreparoCardio(tipo: String, cancelar: () -> Unit, comecar: () -> Unit) {
         val aquecer = permitiu && CardioEmAndamento.tipo == null
         if (aquecer) runCatching {
             cliente.setUpdateCallback(retorno)
-            cliente.prepareExerciseAsync(WarmUpConfig(formaDe(tipo), if (tipo == ESTEIRA) setOf(DataType.HEART_RATE_BPM) else setOf(DataType.HEART_RATE_BPM, DataType.LOCATION)))
+            cliente.prepareExerciseAsync(WarmUpConfig(formaDe(tipo), if (Atividades.semGps(tipo)) setOf(DataType.HEART_RATE_BPM) else setOf(DataType.HEART_RATE_BPM, DataType.LOCATION)))
         }
         onDispose {
             if (aquecer) runCatching {
@@ -89,7 +89,7 @@ fun PreparoCardio(tipo: String, cancelar: () -> Unit, comecar: () -> Unit) {
     Centro {
         Icon(painterResource(iconeDe(tipo)), null, Modifier.size(34.dp), tint = if (gps) Color(Repositorio.dados.ajustes.corPrincipal) else Color(0xFF9AA0AC))
         Text(Atividades.rotulo(tipo), color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.Bold)
-        Text(if (tipo == ESTEIRA) "Sem GPS" else if (gps) "GPS pronto" else "Conectando GPS…", color = if (gps) Color.White else Color(0xFF9AA0AC), fontSize = 13.sp)
+        Text(if (Atividades.semGps(tipo)) "Sem GPS" else if (gps) "GPS pronto" else "Conectando GPS…", color = if (gps) Color.White else Color(0xFF9AA0AC), fontSize = 13.sp)
         Pilula(
             "Iniciar",
             Modifier.fillMaxWidth(0.7f).padding(top = 10.dp),
@@ -98,8 +98,4 @@ fun PreparoCardio(tipo: String, cancelar: () -> Unit, comecar: () -> Unit) {
     }
 }
 
-private fun iconeDe(tipo: String) = when (tipo) {
-    CORRIDA -> com.lucasarr.treino.comum.R.drawable.ic_corrida
-    BICICLETA -> com.lucasarr.treino.comum.R.drawable.ic_bicicleta
-    else -> com.lucasarr.treino.comum.R.drawable.ic_caminhada
-}
+

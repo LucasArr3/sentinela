@@ -63,7 +63,7 @@ private fun AnotarCardio(fechar: () -> Unit) {
     var minutos by rememberSaveable { mutableStateOf("") }
     var km by rememberSaveable { mutableStateOf("") }
     Cartao {
-        Seletor(listOf(Atividades.CORRIDA, Atividades.CAMINHADA, Atividades.BICICLETA, Atividades.ESTEIRA).map { it to Atividades.rotulo(it) }, tipo) { tipo = it }
+        Atividades.TODAS.chunked(3).forEach { linha -> Seletor(linha.map { it to Atividades.rotulo(it) }, tipo) { tipo = it } }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             CampoNumero("Minutos", minutos, Modifier.weight(1f)) { minutos = it }
             CampoNumero("km (opcional)", km, Modifier.weight(1f)) { km = it }

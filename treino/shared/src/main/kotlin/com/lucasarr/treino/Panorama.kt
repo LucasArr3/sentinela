@@ -71,6 +71,10 @@ object Panorama {
         return if (parado == 4L || parado == 7L || parado == 14L) "Faz $parado dias sem treinar" to "Um treino curto hoje já conta." else null
     }
 
+    /** Dormiu menos de 6 horas: vale pegar leve. É uma dica geral, não avaliação médica. */
+    fun dicaDoSono(minutos: Long?): String? = minutos?.takeIf { it in 60 until 360 }
+        ?.let { "Você dormiu ${it / 60}h${(it % 60).toString().padStart(2, '0')}. Hoje, pegue mais leve." }
+
     /** Das atividades de outros apps, só as novas e que não coincidem com o que este app já registrou. */
     fun deFora(d: Dados, vindas: List<Cardio>): List<Cardio> {
         val conhecidas = d.cardios.map { it.id }.toSet()

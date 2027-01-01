@@ -105,6 +105,9 @@ object Saude {
                 Atividades.CAMINHADA -> ExerciseSessionRecord.EXERCISE_TYPE_WALKING
                 Atividades.BICICLETA -> ExerciseSessionRecord.EXERCISE_TYPE_BIKING
                 Atividades.ESTEIRA -> ExerciseSessionRecord.EXERCISE_TYPE_RUNNING_TREADMILL
+                Atividades.ELIPTICO -> ExerciseSessionRecord.EXERCISE_TYPE_ELLIPTICAL
+                Atividades.ESCADA -> ExerciseSessionRecord.EXERCISE_TYPE_STAIR_CLIMBING
+                Atividades.REMO -> ExerciseSessionRecord.EXERCISE_TYPE_ROWING_MACHINE
                 else -> ExerciseSessionRecord.EXERCISE_TYPE_RUNNING
             }
             registros += atividade(c.id, c.atualizadoEm, de, c.data, tipo, Atividades.rotulo(c.tipo))
@@ -146,6 +149,9 @@ object Saude {
                         ExerciseSessionRecord.EXERCISE_TYPE_WALKING -> Atividades.CAMINHADA
                         ExerciseSessionRecord.EXERCISE_TYPE_BIKING -> Atividades.BICICLETA
                         ExerciseSessionRecord.EXERCISE_TYPE_RUNNING_TREADMILL -> Atividades.ESTEIRA
+                        ExerciseSessionRecord.EXERCISE_TYPE_ELLIPTICAL -> Atividades.ELIPTICO
+                        ExerciseSessionRecord.EXERCISE_TYPE_STAIR_CLIMBING -> Atividades.ESCADA
+                        ExerciseSessionRecord.EXERCISE_TYPE_ROWING_MACHINE -> Atividades.REMO
                         else -> return@forEach
                     }
                     val segundos = Duration.between(e.startTime, e.endTime).seconds.toInt()

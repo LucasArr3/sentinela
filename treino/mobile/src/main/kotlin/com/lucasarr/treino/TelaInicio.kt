@@ -47,8 +47,8 @@ private fun concluidos(d: Dados) = d.sessoes.filter { !it.apagada && it.fim != n
 private fun hojeEmTexto(d: Dados): String {
     val plantao = d.ajustes.plantaoDia
         ?: return LocalDate.now().format(DateTimeFormatter.ofPattern("EEEE, d 'de' MMMM", Locale("pt", "BR")))
-    if (Escala.ehPlantao(hoje(), plantao)) return "Hoje é plantão"
-    return "Hoje é folga • plantão em ${data(Escala.proximoPlantao(hoje(), plantao))}"
+    val dia = LocalDate.now().format(DateTimeFormatter.ofPattern("EEE, d 'de' MMM", Locale("pt", "BR")))
+    return if (Escala.ehPlantao(hoje(), plantao)) "$dia • plantão" else "$dia • folga"
 }
 
 @Composable
@@ -86,7 +86,8 @@ fun TelaInicio(irParaTreino: () -> Unit, irParaProgresso: () -> Unit, verRelogio
             }
         }
         Cartao(Modifier.border(2.dp, Cores.destaque, RoundedCornerShape(18.dp))) {
-            Suave(if (aberta != null) "Treino em andamento" else "Próximo treino")
+            val dePlantao = d.ajustes.plantaoDia?.let { Escala.ehPlantao(hoje(), it) } == true
+            Suave(if (aberta != null) "Treino em andamento" else if (dePlantao) "Plantão hoje: fica para amanhã" else "Próximo treino")
             Text(treino.titulo, fontSize = 24.sp, fontWeight = FontWeight.ExtraBold)
             Suave("Treino $letra • ${treino.exercicios.size} exercícios • cerca de ${Grupos.minutos(treino)} min")
             if (aberta == null && treino.exercicios.isEmpty()) BotaoGrande("Adicionar exercícios") { irParaTreino() }
@@ -97,6 +98,7 @@ fun TelaInicio(irParaTreino: () -> Unit, irParaProgresso: () -> Unit, verRelogio
                 }
                 irParaTreino()
             }
+            Panorama.dicaDoSono(Saude.sonoMinutos)?.let { Text(it, fontSize = 14.sp, color = Cores.alerta) }
             AvisoSemanas(d)
         }
         Sync.cardioRemoto?.let {

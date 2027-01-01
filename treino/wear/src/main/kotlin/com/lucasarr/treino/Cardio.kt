@@ -59,6 +59,9 @@ object CardioEmAndamento {
     var perguntando by mutableStateOf(false)
         private set
     val caminho = androidx.compose.runtime.mutableStateListOf<Rota.Ponto>()
+    var intervalo by mutableStateOf<Intervalo?>(null)
+        private set
+    val marcas = androidx.compose.runtime.mutableStateListOf<Int>()
     var fc by mutableStateOf<Int?>(null)
     var fcMax by mutableStateOf<Int?>(null)
     var passos by mutableStateOf<Long?>(null)
@@ -88,6 +91,10 @@ object CardioEmAndamento {
         caminho += Rota.decodificar(p.getString("rota", "") ?: "")
         parciais = (p.getString("parciais", "") ?: "").split(",").mapNotNull { it.toIntOrNull() }
         metros = p.getFloat("metros", -1f).takeIf { it >= 0 }?.toDouble()
+        intervalo = p.getString("intervalo", null)?.split(";")?.mapNotNull { it.toIntOrNull() }?.takeIf { it.size == 5 }
+            ?.let { Intervalo(it[0] == 1, it[1], it[2], it[3], it[4]) }
+        marcas.clear()
+        marcas += (p.getString("marcas", "") ?: "").split(",").mapNotNull { it.toIntOrNull() }
         tipo = p.getString("tipo", null)
     }
 
@@ -97,6 +104,8 @@ object CardioEmAndamento {
             .putBoolean("provisorio", provisorio).putBoolean("automatico", automatico).putBoolean("perguntando", perguntando)
             .putString("rota", Rota.codificar(caminho)).putString("parciais", parciais.joinToString(","))
             .putFloat("metros", metros?.toFloat() ?: -1f)
+            .putString("intervalo", intervalo?.let { "${if (it.porDistancia) 1 else 0};${it.segundos};${it.metros};${it.descanso};${it.series}" })
+            .putString("marcas", marcas.joinToString(","))
             .apply()
     }
 
@@ -119,6 +128,8 @@ object CardioEmAndamento {
         automatico = false
         perguntando = false
         gpsPronto = true
+        intervalo = null
+        marcas.clear()
     }
 
     fun preparar(context: Context, novoTipo: String, sozinho: Boolean) {
@@ -130,8 +141,10 @@ object CardioEmAndamento {
         guardar(context)
     }
 
-    fun comecar(context: Context, novoTipo: String) {
+    fun comecar(context: Context, novoTipo: String, series: Intervalo? = null) {
         preparar(context, novoTipo, sozinho = false)
+        intervalo = series
+        guardar(context)
         ServicoCardio.iniciar(context)
     }
 
@@ -171,6 +184,12 @@ object CardioEmAndamento {
         if (caminho.size > 4000) Rota.simplificar(caminho, 2000).let { caminho.clear(); caminho += it }
     }
 
+    /** Terminou uma série por distância (o painel do aparelho é quem mede). */
+    fun marcar(context: Context) {
+        marcas += segundos()
+        guardar(context)
+    }
+
     fun pausar(context: Context) {
         if (pausadoDesde > 0) return
         pausadoDesde = agora()
@@ -200,7 +219,9 @@ object CardioEmAndamento {
         val minutos = (tempo + 30) / 60
         var salvo = ""
         if (salvar && minutos > 0) {
-            val km = metros?.takeIf { it >= 10 }?.let { Math.round(it / 10) / 100.0 }
+            // No remo em séries por distância, o total é o das séries feitas.
+            val dasSeries = intervalo?.takeIf { it.porDistancia }?.let { (marcas.size * it.metros).toDouble() }
+            val km = (dasSeries ?: metros)?.takeIf { it >= 10 }?.let { Math.round(it / 10) / 100.0 }
             val media = fcMedia
             val rota = if (caminho.size > 1) Rota.codificar(Rota.simplificar(caminho)) else ""
             Acoes.registrarCardio(atual, minutos, km, kcal, media, tempo, rota, parciais)
@@ -221,6 +242,9 @@ fun formaDe(tipo: String) = when (tipo) {
     CAMINHADA -> ExerciseType.WALKING
     BICICLETA -> ExerciseType.BIKING
     ESTEIRA -> ExerciseType.RUNNING_TREADMILL
+    Atividades.ELIPTICO -> ExerciseType.ELLIPTICAL
+    Atividades.ESCADA -> ExerciseType.STAIR_CLIMBING
+    Atividades.REMO -> ExerciseType.ROWING_MACHINE
     else -> ExerciseType.RUNNING
 }
 
@@ -231,6 +255,20 @@ class ServicoCardio : Service() {
     private val depois = Handler(Looper.getMainLooper())
     private var paradoEm = 0L
     private var inatividade = Inatividade()
+    private var fase: Triple<Int, Boolean, Boolean>? = null
+    private var trava: android.os.PowerManager.WakeLock? = null
+
+    private val seguirSeries = object : Runnable {
+        override fun run() {
+            val c = CardioEmAndamento
+            val series = c.intervalo ?: return
+            val m = Intervalos.momento(series, c.segundos(), c.marcas)
+            val nova = Triple(m.serie, m.descansando, m.fim)
+            if (fase != null && fase != nova) vibrar()
+            fase = nova
+            if (!m.fim) depois.postDelayed(this, 500)
+        }
+    }
 
     /** Cardio esquecido ligado: vibra e oferece encerrar contando só até o último movimento. */
     private fun perguntar() {
@@ -238,7 +276,8 @@ class ServicoCardio : Service() {
         avisos().notify(
             AVISO_PARADO,
             Notification.Builder(this, "cardio-auto").setSmallIcon(R.drawable.icone)
-                .setContentTitle("Ainda está no cardio?").setContentText("Sem movimento há 10 minutos.")
+                .setContentTitle("Ainda está no cardio?")
+                .setContentText(if (Atividades.semMedida(CardioEmAndamento.tipo)) "Gravando há uma hora." else "Sem movimento há 10 minutos.")
                 .setContentIntent(PendingIntent.getActivity(this, 4, Intent(this, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE))
                 .setAutoCancel(true)
                 .addAction(acao("Encerrar e salvar", ENCERRAR, 7)).build(),
@@ -342,7 +381,8 @@ class ServicoCardio : Service() {
                 return START_NOT_STICKY
             }
             ENCERRAR -> {
-                c.terminar(this, salvar = true, ate = inatividade.ultimoAvanco.takeIf { it > 0 } ?: agora())
+                val semMedida = Atividades.semMedida(c.tipo)
+                c.terminar(this, salvar = true, ate = inatividade.ultimoAvanco.takeIf { it > 0 && !semMedida } ?: agora())
                 return START_NOT_STICKY
             }
             PARAR -> {
@@ -365,7 +405,7 @@ class ServicoCardio : Service() {
         }
         if (!medindo) {
             medindo = true
-            inatividade = Inatividade()
+            inatividade = if (Atividades.semMedida(c.tipo)) Inatividade(60 * 60_000L) else Inatividade()
             avisos().createNotificationChannel(NotificationChannel("cardio-auto", "Cardio que começou sozinho", NotificationManager.IMPORTANCE_HIGH))
             val app = applicationContext
             Sync.aoComandoCardio = { comando ->
@@ -378,6 +418,11 @@ class ServicoCardio : Service() {
                 CardioEmAndamento.avisarCelular(app)
             }
             depois.post(contar)
+            fase = null
+            if (c.intervalo != null) {
+                trava = travaDeSeries(this).apply { acquire(2 * 60 * 60_000L) }
+                depois.post(seguirSeries)
+            }
             // Abre o app no celular para acompanhar.
             if (!c.provisorio) Sync.abrirNoOutro(app)
             if (c.provisorio) depois.postDelayed(confirmar, (minimo(c.tipo) - c.segundos() * 1000L).coerceAtLeast(0))
@@ -394,10 +439,13 @@ class ServicoCardio : Service() {
 
     private fun medir() {
         val tipo = CardioEmAndamento.tipo ?: return
-        val gps = tipo != ESTEIRA && permitido(android.Manifest.permission.ACCESS_FINE_LOCATION)
-        val dados = mutableSetOf<DataType<*, *>>(DataType.HEART_RATE_BPM, DataType.CALORIES_TOTAL, DataType.DISTANCE_TOTAL)
+        val gps = !Atividades.semGps(tipo) && permitido(android.Manifest.permission.ACCESS_FINE_LOCATION)
+        // Elíptico e escada não medem distância nem passos: pedir o que o relógio não dá impede a gravação.
+        val parado = Atividades.semMedida(tipo)
+        val dados = mutableSetOf<DataType<*, *>>(DataType.HEART_RATE_BPM, DataType.CALORIES_TOTAL)
+        if (!parado) dados += DataType.DISTANCE_TOTAL
         if (gps) dados += DataType.LOCATION
-        if (tipo != BICICLETA) {
+        if (tipo != BICICLETA && !parado) {
             dados += DataType.STEPS_TOTAL
             dados += DataType.STEPS_PER_MINUTE
         }
@@ -422,6 +470,7 @@ class ServicoCardio : Service() {
         depois.removeCallbacks(contar)
         avisos().cancel(AVISO_PARADO)
         depois.removeCallbacksAndMessages(null)
+        trava?.takeIf { it.isHeld }?.release()
         if (medindo) runCatching { cliente.endExerciseAsync() }
         super.onDestroy()
     }

@@ -191,16 +191,36 @@ private fun Comecar() {
     var vendo by remember { mutableStateOf<String?>(null) }
     var musculacao by remember { mutableStateOf(false) }
     var contando by remember { mutableStateOf<String?>(null) }
+    var mais by remember { mutableStateOf(false) }
+    // Séries do remo já escolhidas, à espera do começo.
+    var series by remember { mutableStateOf<Intervalo?>(null) }
+    var escolhendoRemo by remember { mutableStateOf(false) }
+    BackHandler(enabled = escolhendoRemo) { escolhendoRemo = false }
+    BackHandler(enabled = mais) { mais = false }
     BackHandler(enabled = vendo != null) { vendo = null }
     BackHandler(enabled = musculacao && vendo == null) { musculacao = false }
     contando?.let { tipo ->
-        PreparoCardio(tipo, cancelar = { contando = null }) { CardioEmAndamento.comecar(context, tipo) }
+        PreparoCardio(tipo, cancelar = { contando = null }) { CardioEmAndamento.comecar(context, tipo, series) }
+        return
+    }
+    fun cardio(tipo: String) {
+        series = null
+        if (tipo == Atividades.REMO) escolhendoRemo = true else contando = tipo
+    }
+    if (escolhendoRemo) {
+        EscolherRemo { escolhido ->
+            series = escolhido
+            escolhendoRemo = false
+            contando = Atividades.REMO
+        }
         return
     }
     val treino = d.fichas.firstOrNull { it.letra == vendo }
 
-    if (!musculacao) {
-        Atividade({ musculacao = true }) { contando = it }
+    if (mais) {
+        MaisAtividades { mais = false; cardio(it) }
+    } else if (!musculacao) {
+        Atividade({ musculacao = true }, { mais = true }) { cardio(it) }
     } else if (treino == null) {
         Lista {
             titulo("Meus treinos")
@@ -231,49 +251,93 @@ private fun Comecar() {
     }
 }
 
-/** Primeira tela: o que vai fazer agora. */
+/** Primeira tela: musculação, os três cardios preferidos e o resto. */
 @Composable
-private fun Atividade(musculacao: () -> Unit, cardio: (String) -> Unit) {
+private fun Atividade(musculacao: () -> Unit, mais: () -> Unit, cardio: (String) -> Unit) {
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val altura = maxHeight
-        val largo = maxWidth * 0.37f
-        val alto = maxHeight * 0.31f
+        val bola = maxHeight * 0.27f
+        val cor = Repositorio.dados.ajustes.corPrincipal
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), horizontalAlignment = Alignment.CenterHorizontally) {
             Column(
                 Modifier.fillMaxWidth().height(altura),
                 horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterVertically),
+                verticalArrangement = Arrangement.spacedBy(5.dp, Alignment.CenterVertically),
             ) {
+                Row(
+                    Modifier.fillMaxWidth(0.6f).height(altura * 0.19f).background(destaque, CircleShape).clickable(onClick = musculacao),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    val frente = if (Tons.textoBranco(cor)) Color.White else Color.Black
+                    Image(painterResource(R.drawable.ic_musculacao), null, Modifier.size(20.dp), colorFilter = ColorFilter.tint(frente))
+                    Text("Musculação", color = frente, fontSize = 13.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                }
                 @Composable
-                fun Botao(nome: String, icone: Int, principal: Boolean = false, tocar: () -> Unit) {
-                    val frente = if (!principal || Tons.textoBranco(Repositorio.dados.ajustes.corPrincipal)) Color.White else Color.Black
+                fun Bola(nome: String, icone: Int?, tocar: () -> Unit) {
                     Column(
-                        Modifier.size(largo, alto).background(if (principal) destaque else botao, RoundedCornerShape(26.dp)).clickable(onClick = tocar),
+                        Modifier.size(bola).background(botao, CircleShape).clickable(onClick = tocar),
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.Center,
                     ) {
-                        Image(painterResource(icone), null, Modifier.size(28.dp), colorFilter = ColorFilter.tint(frente))
-                        Text(nome, color = frente, fontSize = 11.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                        if (icone != null) Image(painterResource(icone), null, Modifier.size(24.dp), colorFilter = ColorFilter.tint(Color.White))
+                        else Text("•••", color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                        Text(nome, color = Color.White, fontSize = 9.sp, fontWeight = FontWeight.Bold, maxLines = 1)
                     }
                 }
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Botao("Musculação", R.drawable.ic_musculacao, principal = true, tocar = musculacao)
-                    Botao("Corrida", R.drawable.ic_corrida) { cardio(CORRIDA) }
-                }
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Botao("Caminhada", R.drawable.ic_caminhada) { cardio(CAMINHADA) }
-                    Botao("Bicicleta", R.drawable.ic_bicicleta) { cardio(BICICLETA) }
+                val bolas: List<String?> = Repositorio.dados.ajustes.favoritos.filter { it in Atividades.TODAS }.take(3) + listOf(null)
+                bolas.chunked(2).forEach { linha ->
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        linha.forEach { t ->
+                            if (t == null) Bola("Mais", null, mais) else Bola(Atividades.rotulo(t), iconeDe(t)) { cardio(t) }
+                        }
+                    }
                 }
             }
             Column(
                 Modifier.fillMaxWidth().padding(start = 22.dp, end = 22.dp, bottom = 48.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(6.dp),
-            ) {
-                Cartao("Esteira", "Caminhada ou corrida sem GPS") { cardio(ESTEIRA) }
-                BotaoSozinho()
+            ) { BotaoSozinho() }
+        }
+    }
+}
+
+/** Todas as atividades, uma ao lado da outra; a estrela escolhe as três do início. */
+@Composable
+private fun MaisAtividades(escolher: (String) -> Unit) {
+    val paginas = rememberPagerState { Atividades.TODAS.size }
+    val escopo = rememberCoroutineScope()
+    val cor = Repositorio.dados.ajustes.corPrincipal
+    val frente = if (Tons.textoBranco(cor)) Color.White else Color.Black
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        val lado = maxWidth * 0.28f
+        val tipo = Atividades.TODAS[paginas.currentPage]
+        Text(
+            Atividades.rotulo(tipo), Modifier.align(Alignment.TopCenter).padding(top = maxHeight * 0.13f),
+            color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold,
+        )
+        HorizontalPager(paginas, Modifier.align(Alignment.Center).fillMaxWidth(), contentPadding = PaddingValues(horizontal = lado)) { i ->
+            val atual = i == paginas.currentPage
+            Box(Modifier.fillMaxWidth().height(96.dp), contentAlignment = Alignment.Center) {
+                Box(
+                    Modifier.size(if (atual) 88.dp else 58.dp)
+                        .background(if (atual) destaque else destaque.copy(alpha = 0.55f), CircleShape)
+                        .clickable { if (atual) escolher(Atividades.TODAS[i]) else escopo.launch { paginas.animateScrollToPage(i) } },
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Image(painterResource(iconeDe(Atividades.TODAS[i])), null, Modifier.size(if (atual) 46.dp else 30.dp), colorFilter = ColorFilter.tint(frente))
+                }
             }
         }
+        val favorito = tipo in Repositorio.dados.ajustes.favoritos
+        Text(
+            if (favorito) "★ No início" else "☆ Pôr no início",
+            Modifier.align(Alignment.BottomCenter).padding(bottom = maxHeight * 0.08f)
+                .clickable { Acoes.ajustar { it.copy(favoritos = Atividades.favoritar(it.favoritos, tipo)) } }
+                .padding(8.dp),
+            color = if (favorito) destaque else Color(0xFF9AA0AC), fontSize = 13.sp, fontWeight = FontWeight.Bold,
+        )
     }
 }
 
