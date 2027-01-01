@@ -176,7 +176,6 @@ fun TelaPerfil() {
                             Acoes.ajustar { it.copy(avisos = sim) }
                             Lembrete.agendar(context)
                         }
-                        }
                     }
                     Cartao {
                         Suave("Trabalho em escala")
