@@ -69,7 +69,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 private val cinza = Color(0xFF8B93A1)
-private val botao = Color(0xFF20242D)
+internal val botao = Color(0xFF20242D)
 private val vermelho = Color(0xFFD32F2F)
 private val destaque get() = Color(Repositorio.dados.ajustes.corPrincipal)
 
