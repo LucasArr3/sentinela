@@ -229,7 +229,7 @@ fun TelaPerfil() {
                     }
                     Divisor()
                     Linha(
-                        if (Atualizacao.baixando) "Baixando a atualização…" else "Atualizar aplicativo",
+                        if (Atualizacao.baixando) "Baixando… ${Atualizacao.progresso}%" else "Atualizar aplicativo",
                         (Atualizacao.nova?.let { "1.0.$it disponível" } ?: "1.0.${Atualizacao.instalada(context)}") + " ›",
                     ) {
                         if (Atualizacao.nova != null) Atualizacao.instalar(context) else Atualizacao.verificar(context, pedido = true)

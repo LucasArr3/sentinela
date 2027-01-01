@@ -33,6 +33,9 @@ object Atualizacao {
         private set
     var baixando by mutableStateOf(false)
         private set
+    /** Quanto já chegou, de 0 a 100. */
+    var progresso by mutableStateOf(0)
+        private set
     private var endereco: String? = null
     private val tela = Handler(Looper.getMainLooper())
 
@@ -79,6 +82,7 @@ object Atualizacao {
             return
         }
         baixando = true
+        progresso = 0
         thread {
             val instalador = app.packageManager.packageInstaller
             var sessao = -1
@@ -90,7 +94,20 @@ object Atualizacao {
                 sessao = instalador.createSession(pedido)
                 instalador.openSession(sessao).use { s ->
                     s.openWrite("app.apk", 0, -1).use { saida ->
-                        abrir(url).inputStream.use { it.copyTo(saida) }
+                        val ligacao = abrir(url)
+                        val total = ligacao.contentLengthLong
+                        ligacao.inputStream.use { entrada ->
+                            val pedaco = ByteArray(64 * 1024)
+                            var chegou = 0L
+                            while (true) {
+                                val n = entrada.read(pedaco)
+                                if (n < 0) break
+                                saida.write(pedaco, 0, n)
+                                chegou += n
+                                val parte = if (total > 0) (chegou * 100 / total).toInt() else 0
+                                if (parte != progresso) tela.post { progresso = parte }
+                            }
+                        }
                         s.fsync(saida)
                     }
                     val resposta = PendingIntent.getBroadcast(
