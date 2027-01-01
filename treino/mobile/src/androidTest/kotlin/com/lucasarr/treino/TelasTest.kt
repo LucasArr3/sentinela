@@ -97,7 +97,7 @@ class TelasTest {
             aparelho.wait(Until.findObject(By.text("Peito e tríceps")), 15_000)
             foto("01-inicio")
             desc("Treino").click()
-            tocar("Peito e tríceps")
+            // O próximo treino já abre com os exercícios à mostra.
             foto("02-treinos")
             instrumento.runOnMainSync {
                 val t = Repositorio.dados.treinos.first { it.letra == "A" }
@@ -111,6 +111,11 @@ class TelasTest {
             Thread.sleep(900)
             foto("02d-treinos")
             tocar("Iniciar")
+            foto("03a-lista")
+            tocar("Mobilidade antes de começar")
+            foto("03a2-mobilidade")
+            tocar("Fiz a mobilidade")
+            tocar("Começar")
             foto("03-treino")
             tocar("Como fazer")
             foto("03b-como-fazer")
@@ -146,7 +151,7 @@ class TelasTest {
             tocar("Pronto")
             desc("Voltar").click()
             Thread.sleep(700)
-            tocar("Todos ▾")
+            tocar("‹ Lista")
             foto("06d-todos")
             repeat(4) { if (aparelho.wait(Until.findObject(By.text("+ Adicionar exercício")), 1500) == null) rolar() }
             tocar("+ Adicionar exercício")
@@ -197,12 +202,22 @@ class TelasTest {
             instrumento.runOnMainSync { Acoes.ajustar { it.copy(modoDeTela = ModoDeTela.CLARO) } }
             foto("16-claro-inicio")
             desc("Treino").click()
-            tocar("Pernas")
+            if (aparelho.wait(Until.findObject(By.text("Iniciar")), 1500) == null) tocar("Pernas")
+            foto("16a-claro-treinos")
+            // Letra grande, como em muitos celulares: nada pode quebrar feio.
+            aparelho.executeShellCommand("settings put system font_scale 1.3")
+            Thread.sleep(2500)
+            foto("16a2-letra-grande-treinos")
+            desc("Início").click()
+            foto("16a3-letra-grande-inicio")
+            desc("Treino").click()
+            repeat(3) { if (aparelho.wait(Until.findObject(By.text("Iniciar")), 1500) == null) rolar() }
             tocar("Iniciar")
-            foto("16b-claro-treino")
-            tocar("Todos ▾")
             foto("16c-claro-todos")
-            tocar("▾ Voltar ao exercício")
+            tocar("Começar")
+            foto("16b-claro-treino")
+            aparelho.executeShellCommand("settings put system font_scale 1.0")
+            Thread.sleep(2500)
             tocar("⋯")
             tocar("Descartar treino")
             tocar("Descartar")

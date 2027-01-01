@@ -152,12 +152,14 @@ private fun TreinoAberto(d: Dados, sessao: Sessao) {
     val ordem = treino.exercicios.filterNot { it.id in adiados } + adiados.mapNotNull { id -> treino.exercicios.firstOrNull { it.id == id } }
     var aberto by rememberSaveable(sessao.id) { mutableStateOf(ordem.firstOrNull { !completo(it) }?.id) }
     val atual = ordem.firstOrNull { it.id == aberto } ?: ordem.firstOrNull()
-    var todos by rememberSaveable(sessao.id) { mutableStateOf(false) }
+    var todos by rememberSaveable(sessao.id) { mutableStateOf(true) }
+    var mobilizado by rememberSaveable(sessao.id) { mutableStateOf(false) }
+    var mobilidade by remember { mutableStateOf(false) }
     var concluir by remember { mutableStateOf(false) }
     var descartar by remember { mutableStateOf(false) }
     var adicionar by remember { mutableStateOf(false) }
     var trocarTreino by remember { mutableStateOf(false) }
-    BackHandler(enabled = todos) { todos = false }
+    BackHandler(enabled = !todos) { todos = true }
 
     fun proximo(ex: Exercicio): String? {
         val agoraFeitas = Repositorio.dados
@@ -190,11 +192,33 @@ private fun TreinoAberto(d: Dados, sessao: Sessao) {
                 }
             }
         }
-        if (todos) Todos(d, sessao, treino, atual?.id, adiados, Modifier.weight(1f), {
-            aberto = it
-            todos = false
-        }, { todos = false }, { adicionar = true }, { trocarTreino = true })
-        else if (atual != null) {
+        if (todos && atual != null) {
+            Todos(d, sessao, treino, atual.id, adiados, Modifier.weight(1f), {
+                aberto = it
+                todos = false
+            }, { adicionar = true }, { trocarTreino = true }) {
+                // Antes da primeira série: a mobilidade, para quem quiser.
+                if (feitas.isEmpty()) Cartao(Modifier.clickable { mobilidade = true }) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) {
+                            Text(if (mobilizado) "✓ Mobilidade feita" else "Mobilidade antes de começar", fontWeight = FontWeight.Bold)
+                            Suave("Cerca de 5 min • opcional")
+                        }
+                        Suave("›")
+                    }
+                }
+            }
+            if (!descansando()) Box(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 6.dp)) {
+                val seguinte = ordem.firstOrNull { !completo(it) }
+                BotaoGrande(if (seguinte == null) "Concluir treino" else if (feitas.isEmpty()) "Começar" else "Continuar") {
+                    if (seguinte == null) concluir = true
+                    else {
+                        aberto = seguinte.id
+                        todos = false
+                    }
+                }
+            }
+        } else if (atual != null) {
             val posicao = ordem.indexOf(atual)
             fun ir(passo: Int) {
                 ordem.getOrNull(posicao + passo)?.let {
@@ -203,11 +227,11 @@ private fun TreinoAberto(d: Dados, sessao: Sessao) {
                 }
             }
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Pontos(ordem, atual.id, ::completo, Modifier.weight(1f)) { aberto = it }
                 Text(
-                    "Todos ▾", Modifier.clickable { foco.clearFocus(); todos = true }.padding(horizontal = 16.dp, vertical = 8.dp),
-                    color = Cores.suave, fontSize = 13.sp, fontWeight = FontWeight.Bold,
+                    "‹ Lista", Modifier.clickable { foco.clearFocus(); todos = true }.padding(start = 18.dp, end = 4.dp, top = 8.dp, bottom = 8.dp),
+                    color = Cores.suave, fontSize = 14.sp, fontWeight = FontWeight.Bold,
                 )
+                Pontos(ordem, atual.id, ::completo, Modifier.weight(1f)) { aberto = it }
             }
             var arrasto by remember { mutableFloatStateOf(0f) }
             key(atual.id) {
@@ -252,6 +276,10 @@ private fun TreinoAberto(d: Dados, sessao: Sessao) {
             }
         }
         BarraDescanso(d, sessao, atual?.id)
+    }
+    if (mobilidade) FolhaMobilidade(treino, { mobilidade = false }) {
+        mobilizado = true
+        mobilidade = false
     }
     if (adicionar) {
         SeletorExercicios("Adicionar exercício", treino.exercicios.map { it.id }.toSet(), { adicionar = false }) { g ->
@@ -386,19 +414,22 @@ private fun Pagina(
         Row(verticalAlignment = Alignment.CenterVertically) {
             Seta("‹", anterior)
             Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
-                Text(ex.nomeCurto, fontSize = 19.sp, fontWeight = FontWeight.ExtraBold, textAlign = TextAlign.Center)
-                Suave(
-                    listOfNotNull(
-                        guia?.equipamento?.takeIf { it != "Outro" },
-                        "${ex.series} × ${ex.repsTexto}",
-                        "descanso ${tempo(ex.descansoSeg)}",
-                    ).joinToString(" • "),
-                )
-                val juntos = Regras.grupo(treino.exercicios, ex.id).filter { it.id != ex.id }
-                if (juntos.isNotEmpty()) Text("Bi-set com ${juntos.joinToString { it.nomeCurto }}", color = Cores.destaque, fontSize = 13.sp)
+                Text(ex.nomeCurto, fontSize = 19.sp, fontWeight = FontWeight.ExtraBold, textAlign = TextAlign.Center, maxLines = 2)
+                guia?.equipamento?.takeIf { it != "Outro" }?.let { Suave(it) }
             }
             Seta("›", seguinte)
         }
+        // Sempre os mesmos três dados, no mesmo lugar.
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Dado("Séries", "${Regras.previstas(sessao, ex)}", Modifier.weight(1f))
+            Dado(if (ex.emSegundos) "Tempo" else "Repetições", ex.repsTexto, Modifier.weight(1f))
+            Dado("Descanso", "%d:%02d".format(ex.descansoSeg / 60, ex.descansoSeg % 60), Modifier.weight(1f))
+        }
+        val juntos = Regras.grupo(treino.exercicios, ex.id).filter { it.id != ex.id }
+        if (juntos.isNotEmpty()) Text(
+            "Bi-set com ${juntos.joinToString { it.nomeCurto }}",
+            Modifier.fillMaxWidth(), color = Cores.destaque, fontSize = 13.sp, textAlign = TextAlign.Center,
+        )
         Cartao {
             if (ex.nota.isNotBlank()) Text("Nota: ${ex.nota}", color = Cores.alerta, fontSize = 14.sp)
             when (guia?.equipamento.takeUnless { ex.emSegundos }) {
@@ -472,6 +503,17 @@ private fun Pagina(
 }
 
 @Composable
+private fun Dado(rotulo: String, valor: String, modifier: Modifier) {
+    Column(
+        modifier.background(Cores.cartao, RoundedCornerShape(14.dp)).border(1.dp, Cores.borda, RoundedCornerShape(14.dp)).padding(vertical = 8.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Text(valor, fontSize = 17.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1)
+        Text(rotulo, color = Cores.suave, fontSize = 11.sp, maxLines = 1)
+    }
+}
+
+@Composable
 private fun Seta(sinal: String, aoTocar: (() -> Unit)?) {
     Box(
         Modifier.size(44.dp).semantics { contentDescription = if (sinal == "‹") "Exercício anterior" else "Próximo" }
@@ -490,9 +532,9 @@ private fun Todos(
     adiados: List<String>,
     modifier: Modifier,
     ir: (String) -> Unit,
-    recolher: () -> Unit,
     adicionar: () -> Unit,
     trocarTreino: () -> Unit,
+    topo: @Composable () -> Unit,
 ) {
     val lista = rememberLazyListState()
     val arrasto = remember(treino.letra) { Arrasto() }
@@ -500,7 +542,7 @@ private fun Todos(
     val original by rememberUpdatedState(treino.exercicios)
     val feitas = Regras.seriesDaSessao(d, sessao.id)
     Column(modifier) {
-        TextButton(onClick = recolher, modifier = Modifier.fillMaxWidth()) { Text("▾ Voltar ao exercício", color = Cores.suave) }
+        Box(Modifier.padding(horizontal = 14.dp, vertical = 8.dp)) { topo() }
         LazyColumn(
             Modifier.weight(1f).padding(horizontal = 14.dp), state = lista,
             verticalArrangement = Arrangement.spacedBy(8.dp), contentPadding = PaddingValues(bottom = 10.dp),
@@ -523,14 +565,17 @@ private fun Todos(
                 Row(
                     (if (movendo) Modifier.zIndex(1f).graphicsLayer { translationY = arrasto.deslocamento } else Modifier.animateItem())
                         .fillMaxWidth().background(Cores.cartao, RoundedCornerShape(18.dp))
-                        .border(1.dp, if (ex.id == atual || movendo) Cores.destaque else Cores.borda, RoundedCornerShape(18.dp))
+                        .border(1.dp, if ((ex.id == atual && feitas.isNotEmpty()) || movendo) Cores.destaque else Cores.borda, RoundedCornerShape(18.dp))
                         .then(segurar).clickable { ir(ex.id) }.padding(10.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Miniatura(ex.id)
                     Column(Modifier.weight(1f).padding(start = 10.dp)) {
                         Text(ex.nomeCurto, fontWeight = FontWeight.Bold)
-                        Suave(if (n >= total) "Feito • $total séries" else "$n de $total séries" + if (ex.id in adiados) " • depois" else "")
+                        Suave(
+                            if (n >= total) "Feito • $total séries"
+                            else (if (n == 0) "$total × ${ex.repsTexto}" else "$n de $total séries") + if (ex.id in adiados) " • depois" else "",
+                        )
                     }
                     if (n >= total) Text("✓", color = Cores.destaque, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold)
                     else Text("≡", color = Cores.suave, fontSize = 20.sp)
@@ -604,9 +649,14 @@ private fun ModeloPlanilha(d: Dados, sessao: Sessao, ex: Exercicio, feitas: List
         Suave(if (ex.emSegundos) "Seg." else "Reps", Modifier.width(66.dp))
         Spacer(Modifier.width(44.dp))
     }
+    if (!ex.emSegundos && d.treinos.firstOrNull { it.letra == sessao.letra }?.exercicios?.firstOrNull()?.id == ex.id) {
+        Suave("Aq = aquecimento leve, opcional.")
+    }
     var extrasAquecer by rememberSaveable(sessao.id, ex.id) { mutableIntStateOf(0) }
     val aquecidas = Regras.aquecimentos(d, sessao.id, ex.id)
-    val aquecer = maxOf(extrasAquecer, aquecidas.maxOfOrNull { -it.numero } ?: 0)
+    // O primeiro exercício da ficha já abre com uma linha de aquecimento; preencher é opcional.
+    val primeiroDoTreino = !ex.emSegundos && d.treinos.firstOrNull { it.letra == sessao.letra }?.exercicios?.firstOrNull()?.id == ex.id
+    val aquecer = maxOf(extrasAquecer, aquecidas.maxOfOrNull { -it.numero } ?: 0, if (primeiroDoTreino) 1 else 0)
     ((1..aquecer).map { -it } + (1..linhas)).forEach { n ->
       // Cada linha guarda o próprio campo, mesmo quando outra entra acima dela.
       key(n) {

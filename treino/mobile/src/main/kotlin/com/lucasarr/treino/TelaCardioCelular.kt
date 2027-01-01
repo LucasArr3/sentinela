@@ -63,28 +63,50 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.delay
 
-/** Os três cardios preferidos e o resto em "Mais". */
+/** Musculação, os três preferidos, anotar e o resto em "Mais": duas fileiras de três. */
 @Composable
-fun AtalhosCardio() {
+fun AtalhosAtividades(musculacao: () -> Unit) {
     var mais by remember { mutableStateOf(false) }
+    var anotar by remember { mutableStateOf(false) }
     val favoritos = Repositorio.dados.ajustes.favoritos.filter { it in Atividades.TODAS }.take(3)
+    val peso = com.lucasarr.treino.comum.R.drawable.ic_musculacao
     @Composable
-    fun Atalho(tipo: String?, modifier: Modifier) {
+    fun Atalho(nome: String, icone: Int?, sinal: String, modifier: Modifier, aoTocar: () -> Unit) {
         Column(
             modifier.background(Cores.cartao, RoundedCornerShape(18.dp)).border(1.dp, Cores.borda, RoundedCornerShape(18.dp))
-                .clickable { if (tipo == null) mais = true else CardioCelular.preparando = tipo }.padding(vertical = 14.dp),
+                .clickable(onClick = aoTocar).padding(vertical = 12.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            if (tipo == null) Text("•••", Modifier.height(34.dp), fontSize = 20.sp, fontWeight = FontWeight.ExtraBold, color = Cores.destaque)
-            else Icon(painterResource(iconeDe(tipo)), null, Modifier.size(34.dp), tint = Cores.destaque)
-            Text(if (tipo == null) "Mais" else Atividades.rotulo(tipo), fontSize = 12.sp, maxLines = 1)
+            if (icone == null) Box(Modifier.size(34.dp), contentAlignment = Alignment.Center) {
+                Text(sinal, fontSize = 22.sp, fontWeight = FontWeight.ExtraBold, color = Cores.destaque)
+            } else Icon(painterResource(icone), null, Modifier.size(34.dp), tint = Cores.destaque)
+            Text(nome, fontSize = 12.sp, maxLines = 1)
         }
     }
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        (favoritos + null).forEach { Atalho(it, Modifier.weight(1f)) }
+    val itens: List<@Composable (Modifier) -> Unit> = buildList {
+        add { m -> Atalho("Musculação", peso, "", m, musculacao) }
+        favoritos.forEach { t -> add { m -> Atalho(Atividades.rotulo(t), iconeDe(t), "", m) { CardioCelular.preparando = t } } }
+        add { m -> Atalho("Anotar", null, "+", m) { anotar = true } }
+        add { m -> Atalho("Mais", null, "•••", m) { mais = true } }
     }
-    if (mais) Folha({ mais = false }, "Cardio", voltar = "Fechar") {
-        Suave("A estrela escolhe os três que aparecem no início, aqui e no relógio.")
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        itens.chunked(3).forEach { linha ->
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                linha.forEach { it(Modifier.weight(1f)) }
+                repeat(3 - linha.size) { Spacer(Modifier.weight(1f)) }
+            }
+        }
+    }
+    if (anotar) Folha({ anotar = false }, "Anotar atividade", voltar = "Fechar") {
+        Suave("Para um cardio feito sem o app.")
+        AnotarCardio { anotar = false }
+    }
+    if (mais) Folha({ mais = false }, "Todas as atividades", voltar = "Fechar") {
+        Suave("A estrela escolhe os três cardios que aparecem no início, aqui e no relógio.")
+        Row(Modifier.fillMaxWidth().clickable { mais = false; musculacao() }.padding(vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+            Icon(painterResource(peso), null, Modifier.size(30.dp), tint = Cores.destaque)
+            Text("Musculação", Modifier.weight(1f).padding(start = 14.dp), fontSize = 17.sp, fontWeight = FontWeight.Bold)
+        }
         Atividades.TODAS.forEach { t ->
             Row(
                 Modifier.fillMaxWidth().clickable { mais = false; CardioCelular.preparando = t }.padding(vertical = 6.dp),

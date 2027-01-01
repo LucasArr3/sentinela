@@ -65,7 +65,11 @@ fun TelaInicio(irParaTreino: () -> Unit, irParaProgresso: () -> Unit, verRelogio
     val seguidas = Meta.sequencia(dias, hoje(), meta)
     val ids = feitos.filter { Meta.semana(diaDe(it.inicio)) == Meta.semana(hoje()) }.map { it.id }.toSet()
     val series = d.series.filter { !it.apagada && it.numero > 0 && it.sessaoId in ids }
-    val km = d.cardios.filter { !it.apagado && Meta.semana(diaDe(it.data)) == Meta.semana(hoje()) }.sumOf { it.km ?: 0.0 }
+    val cardios = d.cardios.filter { !it.apagado && Meta.semana(diaDe(it.data)) == Meta.semana(hoje()) }
+    val km = cardios.sumOf { it.km ?: 0.0 }
+    // Musculação e o resto contam juntos.
+    val atividades = ids.size + cardios.size
+    val minutos = feitos.filter { it.id in ids }.sumOf { ((it.fim!! - it.inicio) / 60_000).toInt() } + cardios.sumOf { it.minutos }
     val ultimos = Panorama.ultimos(d, hoje(), ::diaDe)
     val parados = Panorama.parados(d, hoje(), ::diaDe)
     val recordes = Panorama.recordes(d, hoje(), ::diaDe)
@@ -106,7 +110,7 @@ fun TelaInicio(irParaTreino: () -> Unit, irParaProgresso: () -> Unit, verRelogio
                 Text("${Atividades.rotulo(it.tipo)} em andamento no relógio ›", fontWeight = FontWeight.Bold)
             }
         }
-        Bloco("Cardio") { AtalhosCardio() }
+        Bloco("Atividades") { AtalhosAtividades(irParaTreino) }
         Bloco("Esta semana") {
             Cartao(Modifier.clickable(onClick = irParaProgresso)) {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
@@ -118,11 +122,14 @@ fun TelaInicio(irParaTreino: () -> Unit, irParaProgresso: () -> Unit, verRelogio
                     modifier = Modifier.fillMaxWidth().height(8.dp), color = Cores.destaque, trackColor = Cores.botao,
                 )
                 // Três números sempre presentes e do mesmo tamanho; sem nada ainda, uma frase.
-                if (series.isEmpty() && km == 0.0) Suave("Nada registrado nesta semana ainda. Bora começar?")
-                else Row(Modifier.fillMaxWidth()) {
-                    Quadro("${series.size}", "séries", Modifier.weight(1f))
-                    Quadro(milhar(series.sumOf { it.cargaKg * it.reps }), "kg", Modifier.weight(1f))
-                    Quadro(numero(Math.round(km * 10) / 10.0), "km", Modifier.weight(1f))
+                if (atividades == 0) Suave("Nada registrado nesta semana ainda. Bora começar?")
+                else {
+                    Row(Modifier.fillMaxWidth()) {
+                        Quadro("$atividades", if (atividades == 1) "atividade" else "atividades", Modifier.weight(1f))
+                        Quadro(if (minutos < 60) "$minutos min" else "${minutos / 60}h${(minutos % 60).toString().padStart(2, '0')}", "em movimento", Modifier.weight(1f))
+                        Quadro(numero(Math.round(km * 10) / 10.0), "km", Modifier.weight(1f))
+                    }
+                    if (series.isNotEmpty()) Suave("Musculação: ${series.size} séries • ${milhar(series.sumOf { it.cargaKg * it.reps })} kg")
                 }
                 if (dias.isNotEmpty() || km > 0) {
                     HorizontalDivider(color = Cores.botao)
@@ -191,7 +198,9 @@ fun ListaDeTreinos(d: Dados) {
         TelaMontar { montar = false }
         return
     }
-    var aberto by rememberSaveable { mutableStateOf<String?>(null) }
+    var aberto by rememberSaveable { mutableStateOf<String?>(Regras.proxima(d)) }
+    var ver by remember { mutableStateOf<Exercicio?>(null) }
+    var mobilidade by remember { mutableStateOf<String?>(null) }
     var editar by rememberSaveable { mutableStateOf<String?>(null) }
     editar?.let {
         TelaFicha(it) { editar = null }
@@ -216,22 +225,28 @@ fun ListaDeTreinos(d: Dados) {
                     Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
                         Text(t.titulo, fontSize = 17.sp, fontWeight = FontWeight.Bold)
                         val concluido = naSemana[t.letra]
-                        val quando = if (concluido != null) "" else " • " + (ultimo?.let { "feito em ${dataCurta(diaDe(it.inicio))}" } ?: "ainda não feito")
-                        Suave("${t.exercicios.size} exercícios • ${Grupos.minutos(t)} min$quando")
+                        Suave("${t.exercicios.size} exercícios • ${Grupos.minutos(t)} min")
+                        // A situação fica sempre na linha de baixo.
                         if (concluido != null) Text(
                             "✓ Concluído • ${dataCurta(diaDe(concluido))}",
                             color = Cores.destaque, fontSize = 13.sp, fontWeight = FontWeight.Bold,
-                        )
+                        ) else Suave(ultimo?.let { "Feito em ${dataCurta(diaDe(it.inicio))}" } ?: "Ainda não feito")
                     }
                     Suave(if (expandido) "▲" else "▼")
                 }
                 if (expandido) {
-                    if (t.exercicios.isNotEmpty()) TabelaExercicios(t.exercicios)
+                    if (t.exercicios.isNotEmpty()) {
+                        Suave("Toque num exercício para ver como fazer.")
+                        TabelaExercicios(t.exercicios) { ver = it }
+                    }
                     if (t.exercicios.isNotEmpty()) BotaoGrande("Iniciar") {
                         Acoes.iniciar(t.letra)
                         Sync.abrirNoOutro(context)
                     }
-                    TextButton(onClick = { editar = t.letra }, modifier = Modifier.fillMaxWidth()) { Text("Editar ficha", color = Cores.suave) }
+                    Row(Modifier.fillMaxWidth()) {
+                        TextButton(onClick = { mobilidade = t.letra }, modifier = Modifier.weight(1f)) { Text("Mobilidade", color = Cores.suave) }
+                        TextButton(onClick = { editar = t.letra }, modifier = Modifier.weight(1f)) { Text("Editar ficha", color = Cores.suave) }
+                    }
                 }
             }
         }
@@ -240,11 +255,13 @@ fun ListaDeTreinos(d: Dados) {
             Spacer(Modifier.height(10.dp))
         }
     }
+    ver?.let { ex -> Catalogo.guia(ex.id)?.let { DialogoComoFazer(it) { ver = null } } }
+    mobilidade?.let { letra -> d.treinos.firstOrNull { it.letra == letra }?.let { FolhaMobilidade(it, { mobilidade = null }) } }
 }
 
 /** Nome, séries e repetições, cada coisa na sua coluna. A barrinha marca os bi-sets. */
 @Composable
-fun TabelaExercicios(lista: List<Exercicio>) {
+fun TabelaExercicios(lista: List<Exercicio>, aoTocar: ((Exercicio) -> Unit)? = null) {
     Column {
         Row(Modifier.fillMaxWidth().padding(start = 10.dp, bottom = 2.dp)) {
             Text("Exercício", Modifier.weight(1f), color = Cores.suave, fontSize = 12.sp)
@@ -254,7 +271,10 @@ fun TabelaExercicios(lista: List<Exercicio>) {
         lista.forEachIndexed { i, ex ->
             val emBiset = ex.conjugado && i < lista.lastIndex || i > 0 && lista[i - 1].conjugado
             HorizontalDivider(color = Cores.botao)
-            Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), verticalAlignment = Alignment.CenterVertically) {
+            Row(
+                Modifier.fillMaxWidth().height(IntrinsicSize.Min).clickable(enabled = aoTocar != null) { aoTocar?.invoke(ex) },
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
                 Box(Modifier.width(3.dp).fillMaxHeight().padding(vertical = 4.dp).background(if (emBiset) Cores.destaque else Color.Transparent))
                 Text(ex.nomeCurto, Modifier.weight(1f).padding(start = 7.dp, top = 7.dp, bottom = 7.dp), fontSize = 14.sp, lineHeight = 17.sp, maxLines = 2)
                 Text("${ex.series}", Modifier.width(48.dp), fontSize = 14.sp, textAlign = TextAlign.Center)

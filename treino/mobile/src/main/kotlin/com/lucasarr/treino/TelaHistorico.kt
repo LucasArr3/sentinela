@@ -58,7 +58,7 @@ fun TelaHistorico() {
 }
 
 @Composable
-private fun AnotarCardio(fechar: () -> Unit) {
+internal fun AnotarCardio(fechar: () -> Unit) {
     var tipo by rememberSaveable { mutableStateOf(Atividades.CORRIDA) }
     var minutos by rememberSaveable { mutableStateOf("") }
     var km by rememberSaveable { mutableStateOf("") }
