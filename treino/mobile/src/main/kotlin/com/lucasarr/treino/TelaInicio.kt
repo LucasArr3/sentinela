@@ -1,5 +1,11 @@
 package com.lucasarr.treino
 
+import androidx.compose.ui.res.painterResource
+import androidx.compose.material3.Icon
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.draw.rotate
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.ui.text.style.TextAlign
@@ -217,23 +223,24 @@ fun ListaDeTreinos(d: Dados) {
         items(d.fichas, key = { it.letra }) { t ->
             val expandido = aberto == t.letra
             val ultimo = feitos.firstOrNull { it.letra == t.letra }
-            Cartao(if (t.letra == proxima) Modifier.border(2.dp, Cores.destaque, RoundedCornerShape(18.dp)) else Modifier) {
+            val concluido = naSemana[t.letra]
+            CartaoTreino(destacado = t.letra == proxima) {
                 Row(Modifier.fillMaxWidth().clickable { aberto = if (expandido) null else t.letra }, verticalAlignment = Alignment.CenterVertically) {
-                    Box(
-                        Modifier.size(44.dp).background(if (t.letra == proxima) Cores.destaque else Cores.botao, RoundedCornerShape(12.dp)),
-                        contentAlignment = Alignment.Center,
-                    ) { Text(t.letra, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold, color = if (t.letra == proxima) Cores.sobre else Cores.texto) }
-                    Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
-                        Text(t.titulo, fontSize = 17.sp, fontWeight = FontWeight.Bold)
-                        val concluido = naSemana[t.letra]
-                        Suave("${t.exercicios.size} exercícios • ${Grupos.minutos(t)} min")
-                        // A situação fica sempre na linha de baixo.
-                        if (concluido != null) Text(
-                            "✓ Concluído • ${dataCurta(diaDe(concluido))}",
-                            color = Cores.destaque, fontSize = 13.sp, fontWeight = FontWeight.Bold,
-                        ) else Suave(ultimo?.let { "Feito em ${dataCurta(diaDe(it.inicio))}" } ?: "Ainda não feito")
+                    SeloDoTreino(t.letra, destacado = t.letra == proxima, feito = concluido != null)
+                    Column(Modifier.weight(1f).padding(start = 14.dp, end = 8.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text(t.titulo, fontSize = 17.sp, lineHeight = 21.sp, fontWeight = FontWeight.Bold, maxLines = 2)
+                        Text("${t.exercicios.size} exercícios • ${Grupos.minutos(t)} min", color = Cores.suave, fontSize = 13.sp, maxLines = 1)
+                        // Só diz alguma coisa quando há o que dizer.
+                        when {
+                            concluido != null -> Text("Concluído em ${dataCurta(diaDe(concluido))}", color = Cores.destaque, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                            t.letra == proxima -> Text("Próximo treino", color = Cores.destaque, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                            ultimo != null -> Text("Último: ${dataCurta(diaDe(ultimo.inicio))}", color = Cores.suave, fontSize = 12.sp)
+                        }
                     }
-                    Suave(if (expandido) "▲" else "▼")
+                    Icon(
+                        painterResource(com.lucasarr.treino.comum.R.drawable.ic_seta), if (expandido) "Recolher" else "Mostrar exercícios",
+                        Modifier.size(24.dp).rotate(if (expandido) 180f else 0f), tint = Cores.suave,
+                    )
                 }
                 if (expandido) {
                     if (t.exercicios.isNotEmpty()) {
@@ -258,6 +265,34 @@ fun ListaDeTreinos(d: Dados) {
     }
     ver?.let { ex -> Catalogo.guia(ex.id)?.let { DialogoComoFazer(it) { ver = null } } }
     mobilidade?.let { letra -> d.treinos.firstOrNull { it.letra == letra }?.let { FolhaMobilidade(it, { mobilidade = null }) } }
+}
+
+/** Cartão com um leve brilho de vidro; o próximo treino ganha a cor do app. */
+@Composable
+private fun CartaoTreino(destacado: Boolean, conteudo: @Composable ColumnScope.() -> Unit) {
+    val forma = RoundedCornerShape(22.dp)
+    val brilho = if (destacado) Cores.destaque.copy(alpha = 0.16f) else Cores.texto.copy(alpha = 0.04f)
+    val borda = if (destacado) Cores.destaque.copy(alpha = 0.7f) else Cores.borda
+    Column(
+        Modifier.fillMaxWidth().background(Cores.cartao, forma)
+            .background(Brush.verticalGradient(listOf(brilho, Color.Transparent), endY = 260f), forma)
+            .border(1.dp, borda, forma).padding(14.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp), content = conteudo,
+    )
+}
+
+/** A letra do treino; concluído na semana vira um visto dentro de um anel. */
+@Composable
+private fun SeloDoTreino(letra: String, destacado: Boolean, feito: Boolean) {
+    val fundo = if (destacado && !feito) Cores.destaque else Cores.botao
+    Box(
+        Modifier.size(48.dp).background(fundo, CircleShape)
+            .then(if (feito) Modifier.border(2.dp, Cores.destaque, CircleShape) else Modifier),
+        contentAlignment = Alignment.Center,
+    ) {
+        if (feito) Icon(painterResource(com.lucasarr.treino.comum.R.drawable.ic_feito), "Concluído", Modifier.size(26.dp), tint = Cores.destaque)
+        else Text(letra, fontSize = 19.sp, fontWeight = FontWeight.ExtraBold, color = if (destacado) Cores.sobre else Cores.texto)
+    }
 }
 
 /** Nome, séries e repetições, cada coisa na sua coluna. A barrinha marca os bi-sets. */

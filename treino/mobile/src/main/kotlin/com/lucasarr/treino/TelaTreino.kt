@@ -201,7 +201,7 @@ private fun TreinoAberto(d: Dados, sessao: Sessao) {
                 if (feitas.isEmpty()) Cartao(Modifier.clickable { mobilidade = true }) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
-                            Text(if (mobilizado) "✓ Mobilidade feita" else "Mobilidade antes de começar", fontWeight = FontWeight.Bold)
+                            Text(if (mobilizado) "Mobilidade feita" else "Mobilidade antes de começar", fontWeight = FontWeight.Bold)
                             Suave("Cerca de 5 min • opcional")
                         }
                         Suave("›")
@@ -577,7 +577,7 @@ private fun Todos(
                             else (if (n == 0) "$total × ${ex.repsTexto}" else "$n de $total séries") + if (ex.id in adiados) " • depois" else "",
                         )
                     }
-                    if (n >= total) Text("✓", color = Cores.destaque, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold)
+                    if (n >= total) Icon(painterResource(com.lucasarr.treino.comum.R.drawable.ic_feito), "Feito", Modifier.size(22.dp), tint = Cores.destaque)
                     else Text("≡", color = Cores.suave, fontSize = 20.sp)
                 }
             }
