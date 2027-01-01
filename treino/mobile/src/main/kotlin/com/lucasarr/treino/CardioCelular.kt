@@ -97,7 +97,7 @@ object CardioCelular {
         inicio = agora()
         tipo = novoTipo
         guardar(context)
-        ServicoCardioCelular.iniciar(context)
+        if (!Atividades.semGps(novoTipo)) ServicoCardioCelular.iniciar(context)
     }
 
     /** Uma posição do GPS. Descarta as imprecisas, a tremida de quem está parado e saltos impossíveis. */

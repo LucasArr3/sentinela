@@ -113,7 +113,7 @@ internal fun feitos(d: Dados): List<Feito> {
             listOf(
                 "${((s.fim ?: s.inicio) - s.inicio) / 60000}" to "min",
                 "${doDia.size}" to if (doDia.size == 1) "série" else "séries",
-                "${doDia.sumOf { it.cargaKg * it.reps }.toInt()}" to "kg",
+                milhar(doDia.sumOf { it.cargaKg * it.reps }) to "kg",
             ),
         )
     }
@@ -205,7 +205,7 @@ internal fun CartaoAtividade(d: Dados, f: Feito) {
                 TextButton(onClick = { menu = true }) { Text("⋮", fontSize = 24.sp, color = Cores.suave) }
                 DropdownMenu(menu, { menu = false }) {
                     DropdownMenuItem({ Text("Editar") }, { menu = false; Postagem.oferecer = f.id })
-                    DropdownMenuItem({ Text("Apagar", color = Color(0xFFFF8F8F)) }, { menu = false; apagar = true })
+                    DropdownMenuItem({ Text("Apagar", color = Cores.perigo) }, { menu = false; apagar = true })
                 }
             }
         }
@@ -258,7 +258,7 @@ private fun Detalhes(id: String, apagou: () -> Unit) {
                 }
             }
         }
-        TextButton(onClick = { apagar = true }) { Text("Apagar esta atividade", color = Color(0xFFFF8F8F)) }
+        TextButton(onClick = { apagar = true }) { Text("Apagar esta atividade", color = Cores.perigo) }
     }
     corrigir?.let { DialogoCorrigir(it) { corrigir = null } }
     if (apagar) Confirmar("Apagar esta atividade?", "Apagar", { apagar = false }) {
@@ -275,7 +275,7 @@ private fun Campo(valor: String, dica: String, linhas: Int, icone: ImageVector?,
             if (icone != null) Icon(icone, null, Modifier.padding(end = 10.dp).size(20.dp), tint = Cores.suave)
             BasicTextField(
                 valor, mudar, Modifier.weight(1f).padding(vertical = 12.dp),
-                textStyle = TextStyle(color = Color.White, fontSize = 16.sp), cursorBrush = SolidColor(Cores.destaque),
+                textStyle = TextStyle(color = Cores.texto, fontSize = 16.sp), cursorBrush = SolidColor(Cores.destaque),
                 minLines = linhas, singleLine = linhas == 1,
                 decorationBox = { campo ->
                     Box {

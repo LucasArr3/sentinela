@@ -125,7 +125,24 @@ fun tempo(segundos: Int): String {
 
 data class Resumo(val segundos: Long, val volumeKg: Double, val series: Int, val recordes: List<String>)
 
+/** O treino de agora ao lado do anterior da mesma letra. */
+data class Comparacao(val volumeAntes: Double, val seriesAntes: Int, val subiram: List<Pair<String, Double>>)
+
 object Calculos {
+    fun comparar(d: Dados, sessao: Sessao): Comparacao? {
+        val anterior = d.sessoes
+            .filter { !it.apagada && it.fim != null && it.id != sessao.id && it.letra == sessao.letra && it.inicio < sessao.inicio }
+            .maxByOrNull { it.inicio } ?: return null
+        val antes = Regras.seriesDaSessao(d, anterior.id)
+        if (antes.isEmpty()) return null
+        val pesoAntes = antes.groupBy { it.exercicioId }.mapValues { e -> e.value.maxOf { it.cargaKg } }
+        val subiram = Regras.seriesDaSessao(d, sessao.id).groupBy { it.exercicioId }.mapNotNull { (id, lista) ->
+            val mais = lista.maxOf { it.cargaKg } - (pesoAntes[id] ?: return@mapNotNull null)
+            if (mais > 0) lista.first().nomeExercicio to mais else null
+        }
+        return Comparacao(antes.sumOf { it.cargaKg * it.reps }, antes.size, subiram)
+    }
+
     fun resumo(d: Dados, sessao: Sessao, agora: Long): Resumo {
         val daSessao = Regras.seriesDaSessao(d, sessao.id)
         val recordes = daSessao.groupBy { it.exercicioId }.values.mapNotNull { hoje ->

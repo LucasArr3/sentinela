@@ -206,9 +206,9 @@ private fun Calendario(d: Dados) {
                             "$n",
                             Modifier.weight(1f)
                                 .background(fundo, RoundedCornerShape(8.dp))
-                                .border(2.dp, if (dia == hoje()) Color.White else Color.Transparent, RoundedCornerShape(8.dp))
+                                .border(2.dp, if (dia == hoje()) Cores.texto else Color.Transparent, RoundedCornerShape(8.dp))
                                 .padding(vertical = 7.dp),
-                            color = if (fundo == Color.Transparent || fundo.alpha < 1f) Color.White else if (fundo == Cores.destaque) Cores.sobre else Cores.fundo,
+                            color = if (fundo == Color.Transparent || fundo.alpha < 1f) Cores.texto else if (fundo == Cores.destaque) Cores.sobre else Cores.fundo,
                             textAlign = TextAlign.Center, fontSize = 13.sp,
                         )
                     }
@@ -243,7 +243,7 @@ private fun Resumos(d: Dados) {
             Total("Tempo", if (totais.minutos < 60) "${totais.minutos} min" else "${totais.minutos / 60} h ${totais.minutos % 60}", Modifier.weight(1f))
         }
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            Total("Volume", "${totais.volumeKg.toLong()} kg", Modifier.weight(1f))
+            Total("Volume", "${milhar(totais.volumeKg.toDouble())} kg", Modifier.weight(1f))
             Total("Séries", "${totais.series}", Modifier.weight(1f))
         }
 
@@ -331,7 +331,7 @@ internal fun DialogoCorrigir(serie: Serie, fechar: () -> Unit) {
             }) { Text("Salvar") }
         },
         dismissButton = {
-            TextButton(onClick = { Acoes.desfazerSerie(serie); fechar() }) { Text("Apagar série", color = Color(0xFFFF8F8F)) }
+            TextButton(onClick = { Acoes.desfazerSerie(serie); fechar() }) { Text("Apagar série", color = Cores.perigo) }
         },
     )
 }

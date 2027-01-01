@@ -42,7 +42,7 @@ private fun Figurinha(g: Guia) {
     val imagem = remember(g.desenho) {
         context.assets.open("desenhos/${g.desenho}/1.png").use { BitmapFactory.decodeStream(it).asImageBitmap() }
     }
-    Image(imagem, "Como fazer ${g.nome}", Modifier.size(64.dp).background(Cores.cartao, RoundedCornerShape(12.dp)).padding(3.dp))
+    Image(imagem, "Como fazer ${g.nome}", Modifier.size(64.dp).background(Cores.cartao, RoundedCornerShape(12.dp)).padding(3.dp), colorFilter = androidx.compose.ui.graphics.ColorFilter.tint(Cores.texto))
 }
 
 /**
@@ -78,7 +78,7 @@ fun SeletorExercicios(
     Dialog(aoFechar, DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
         Column(Modifier.fillMaxSize().background(Cores.fundo).statusBarsPadding().imePadding().padding(horizontal = 14.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                TextButton(onClick = aoFechar) { Text("‹", fontSize = 30.sp) }
+                Voltar(aoFechar)
                 Text(titulo, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1)
             }
             OutlinedTextField(
@@ -93,7 +93,7 @@ fun SeletorExercicios(
                             .background(if (m == musculo) Cores.destaque else Cores.cartao, RoundedCornerShape(20.dp))
                             .clickable { musculo = m }
                             .padding(horizontal = 14.dp, vertical = 8.dp),
-                        color = if (m == musculo) Cores.sobre else androidx.compose.ui.graphics.Color.White,
+                        color = if (m == musculo) Cores.sobre else Cores.texto,
                         fontWeight = FontWeight.Bold,
                     )
                 }

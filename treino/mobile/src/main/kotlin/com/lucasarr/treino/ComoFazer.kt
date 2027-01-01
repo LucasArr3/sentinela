@@ -1,5 +1,8 @@
 package com.lucasarr.treino
 
+import androidx.compose.ui.res.vectorResource
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.runtime.DisposableEffect
@@ -36,7 +39,7 @@ import kotlinx.coroutines.delay
 
 /** Alterna o desenho do começo e do fim do movimento. Os desenhos vão dentro do app. */
 @Composable
-private fun Animacao(desenho: String) {
+internal fun Animacao(desenho: String, quadrado: Boolean = false) {
     val context = LocalContext.current
     val quadros = remember(desenho) {
         listOf(1, 3).map { n ->
@@ -51,10 +54,10 @@ private fun Animacao(desenho: String) {
         }
     }
     Box(
-        Modifier.fillMaxWidth().aspectRatio(1f).background(Cores.fundo, RoundedCornerShape(14.dp)),
+        if (quadrado) Modifier.fillMaxSize() else Modifier.fillMaxWidth().aspectRatio(1.35f).background(Cores.fundo, RoundedCornerShape(14.dp)),
         contentAlignment = Alignment.Center,
     ) {
-        Image(quadros[quadro % quadros.size], "Demonstração do movimento", Modifier.fillMaxSize())
+        Image(quadros[quadro % quadros.size], "Demonstração do movimento", Modifier.fillMaxSize(), colorFilter = ColorFilter.tint(Cores.texto))
     }
 }
 
@@ -64,15 +67,14 @@ fun DialogoComoFazer(guia: Guia, aoFechar: () -> Unit) {
     DisposableEffect(Unit) { onDispose { Voz.parar() } }
     val dica = Dicas.de(guia.id)
     var curto by remember { mutableStateOf(false) }
-    AlertDialog(
-        onDismissRequest = aoFechar,
-        title = { Text(guia.nome, fontWeight = FontWeight.Bold) },
-        text = {
-            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    Folha(aoFechar, guia.nome, voltar = "Fechar") {
                 Animacao(guia.desenho)
                 // Ouvir e a voz escolhida lado a lado, do mesmo tamanho. A biblioteca só tem a voz do celular.
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    BotaoMenor(if (Voz.falando) "■ Parar" else "🔊 Ouvir", Modifier.weight(1f)) {
+                    BotaoComIcone(
+                        if (Voz.falando) "Parar" else "Ouvir",
+                        ImageVector.vectorResource(com.lucasarr.treino.comum.R.drawable.ic_som), Modifier.weight(1f),
+                    ) {
                         if (Voz.falando) Voz.parar()
                         else Voz.exercicio(context, guia, curto)
                     }
@@ -100,10 +102,7 @@ fun DialogoComoFazer(guia: Guia, aoFechar: () -> Unit) {
                     }
                 }
                 guia.obs?.let { Text(it, color = Cores.alerta) }
-            }
-        },
-        confirmButton = { TextButton(onClick = aoFechar) { Text("Fechar") } },
-    )
+    }
 }
 
 /** Os parecidos aparecem primeiro. Séries e descanso continuam os mesmos. */

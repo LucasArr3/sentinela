@@ -30,13 +30,13 @@ object Meta {
 }
 
 object Anilhas {
-    private val disponiveis = listOf(25.0, 20.0, 15.0, 10.0, 5.0, 2.5, 1.25)
+    val disponiveis = listOf(25.0, 20.0, 15.0, 10.0, 5.0, 2.5, 1.25)
 
     /** Anilhas de cada lado da barra e o quanto ficou faltando no total. */
-    fun porLado(total: Double, barra: Double): Pair<List<Double>, Double> {
+    fun porLado(total: Double, barra: Double, existentes: List<Double> = disponiveis): Pair<List<Double>, Double> {
         var resto = ((total - barra) / 2).coerceAtLeast(0.0)
         val lista = mutableListOf<Double>()
-        for (a in disponiveis) while (resto >= a - 0.001) {
+        for (a in existentes.sortedDescending().filter { it > 0 }) while (resto >= a - 0.001) {
             lista += a
             resto -= a
         }

@@ -1,5 +1,7 @@
 package com.lucasarr.treino
 
+import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.Icons
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.ImageDecoder
@@ -64,6 +66,7 @@ fun Avatar(tamanho: Int) {
     val nome = Repositorio.dados.ajustes.nome
     Box(Modifier.size(tamanho.dp).clip(CircleShape).background(Cores.botao), contentAlignment = Alignment.Center) {
         if (imagem != null) Image(imagem, "Foto do perfil", Modifier.size(tamanho.dp), contentScale = ContentScale.Crop)
-        else Text(nome.firstOrNull()?.uppercase() ?: "🙂", fontSize = (tamanho * 0.42).sp, fontWeight = FontWeight.Bold)
+        else if (nome.isBlank()) androidx.compose.material3.Icon(Icons.Filled.Person, null, Modifier.size((tamanho * 0.55).dp), tint = Cores.suave)
+        else Text(nome.first().uppercase(), fontSize = (tamanho * 0.42).sp, fontWeight = FontWeight.Bold)
     }
 }

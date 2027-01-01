@@ -1,6 +1,23 @@
 package com.lucasarr.treino
 
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.LocalContentColor
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.lightColorScheme
+import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.SideEffect
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.material3.Icon
 import androidx.compose.ui.text.style.TextAlign
@@ -16,7 +33,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
@@ -40,34 +56,110 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
 object Cores {
-    val fundo = Color(0xFF0D0F13)
-    val cartao = Color(0xFF171A21)
-    val botao = Color(0xFF262B35)
-    val destaque get() = Color(Repositorio.dados.ajustes.corPrincipal)
+    /** O celular está no modo claro (vale só para o "Automático"). */
+    var sistemaClaro by mutableStateOf(false)
+    val claro get() = when (Repositorio.dados.ajustes.modoDeTela) {
+        ModoDeTela.CLARO -> true
+        ModoDeTela.ESCURO -> false
+        ModoDeTela.AUTOMATICO -> sistemaClaro
+    }
+
+    val fundo get() = Color(if (claro) 0xFFF3F4F7 else 0xFF0B0D11)
+    val cartao get() = Color(if (claro) 0xFFFFFFFF else 0xFF14171E)
+    val botao get() = Color(if (claro) 0xFFE8EAF0 else 0xFF232833)
+    val texto get() = if (claro) Color(0xFF14161B) else Color.White
+    val suave get() = Color(if (claro) 0xFF5B6371 else 0xFF8B93A1)
+    /** O contorno fino que dá o efeito de vidro aos cartões. */
+    val borda get() = if (claro) Color.Black.copy(alpha = 0.07f) else Color.White.copy(alpha = 0.08f)
+
+    /** No claro a cor do app escurece, para continuar legível sobre o branco. */
+    val destaque: Color get() {
+        val cor = Color(Repositorio.dados.ajustes.corPrincipal)
+        return if (claro) lerp(cor, Color.Black, 0.45f) else cor
+    }
 
     /** Cor do texto que vai por cima do destaque. */
-    val sobre get() = if (Tons.textoBranco(Repositorio.dados.ajustes.corPrincipal)) Color.White else fundo
-    val planilha get() = Color(Repositorio.dados.ajustes.corDoDescanso)
-    val suave = Color(0xFF8B93A1)
-    val alerta = Color(0xFFFFD66B)
-    val alertaFundo = Color(0xFF2A2410)
+    val sobre get() = if (claro || Tons.textoBranco(Repositorio.dados.ajustes.corPrincipal)) Color.White else Color(0xFF0B0D11)
+    val planilha get() = destaque
+    val alerta get() = Color(if (claro) 0xFF8A5A00 else 0xFFFFD66B)
+    val alertaFundo get() = Color(if (claro) 0xFFFFF1C9 else 0xFF2A2410)
+    val perigo get() = Color(if (claro) 0xFFB3261E else 0xFFFF8F8F)
 }
 
 @Composable
 fun Tema(conteudo: @Composable () -> Unit) {
+    val sistemaEscuro = isSystemInDarkTheme()
+    SideEffect { Cores.sistemaClaro = !sistemaEscuro }
+    val vista = LocalView.current
+    val claro = Cores.claro
+    val fundo = Cores.fundo
+    SideEffect {
+        val janela = (vista.context as? android.app.Activity)?.window ?: return@SideEffect
+        janela.statusBarColor = fundo.toArgb()
+        janela.navigationBarColor = fundo.toArgb()
+        janela.decorView.setBackgroundColor(fundo.toArgb())
+        @Suppress("DEPRECATION")
+        janela.decorView.systemUiVisibility =
+            if (claro) android.view.View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR or android.view.View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR else 0
+    }
+    val esquema = if (claro) lightColorScheme() else darkColorScheme()
     MaterialTheme(
-        colorScheme = darkColorScheme(
+        colorScheme = esquema.copy(
             primary = Cores.destaque,
             onPrimary = Cores.sobre,
             secondaryContainer = Cores.botao,
+            onSecondaryContainer = Cores.texto,
             background = Cores.fundo,
+            onBackground = Cores.texto,
             surface = Cores.fundo,
+            onSurface = Cores.texto,
             surfaceVariant = Cores.cartao,
+            surfaceContainer = Cores.cartao,
+            surfaceContainerLow = Cores.cartao,
             surfaceContainerHigh = Cores.cartao,
         ),
-        content = conteudo,
-    )
+    ) {
+        CompositionLocalProvider(LocalContentColor provides Cores.texto, content = conteudo)
+    }
 }
+
+/** Janela que sobe de baixo: título, conteúdo e botões grandes, fáceis de acertar. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun Folha(
+    aoFechar: () -> Unit,
+    titulo: String? = null,
+    botao: String? = null,
+    aoBotao: () -> Unit = {},
+    voltar: String = "Cancelar",
+    conteudo: @Composable ColumnScope.() -> Unit = {},
+) {
+    ModalBottomSheet(
+        onDismissRequest = aoFechar,
+        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+        containerColor = Cores.cartao,
+        contentColor = Cores.texto,
+    ) {
+        Column(Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            titulo?.let { Text(it, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold) }
+            Column(
+                Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(10.dp), content = conteudo,
+            )
+            if (botao != null) BotaoGrande(botao, aoTocar = aoBotao)
+            TextButton(onClick = aoFechar, modifier = Modifier.fillMaxWidth().height(48.dp)) { Text(voltar, color = Cores.suave, fontSize = 16.sp) }
+        }
+    }
+}
+
+/** A seta de voltar, igual em todas as telas. */
+@Composable
+fun Voltar(aoTocar: () -> Unit) {
+    IconButton(onClick = aoTocar) { Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, "Voltar", Modifier.size(32.dp), tint = Cores.destaque) }
+}
+
+/** Número inteiro com ponto nos milhares. */
+fun milhar(valor: Double): String = java.text.NumberFormat.getIntegerInstance(java.util.Locale("pt", "BR")).format(valor.toLong())
 
 @Composable
 fun Cartao(modifier: Modifier = Modifier, conteudo: @Composable ColumnScope.() -> Unit) {
@@ -75,6 +167,7 @@ fun Cartao(modifier: Modifier = Modifier, conteudo: @Composable ColumnScope.() -
         modifier = modifier.fillMaxWidth(),
         shape = RoundedCornerShape(18.dp),
         colors = CardDefaults.cardColors(containerColor = Cores.cartao),
+        border = BorderStroke(1.dp, Cores.borda),
     ) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp), content = conteudo)
     }
@@ -112,7 +205,7 @@ fun BotaoGrande(texto: String, modifier: Modifier = Modifier, cor: Color = Cores
         shape = RoundedCornerShape(16.dp),
         colors = ButtonDefaults.buttonColors(
             containerColor = cor,
-            contentColor = if (cor == Cores.destaque) Cores.sobre else Color.White,
+            contentColor = if (cor == Cores.destaque) Cores.sobre else Cores.texto,
         ),
     ) { Text(texto, fontSize = 19.sp, fontWeight = FontWeight.ExtraBold) }
 }
@@ -124,7 +217,7 @@ fun BotaoComIcone(texto: String, icone: ImageVector, modifier: Modifier = Modifi
         onClick = aoTocar,
         modifier = modifier.height(48.dp),
         shape = RoundedCornerShape(14.dp),
-        colors = ButtonDefaults.buttonColors(containerColor = Cores.botao, contentColor = Color.White),
+        colors = ButtonDefaults.buttonColors(containerColor = Cores.botao, contentColor = Cores.texto),
     ) {
         Icon(icone, null, Modifier.padding(end = 6.dp).size(18.dp))
         Text(texto, fontWeight = FontWeight.Bold, maxLines = 1)
@@ -137,7 +230,7 @@ fun BotaoMenor(texto: String, modifier: Modifier = Modifier, aoTocar: () -> Unit
         onClick = aoTocar,
         modifier = modifier,
         shape = RoundedCornerShape(14.dp),
-        colors = ButtonDefaults.buttonColors(containerColor = Cores.botao, contentColor = Color.White),
+        colors = ButtonDefaults.buttonColors(containerColor = Cores.botao, contentColor = Cores.texto),
     ) { Text(texto, fontWeight = FontWeight.Bold) }
 }
 
@@ -156,23 +249,14 @@ fun CampoNumero(rotulo: String, valor: String, modifier: Modifier = Modifier, ao
 @Composable
 fun DialogoNumero(titulo: String, inicial: Double, aoFechar: () -> Unit, aoSalvar: (Double) -> Unit) {
     var texto by remember { mutableStateOf(numero(inicial)) }
-    AlertDialog(
-        onDismissRequest = aoFechar,
-        title = { Text(titulo) },
-        text = { CampoNumero(titulo, texto) { texto = it } },
-        confirmButton = { TextButton(onClick = { lerNumero(texto)?.let(aoSalvar); aoFechar() }) { Text("Salvar") } },
-        dismissButton = { TextButton(onClick = aoFechar) { Text("Cancelar") } },
-    )
+    Folha(aoFechar, titulo, "Salvar", { lerNumero(texto)?.let(aoSalvar); aoFechar() }) {
+        CampoNumero(titulo, texto, Modifier.fillMaxWidth()) { texto = it }
+    }
 }
 
 @Composable
 fun Confirmar(pergunta: String, sim: String, aoFechar: () -> Unit, aoConfirmar: () -> Unit) {
-    AlertDialog(
-        onDismissRequest = aoFechar,
-        text = { Text(pergunta) },
-        confirmButton = { TextButton(onClick = { aoConfirmar(); aoFechar() }) { Text(sim) } },
-        dismissButton = { TextButton(onClick = aoFechar) { Text("Cancelar") } },
-    )
+    Folha(aoFechar, botao = sim, aoBotao = { aoConfirmar(); aoFechar() }) { Text(pergunta, fontSize = 17.sp) }
 }
 
 /** Gráfico de linha: um ponto por registro, do mais antigo para o mais novo. */

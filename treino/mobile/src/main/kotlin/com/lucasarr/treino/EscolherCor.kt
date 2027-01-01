@@ -35,7 +35,7 @@ import androidx.compose.ui.unit.sp
 fun Bolinha(cor: Color, nome: String, marcada: Boolean, texto: String = "", aoTocar: () -> Unit) {
     Box(
         Modifier.size(44.dp)
-            .border(2.dp, if (marcada) Color.White else Color.Transparent, CircleShape)
+            .border(2.dp, if (marcada) Cores.texto else Color.Transparent, CircleShape)
             .padding(5.dp)
             .background(cor, CircleShape)
             .semantics { contentDescription = nome }

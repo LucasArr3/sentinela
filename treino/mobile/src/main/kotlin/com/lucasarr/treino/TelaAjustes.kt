@@ -123,7 +123,7 @@ fun TelaPerfil() {
             }
         } else {
             Row(Modifier.padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                TextButton(onClick = { secao = null }) { Text("‹", fontSize = 30.sp) }
+                Voltar { secao = null }
                 Text(aberta, fontSize = 21.sp, fontWeight = FontWeight.ExtraBold)
             }
             when (aberta) {
@@ -176,9 +176,6 @@ fun TelaPerfil() {
                             Acoes.ajustar { it.copy(avisos = sim) }
                             Lembrete.agendar(context)
                         }
-                        Suave("Tela do treino")
-                        Seletor(listOf(ModeloTela.PLANILHA to "Planilha", ModeloTela.FOCO to "Foco"), ajustes.modeloTela) { m ->
-                            Acoes.ajustar { it.copy(modeloTela = m) }
                         }
                     }
                     Cartao {
@@ -193,7 +190,9 @@ fun TelaPerfil() {
                     }
                 }
                 "Aparência" -> Cartao {
-                    Suave("Cor (vale também no relógio)")
+                    Suave("Modo da tela (o relógio fica sempre escuro)")
+                        Seletor(ModoDeTela.entries.map { it to it.nome }, ajustes.modoDeTela) { m -> Acoes.ajustar { it.copy(modoDeTela = m) } }
+                        Suave("Cor (vale também no relógio)")
                     CorTema.entries.chunked(4).forEach { fileira ->
                         Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), horizontalArrangement = Arrangement.SpaceBetween) {
                             fileira.forEach { c ->
@@ -297,7 +296,7 @@ private fun SecaoConta() {
             text = if (Conta.usaSenha) {
                 { OutlinedTextField(senha, { senha = it }, label = { Text("Sua senha") }, singleLine = true, visualTransformation = PasswordVisualTransformation()) }
             } else null,
-            confirmButton = { TextButton(onClick = { excluir = false; escopo.launch { Conta.excluir(activity, senha) } }) { Text("Excluir", color = Color(0xFFFF8F8F)) } },
+            confirmButton = { TextButton(onClick = { excluir = false; escopo.launch { Conta.excluir(activity, senha) } }) { Text("Excluir", color = Cores.perigo) } },
             dismissButton = { TextButton(onClick = { excluir = false }) { Text("Cancelar") } },
         )
     }

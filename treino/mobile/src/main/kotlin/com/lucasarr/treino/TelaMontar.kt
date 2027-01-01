@@ -82,7 +82,7 @@ fun TelaMontar(aoTerminar: () -> Unit) {
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(18.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        if (passo > 0 || temTreino) TextButton(onClick = { voltar() }) { Text("‹ Voltar") }
+        if (passo > 0 || temTreino) Voltar { voltar() }
         when (passo) {
             0 -> {
                 Titulo("Vamos montar seu treino")

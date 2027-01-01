@@ -44,7 +44,7 @@ fun TelaDescansoRelogio(voltar: () -> Unit) {
     var novo by rememberSaveable { mutableStateOf(false) }
 
     Column(Modifier.fillMaxSize().padding(horizontal = 18.dp)) {
-        TextButton(onClick = voltar) { Text("‹ Voltar") }
+        Voltar(voltar)
         Titulo("Descanso no relógio")
         Spacer(Modifier.height(10.dp))
         // A prévia fica parada no alto enquanto o resto rola.

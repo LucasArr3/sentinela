@@ -129,9 +129,9 @@ fun TelaSobreVoce() {
         Titulo("Sobre você")
         Suave("Para acompanhar sua evolução. Preencha o que quiser.")
         Entrada(nome, "Nome", KeyboardType.Text) { nome = it.take(40) }
-        CampoNumero("Idade", idade) { idade = it }
-        CampoNumero("Peso (kg)", peso) { peso = it }
-        CampoNumero("Altura (cm)", altura) { altura = it }
+        CampoNumero("Idade", idade, Modifier.fillMaxWidth()) { idade = it }
+        CampoNumero("Peso (kg)", peso, Modifier.fillMaxWidth()) { peso = it }
+        CampoNumero("Altura (cm)", altura, Modifier.fillMaxWidth()) { altura = it }
         BotaoGrande("Continuar") { terminar(true) }
         TextButton(onClick = { terminar(false) }, modifier = Modifier.align(Alignment.CenterHorizontally)) {
             Text("Pular", color = Cores.suave)

@@ -1,5 +1,6 @@
 package com.lucasarr.treino
 
+import androidx.compose.foundation.border
 import androidx.compose.material3.FilterChip
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.material3.Switch
@@ -62,17 +63,39 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.delay
 
-/** Os três botões da tela inicial abrem a tela do cardio. */
+/** Os três cardios preferidos e o resto em "Mais". */
 @Composable
 fun AtalhosCardio() {
+    var mais by remember { mutableStateOf(false) }
+    val favoritos = Repositorio.dados.ajustes.favoritos.filter { it in Atividades.TODAS }.take(3)
+    @Composable
+    fun Atalho(tipo: String?, modifier: Modifier) {
+        Column(
+            modifier.background(Cores.cartao, RoundedCornerShape(18.dp)).border(1.dp, Cores.borda, RoundedCornerShape(18.dp))
+                .clickable { if (tipo == null) mais = true else CardioCelular.preparando = tipo }.padding(vertical = 14.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            if (tipo == null) Text("•••", Modifier.height(34.dp), fontSize = 20.sp, fontWeight = FontWeight.ExtraBold, color = Cores.destaque)
+            else Icon(painterResource(iconeDe(tipo)), null, Modifier.size(34.dp), tint = Cores.destaque)
+            Text(if (tipo == null) "Mais" else Atividades.rotulo(tipo), fontSize = 12.sp, maxLines = 1)
+        }
+    }
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        listOf(Atividades.CORRIDA, Atividades.CAMINHADA, Atividades.BICICLETA).forEach { t ->
-            Column(
-                Modifier.weight(1f).background(Cores.cartao, RoundedCornerShape(18.dp)).clickable { CardioCelular.preparando = t }.padding(vertical = 14.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
+        (favoritos + null).forEach { Atalho(it, Modifier.weight(1f)) }
+    }
+    if (mais) Folha({ mais = false }, "Cardio", voltar = "Fechar") {
+        Suave("A estrela escolhe os três que aparecem no início, aqui e no relógio.")
+        Atividades.TODAS.forEach { t ->
+            Row(
+                Modifier.fillMaxWidth().clickable { mais = false; CardioCelular.preparando = t }.padding(vertical = 6.dp),
+                verticalAlignment = Alignment.CenterVertically,
             ) {
-                Icon(painterResource(iconeDe(t)), null, Modifier.size(34.dp), tint = Cores.destaque)
-                Text(Atividades.rotulo(t), fontSize = 13.sp)
+                Icon(painterResource(iconeDe(t)), null, Modifier.size(30.dp), tint = Cores.destaque)
+                Text(Atividades.rotulo(t), Modifier.weight(1f).padding(start = 14.dp), fontSize = 17.sp, fontWeight = FontWeight.Bold)
+                val marcado = t in Repositorio.dados.ajustes.favoritos
+                TextButton(onClick = { Acoes.ajustar { it.copy(favoritos = Atividades.favoritar(it.favoritos, t)) } }) {
+                    Text(if (marcado) "★" else "☆", fontSize = 22.sp, color = if (marcado) Cores.destaque else Cores.suave)
+                }
             }
         }
     }
@@ -87,11 +110,11 @@ private fun Redondo(texto: String, cor: Color, sobre: Color, tamanho: Int = 112,
 }
 
 @Composable
-private fun Painel(segundos: Int, metros: Double, extra: String? = null) {
+private fun Painel(segundos: Int, metros: Double, extra: String? = null, semGps: Boolean = false) {
     Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
         Text(Ritmo.relogio(segundos), fontSize = 76.sp, fontWeight = FontWeight.ExtraBold)
         Suave("tempo")
-        Row(Modifier.fillMaxWidth().padding(top = 14.dp)) {
+        if (!semGps) Row(Modifier.fillMaxWidth().padding(top = 14.dp)) {
             Numero(numero(Math.round(metros / 10) / 100.0), "km", Modifier.weight(1f))
             Numero(Ritmo.porKm(segundos, metros) ?: "--:--", "ritmo por km", Modifier.weight(1f))
             if (extra != null) Numero(extra, "bpm", Modifier.weight(1f))
@@ -106,6 +129,8 @@ fun TelaPreparo(inicial: String) {
     val context = LocalContext.current
     val gps = remember { context.getSystemService(LocationManager::class.java) }
     var tipo by rememberSaveable { mutableStateOf(inicial) }
+    // Dentro da academia não há caminho a medir: só o tempo.
+    val semGps = Atividades.semGps(tipo)
     var permitido by remember { mutableStateOf(context.checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED) }
     var precisao by remember { mutableStateOf<Float?>(null) }
     var ligado by remember { mutableStateOf(true) }
@@ -120,8 +145,8 @@ fun TelaPreparo(inicial: String) {
         permitido = it[Manifest.permission.ACCESS_FINE_LOCATION] == true
         if (!permitido) Repositorio.aviso = "Para medir o caminho, permita a localização precisa."
     }
-    LaunchedEffect(Unit) {
-        if (!permitido) pedir.launch(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION))
+    LaunchedEffect(semGps) {
+        if (!permitido && !semGps) pedir.launch(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION))
         Sync.temRelogio(context) { relogio = it }
     }
     DisposableEffect(permitido) {
@@ -177,9 +202,12 @@ fun TelaPreparo(inicial: String) {
             Text("Cardio", Modifier.padding(start = 6.dp), fontSize = 20.sp, fontWeight = FontWeight.ExtraBold)
         }
         Spacer(Modifier.height(10.dp))
-        Seletor(listOf(Atividades.CORRIDA, Atividades.CAMINHADA, Atividades.BICICLETA).map { it to Atividades.rotulo(it) }, tipo) { tipo = it }
+        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Atividades.TODAS.chunked(4).forEach { linha -> Seletor(linha.map { it to Atividades.rotulo(it) }, tipo) { tipo = it } }
+        }
         Text(
             when {
+                semGps -> "Sem GPS: o celular conta o tempo"
                 !permitido -> "Sem permissão de localização"
                 !ligado -> "A localização está desligada"
                 pronto -> "● GPS conectado"
@@ -187,14 +215,14 @@ fun TelaPreparo(inicial: String) {
             },
             Modifier.padding(top = 14.dp), color = if (pronto) Cores.destaque else Cores.suave, fontWeight = FontWeight.Bold,
         )
-        if (permitido && !ligado) TextButton(onClick = { context.startActivity(Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS)) }) { Text("Ligar localização") }
+        if (!semGps && permitido && !ligado) TextButton(onClick = { context.startActivity(Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS)) }) { Text("Ligar localização") }
         Spacer(Modifier.weight(1f))
         if (falta > 0) Text("$falta", fontSize = 120.sp, fontWeight = FontWeight.ExtraBold)
         else if (esperando) Text("Iniciando no relógio…", fontSize = 18.sp, fontWeight = FontWeight.Bold)
         else {
             Icon(painterResource(iconeDe(tipo)), null, Modifier.size(72.dp), tint = Cores.suave)
             Spacer(Modifier.height(16.dp))
-            Painel(0, 0.0)
+            Painel(0, 0.0, semGps = semGps)
         }
         Spacer(Modifier.weight(1f))
         if (relogio && falta == 0 && !esperando) Row(Modifier.padding(bottom = 14.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -203,12 +231,12 @@ fun TelaPreparo(inicial: String) {
         }
         val ajustes = Repositorio.dados.ajustes
         // Valem para a corrida gravada pelo celular.
-        if (falta == 0 && !esperando && !(relogio && comRelogio)) Row(Modifier.padding(bottom = 14.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        if (falta == 0 && !esperando && !(relogio && comRelogio) && !semGps) Row(Modifier.padding(bottom = 14.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             FilterChip(ajustes.vozNaCorrida, { Acoes.ajustar { it.copy(vozNaCorrida = !it.vozNaCorrida) } }, { Text("Voz a cada km") })
             FilterChip(ajustes.pausaSozinho, { Acoes.ajustar { it.copy(pausaSozinho = !it.pausaSozinho) } }, { Text("Pausa automática") })
         }
         if (falta == 0 && !esperando) Redondo("INICIAR", Cores.destaque, Cores.sobre) {
-            if (!permitido) pedir.launch(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION))
+            if (!permitido && !semGps) pedir.launch(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION))
             else falta = 3
         }
         Spacer(Modifier.height(10.dp))
@@ -245,7 +273,7 @@ fun TelaEspelho(remoto: CardioRemoto, minimizar: () -> Unit) {
         if (semContato) BotaoGrande("Fechar", cor = Cores.botao) { Sync.cardioRemoto = null }
         else Row(horizontalArrangement = Arrangement.spacedBy(24.dp)) {
             if (remoto.pausado) {
-                Redondo("Continuar", Cores.botao, Color.White, 104) { Sync.comandarCardio(context, "continuar") }
+                Redondo("Continuar", Cores.botao, Cores.texto, 104) { Sync.comandarCardio(context, "continuar") }
                 Redondo("Concluir", Cores.destaque, Cores.sobre, 104) { concluindo = true }
             } else Redondo("PAUSAR", Cores.destaque, Cores.sobre) { Sync.comandarCardio(context, "pausar") }
         }
@@ -277,8 +305,9 @@ fun TelaCardioCelular() {
         vista.keepScreenOn = true
         onDispose { vista.keepScreenOn = false }
     }
+    val semGps = Atividades.semGps(tipo)
     LaunchedEffect(Unit) {
-        ServicoCardioCelular.iniciar(context)
+        if (!semGps) ServicoCardioCelular.iniciar(context)
         val gps = context.getSystemService(LocationManager::class.java)
         while (true) {
             relogio = agora()
@@ -292,8 +321,11 @@ fun TelaCardioCelular() {
 
     Column(Modifier.fillMaxSize().padding(20.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         Text(Atividades.rotulo(tipo) + if (pausado) " • pausado" else "", color = Cores.suave, fontSize = 16.sp)
-        Painel(segundos, c.metros)
-        Box(
+        Painel(segundos, c.metros, semGps = semGps)
+        if (semGps) Box(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) {
+            Icon(painterResource(iconeDe(tipo)), null, Modifier.size(96.dp), tint = Cores.suave)
+        }
+        else Box(
             Modifier.fillMaxWidth().weight(1f).padding(vertical = 14.dp).background(Cores.cartao, RoundedCornerShape(18.dp)),
             contentAlignment = Alignment.Center,
         ) {
@@ -301,14 +333,14 @@ fun TelaCardioCelular() {
             DesenhoDaRota(pontos, Modifier.fillMaxSize().padding(24.dp))
             if (pontos.size < 2) Suave(if (gpsLigado) "Procurando o GPS. O caminho aparece ao andar." else "Ligue a localização do celular.")
         }
-        Suave(
+        if (!semGps) Suave(
             if (c.parciais.isNotEmpty()) "Último km em ${Ritmo.relogio(c.parciais.last())}"
             else if (c.metros < 100) "O ritmo aparece depois de 100 m" else "",
         )
         Spacer(Modifier.height(10.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(24.dp)) {
             if (pausado) {
-                Redondo("Continuar", Cores.botao, Color.White, 104) { c.continuar(context) }
+                Redondo("Continuar", Cores.botao, Cores.texto, 104) { c.continuar(context) }
                 Redondo("Concluir", Cores.destaque, Cores.sobre, 104) { concluindo = true }
             } else Redondo("PAUSAR", Cores.destaque, Cores.sobre) { c.pausar(context) }
         }
@@ -345,6 +377,6 @@ fun DesenhoDaRota(pontos: List<Rota.Ponto>, modifier: Modifier) {
         }
         drawPath(linha, cor, style = Stroke(5.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
         drawCircle(Color.Gray, 6.dp.toPx(), Offset(xy.first().first, xy.first().second))
-        drawCircle(Color.White, 7.dp.toPx(), Offset(xy.last().first, xy.last().second))
+        drawCircle(Color.LightGray, 7.dp.toPx(), Offset(xy.last().first, xy.last().second))
     }
 }

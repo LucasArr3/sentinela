@@ -80,7 +80,7 @@ fun TelaBoasVindas(semConta: () -> Unit, entrou: () -> Unit) {
             OutlinedButton(
                 onClick = { Conta.criando = false; Conta.telaAberta = true },
                 modifier = Modifier.fillMaxWidth().height(54.dp), shape = RoundedCornerShape(27.dp),
-            ) { Text("Já tenho conta", color = Color.White, fontSize = 16.sp) }
+            ) { Text("Já tenho conta", color = Cores.texto, fontSize = 16.sp) }
             TextButton(onClick = semConta) { Text("Usar sem conta", color = Cores.suave) }
         }
         Spacer(Modifier.height(18.dp))

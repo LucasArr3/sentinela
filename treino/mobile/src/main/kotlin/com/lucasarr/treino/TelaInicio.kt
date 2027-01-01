@@ -111,16 +111,17 @@ fun TelaInicio(irParaTreino: () -> Unit, irParaProgresso: () -> Unit, verRelogio
             Cartao(Modifier.clickable(onClick = irParaProgresso)) {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                     Text("$naSemana de $meta treinos", fontSize = 16.sp, fontWeight = FontWeight.Bold)
-                    if (seguidas > 0) Suave("🔥 $seguidas ${if (seguidas == 1) "semana" else "semanas"}")
+                    if (seguidas > 0) Suave("$seguidas ${if (seguidas == 1) "semana seguida" else "semanas seguidas"}")
                 }
                 LinearProgressIndicator(
                     progress = { (naSemana.toFloat() / meta).coerceIn(0f, 1f) },
                     modifier = Modifier.fillMaxWidth().height(8.dp), color = Cores.destaque, trackColor = Cores.botao,
                 )
-                // Três números sempre presentes e do mesmo tamanho.
-                Row(Modifier.fillMaxWidth()) {
+                // Três números sempre presentes e do mesmo tamanho; sem nada ainda, uma frase.
+                if (series.isEmpty() && km == 0.0) Suave("Nada registrado nesta semana ainda. Bora começar?")
+                else Row(Modifier.fillMaxWidth()) {
                     Quadro("${series.size}", "séries", Modifier.weight(1f))
-                    Quadro("${series.sumOf { it.cargaKg * it.reps }.toInt()}", "kg", Modifier.weight(1f))
+                    Quadro(milhar(series.sumOf { it.cargaKg * it.reps }), "kg", Modifier.weight(1f))
                     Quadro(numero(Math.round(km * 10) / 10.0), "km", Modifier.weight(1f))
                 }
                 if (dias.isNotEmpty() || km > 0) {
@@ -134,7 +135,7 @@ fun TelaInicio(irParaTreino: () -> Unit, irParaProgresso: () -> Unit, verRelogio
                     }
                 }
                 if (parados.isNotEmpty()) Suave("Sem treinar: " + parados.joinToString(" • ") { "${it.first.lowercase()} há ${it.second} dias" })
-                recordes.take(3).forEach { Text("🏆 $it", fontSize = 14.sp) }
+                recordes.take(3).forEach { Text("Recorde: $it", fontSize = 14.sp) }
             }
         }
         val passos = Saude.passos
@@ -211,7 +212,7 @@ fun ListaDeTreinos(d: Dados) {
                     Box(
                         Modifier.size(44.dp).background(if (t.letra == proxima) Cores.destaque else Cores.botao, RoundedCornerShape(12.dp)),
                         contentAlignment = Alignment.Center,
-                    ) { Text(t.letra, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold, color = if (t.letra == proxima) Cores.sobre else androidx.compose.ui.graphics.Color.White) }
+                    ) { Text(t.letra, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold, color = if (t.letra == proxima) Cores.sobre else Cores.texto) }
                     Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
                         Text(t.titulo, fontSize = 17.sp, fontWeight = FontWeight.Bold)
                         val concluido = naSemana[t.letra]

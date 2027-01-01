@@ -25,7 +25,6 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
@@ -80,7 +79,7 @@ private val nomes = listOf("Início", "Treino", "Progresso", "Perfil")
 private fun icones() = listOf(
     Icons.Filled.Home,
     ImageVector.vectorResource(com.lucasarr.treino.comum.R.drawable.ic_musculacao),
-    Icons.Filled.DateRange,
+    ImageVector.vectorResource(com.lucasarr.treino.comum.R.drawable.ic_grafico),
     Icons.Filled.Person,
 )
 
@@ -102,7 +101,7 @@ private fun App() {
     // Primeira abertura de quem ainda não tem nada no celular.
     var boasVindas by rememberSaveable { mutableStateOf(Repositorio.dados.fichas.isEmpty() && Conta.email == null) }
     if (boasVindas && !Conta.telaAberta) {
-        Surface(Modifier.fillMaxSize(), color = Cores.fundo, contentColor = Color.White) {
+        Surface(Modifier.fillMaxSize(), color = Cores.fundo, contentColor = Cores.texto) {
             Box(Modifier.systemBarsPadding()) {
                 TelaBoasVindas(semConta = { boasVindas = false }, entrou = {
                     boasVindas = false
@@ -114,7 +113,7 @@ private fun App() {
         return
     }
     if (montando && !Conta.telaAberta) {
-        Surface(Modifier.fillMaxSize(), color = Cores.fundo, contentColor = Color.White) {
+        Surface(Modifier.fillMaxSize(), color = Cores.fundo, contentColor = Cores.texto) {
             Box(Modifier.systemBarsPadding().imePadding()) { TelaMontar { montando = false } }
         }
         Aviso()
@@ -134,7 +133,7 @@ private fun App() {
         }
     }
     if (Conta.telaAberta) {
-        Surface(Modifier.fillMaxSize(), color = Cores.fundo, contentColor = Color.White) {
+        Surface(Modifier.fillMaxSize(), color = Cores.fundo, contentColor = Cores.texto) {
             Box(Modifier.systemBarsPadding().imePadding()) {
                 TelaConta {
                     Conta.telaAberta = false
@@ -147,49 +146,49 @@ private fun App() {
         return
     }
     if (!Repositorio.dados.ajustes.perfilFeito) {
-        Surface(Modifier.fillMaxSize(), color = Cores.fundo, contentColor = Color.White) {
+        Surface(Modifier.fillMaxSize(), color = Cores.fundo, contentColor = Cores.texto) {
             Box(Modifier.systemBarsPadding().imePadding()) { TelaSobreVoce() }
         }
         Aviso()
         return
     }
     Postagem.video?.let { edicao ->
-        Surface(Modifier.fillMaxSize(), color = Cores.fundo, contentColor = Color.White) {
+        Surface(Modifier.fillMaxSize(), color = Cores.fundo, contentColor = Cores.texto) {
             Box(Modifier.systemBarsPadding().imePadding()) { TelaVideo(edicao) { Postagem.video = null } }
         }
         Aviso()
         return
     }
     Postagem.editar?.let { edicao ->
-        Surface(Modifier.fillMaxSize(), color = Cores.fundo, contentColor = Color.White) {
+        Surface(Modifier.fillMaxSize(), color = Cores.fundo, contentColor = Cores.texto) {
             Box(Modifier.systemBarsPadding().imePadding()) { TelaEditor(edicao) { Postagem.editar = null } }
         }
         Aviso()
         return
     }
     Postagem.oferecer?.let { id ->
-        Surface(Modifier.fillMaxSize(), color = Cores.fundo, contentColor = Color.White) {
+        Surface(Modifier.fillMaxSize(), color = Cores.fundo, contentColor = Cores.texto) {
             Box(Modifier.systemBarsPadding().imePadding()) { TelaRegistrar(id) { Postagem.oferecer = null } }
         }
         Aviso()
         return
     }
     CardioCelular.preparando?.let { tipo ->
-        Surface(Modifier.fillMaxSize(), color = Cores.fundo, contentColor = Color.White) {
+        Surface(Modifier.fillMaxSize(), color = Cores.fundo, contentColor = Cores.texto) {
             Box(Modifier.systemBarsPadding()) { TelaPreparo(tipo) }
         }
         Aviso()
         return
     }
     if (remoto != null && !minimizado && CardioCelular.tipo == null) {
-        Surface(Modifier.fillMaxSize(), color = Cores.fundo, contentColor = Color.White) {
+        Surface(Modifier.fillMaxSize(), color = Cores.fundo, contentColor = Cores.texto) {
             Box(Modifier.systemBarsPadding()) { TelaEspelho(remoto) { minimizado = true } }
         }
         Aviso()
         return
     }
     if (CardioCelular.tipo != null) {
-        Surface(Modifier.fillMaxSize(), color = Cores.fundo, contentColor = Color.White) {
+        Surface(Modifier.fillMaxSize(), color = Cores.fundo, contentColor = Cores.texto) {
             Box(Modifier.systemBarsPadding()) { TelaCardioCelular() }
         }
         Aviso()

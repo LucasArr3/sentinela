@@ -129,14 +129,36 @@ enum class ModeloTela { FOCO, PLANILHA }
 
 /** Cores que o usuário pode escolher: a principal e a do descanso. */
 @Serializable
-enum class CorTema(val nome: String, val destaque: Long, val descanso: Long) {
-    VERDE("Verde", 0xFFB6F23C, 0xFF1E78FF),
-    AZUL("Azul", 0xFF3D8BFF, 0xFFB6F23C),
-    LARANJA("Laranja", 0xFFFFA24B, 0xFF1E78FF),
-    ROXO("Roxo", 0xFFB79CFF, 0xFF5EEAD4),
-    ROSA("Rosa", 0xFFFF86C0, 0xFF93C5FD),
-    AMARELO("Amarelo", 0xFFFFD84D, 0xFF60A5FA),
-    AZUL_FORTE("Azul forte", 0xFF0A5CFF, 0xFF0A5CFF),
+enum class CorTema(val nome: String, val destaque: Long) {
+    VERDE("Verde", 0xFFB6F23C),
+    AZUL("Azul", 0xFF3D8BFF),
+    LARANJA("Laranja", 0xFFFFA24B),
+    ROXO("Roxo", 0xFFB79CFF),
+    ROSA("Rosa", 0xFFFF86C0),
+    AMARELO("Amarelo", 0xFFFFD84D),
+    AZUL_FORTE("Azul forte", 0xFF0A5CFF),
+}
+
+/** Aparência do celular. */
+@Serializable
+enum class ModoDeTela(val nome: String) { CLARO("Claro"), ESCURO("Escuro"), AUTOMATICO("Automático") }
+
+/** As barras da academia; o peso de cada uma pode ser ajustado. */
+object TiposDeBarra {
+    const val RETA = "Reta"
+    const val MENOR = "Menor"
+    const val W = "W"
+    const val SMITH = "Smith"
+    const val SEM = "Sem barra"
+
+    val padrao = mapOf(RETA to 20.0, MENOR to 10.0, W to 8.0, SMITH to 15.0)
+
+    /** A barra que o nome do exercício sugere. */
+    fun doExercicio(nome: String) = when {
+        "smith" in nome.lowercase() -> SMITH
+        Regex("\\bw\\b").containsMatchIn(nome.lowercase()) -> W
+        else -> RETA
+    }
 }
 
 /** Os cardios que se gravam com GPS. */
@@ -223,11 +245,17 @@ data class Ajustes(
     val voz: String = Vozes.FEMININA,
     /** Ouvir a execução ao chegar em cada exercício: "nao", "resumido" ou "completo". */
     val zonasColoridas: Boolean = false,
+    val modoDeTela: ModoDeTela = ModoDeTela.ESCURO,
+    /** Pesos das barras e anilhas que existem na academia da pessoa. */
+    val barras: Map<String, Double> = TiposDeBarra.padrao,
+    val anilhas: List<Double> = Anilhas.disponiveis,
     /** Cor escolhida livremente, fora das prontas; vazio = usa [cor]. */
     val corLivre: Long? = null,
 ) {
     val corPrincipal: Long get() = corLivre ?: cor.destaque
-    val corDoDescanso: Long get() = corLivre ?: cor.descanso
+    /** O descanso segue a cor do app. */
+    val corDoDescanso: Long get() = corPrincipal
+    fun pesoDaBarra(tipo: String): Double = barras[tipo] ?: TiposDeBarra.padrao[tipo] ?: 0.0
 }
 
 /** O que a pessoa anotou sobre um treino ou cardio. O id é o da atividade; a foto fica só no celular. */

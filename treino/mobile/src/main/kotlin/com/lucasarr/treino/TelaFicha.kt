@@ -84,7 +84,7 @@ fun TelaFicha(letraInicial: String, aoVoltar: () -> Unit) {
     LazyColumn(Modifier.fillMaxSize().padding(horizontal = 14.dp), state = rolagem, verticalArrangement = Arrangement.spacedBy(6.dp)) {
         item {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                TextButton(onClick = aoVoltar) { Text("‹", fontSize = 30.sp) }
+                Voltar(aoVoltar)
                 Text(treino.titulo, Modifier.weight(1f), fontSize = 21.sp, fontWeight = FontWeight.ExtraBold, maxLines = 2)
                 Box {
                     TextButton(onClick = { menuTreino = true }, modifier = Modifier.semantics { contentDescription = "Opções do treino" }) {
@@ -261,6 +261,6 @@ private fun Letra(texto: String, marcada: Boolean, modifier: Modifier, aoTocar: 
         texto,
         modifier.background(if (marcada) Cores.destaque else Cores.cartao, RoundedCornerShape(12.dp))
             .clickable(onClick = aoTocar).padding(vertical = 10.dp),
-        color = if (marcada) Cores.sobre else Color.White, textAlign = TextAlign.Center, fontWeight = FontWeight.ExtraBold, fontSize = 17.sp,
+        color = if (marcada) Cores.sobre else Cores.texto, textAlign = TextAlign.Center, fontWeight = FontWeight.ExtraBold, fontSize = 17.sp,
     )
 }
