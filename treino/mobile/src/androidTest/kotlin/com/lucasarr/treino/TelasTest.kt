@@ -295,7 +295,7 @@ class TelasTest {
                     tocar("Voltar")
                     Thread.sleep(900)
                 }
-                if (secao != "Relógio") tocar("‹")
+                if (secao != "Relógio") desc("Voltar").click(); Thread.sleep(700)
                 Thread.sleep(700)
             }
             tocar("Tela de descanso")
