@@ -349,7 +349,7 @@ private fun Numeros(d: Dados, sessao: Sessao) {
         "${milhar(r.volumeKg)} kg",
         vivo?.fc?.let { "♥ $it" },
     )
-    Text(partes.joinToString(" • "), color = Cores.suave, fontSize = 13.sp, maxLines = 1)
+    Text(partes.joinToString(" • "), color = Cores.suave, fontSize = 13.sp, maxLines = 2)
 }
 
 /** Um traço por exercício: o atual é comprido, os feitos ficam na cor do app. */
@@ -642,15 +642,16 @@ private fun Miniatura(id: String) {
 private fun ModeloPlanilha(d: Dados, sessao: Sessao, ex: Exercicio, feitas: List<Serie>, aoConcluir: (Int, Double, Int) -> Unit) {
     val foco = LocalFocusManager.current
     val linhas = maxOf(Regras.previstas(sessao, ex), feitas.maxOfOrNull { it.numero } ?: 0)
+    if (!ex.emSegundos && d.treinos.firstOrNull { it.letra == sessao.letra }?.exercicios?.firstOrNull()?.id == ex.id) {
+        Suave("Aq = aquecimento leve, opcional.")
+    }
     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-        Suave("Série", Modifier.width(34.dp))
+        // "Nº" cabe na coluna mesmo com a letra grande do celular.
+        Suave("Nº", Modifier.width(34.dp))
         Suave("Anterior", Modifier.weight(1f))
         Suave("kg", Modifier.width(66.dp))
         Suave(if (ex.emSegundos) "Seg." else "Reps", Modifier.width(66.dp))
         Spacer(Modifier.width(44.dp))
-    }
-    if (!ex.emSegundos && d.treinos.firstOrNull { it.letra == sessao.letra }?.exercicios?.firstOrNull()?.id == ex.id) {
-        Suave("Aq = aquecimento leve, opcional.")
     }
     var extrasAquecer by rememberSaveable(sessao.id, ex.id) { mutableIntStateOf(0) }
     val aquecidas = Regras.aquecimentos(d, sessao.id, ex.id)
