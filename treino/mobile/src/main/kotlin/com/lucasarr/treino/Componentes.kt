@@ -186,7 +186,7 @@ fun Cartao(modifier: Modifier = Modifier, conteudo: @Composable ColumnScope.() -
     Card(
         modifier = modifier.fillMaxWidth(),
         shape = RoundedCornerShape(18.dp),
-        colors = CardDefaults.cardColors(containerColor = Cores.cartao),
+        colors = CardDefaults.cardColors(containerColor = Cores.cartao, contentColor = Cores.texto),
         border = BorderStroke(1.dp, Cores.borda),
     ) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp), content = conteudo)
