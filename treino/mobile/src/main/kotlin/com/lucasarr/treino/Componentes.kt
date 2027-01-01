@@ -1,5 +1,7 @@
 package com.lucasarr.treino
 
+import androidx.compose.ui.window.DialogWindowProvider
+import androidx.core.view.WindowCompat
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.size
@@ -123,6 +125,23 @@ fun Tema(conteudo: @Composable () -> Unit) {
     }
 }
 
+/** As janelas têm a própria barra do sistema: pinta da cor certa. */
+@Composable
+fun BarrasDaJanela(cor: Color) {
+    val vista = LocalView.current
+    val claro = Cores.claro
+    SideEffect {
+        val janela = generateSequence<Any>(vista) { (it as? android.view.View)?.parent }
+            .filterIsInstance<DialogWindowProvider>().firstOrNull()?.window ?: return@SideEffect
+        janela.navigationBarColor = cor.toArgb()
+        if (android.os.Build.VERSION.SDK_INT >= 29) janela.isNavigationBarContrastEnforced = false
+        WindowCompat.getInsetsController(janela, janela.decorView).apply {
+            isAppearanceLightNavigationBars = claro
+            isAppearanceLightStatusBars = claro
+        }
+    }
+}
+
 /** Janela que sobe de baixo: título, conteúdo e botões grandes, fáceis de acertar. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -140,6 +159,7 @@ fun Folha(
         containerColor = Cores.cartao,
         contentColor = Cores.texto,
     ) {
+        BarrasDaJanela(Cores.cartao)
         Column(Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             titulo?.let { Text(it, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold) }
             Column(

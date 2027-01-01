@@ -50,6 +50,7 @@ private fun altura(kg: Double) = (34 + 70 * (kg / 25).coerceIn(0.0, 1.0)).dp
 @Composable
 fun TelaCheia(aoFechar: () -> Unit, conteudo: @Composable () -> Unit) {
     Dialog(aoFechar, DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
+        BarrasDaJanela(Cores.fundo)
         Surface(Modifier.fillMaxSize(), color = Cores.fundo, contentColor = Cores.texto) {
             Box(Modifier.systemBarsPadding()) { conteudo() }
         }

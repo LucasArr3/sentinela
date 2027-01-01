@@ -128,7 +128,13 @@ class TelasTest {
             tocar("Concluir série 1")
             foto("05-descanso")
             tocar("Pular")
-            if (aparelho.wait(Until.findObject(By.text("Opções ⋮")), 1500) == null) rolar()
+            repeat(4) {
+                if (aparelho.wait(Until.findObject(By.text("Opções ⋮")), 1500) == null) {
+                    // A lista do treino fica acima dos botões de baixo.
+                    val x = aparelho.displayWidth / 2
+                    aparelho.swipe(x, aparelho.displayHeight * 58 / 100, x, aparelho.displayHeight * 28 / 100, 50)
+                }
+            }
             tocar("Opções ⋮")
             tocar("Somar anilhas")
             tocar("Reta")
@@ -140,7 +146,7 @@ class TelasTest {
             tocar("Pronto")
             desc("Voltar").click()
             Thread.sleep(700)
-            tocar("▴ Ver todos os exercícios")
+            tocar("Todos ▾")
             foto("06d-todos")
             repeat(4) { if (aparelho.wait(Until.findObject(By.text("+ Adicionar exercício")), 1500) == null) rolar() }
             tocar("+ Adicionar exercício")
@@ -194,7 +200,7 @@ class TelasTest {
             tocar("Pernas")
             tocar("Iniciar")
             foto("16b-claro-treino")
-            tocar("▴ Ver todos os exercícios")
+            tocar("Todos ▾")
             foto("16c-claro-todos")
             tocar("▾ Voltar ao exercício")
             tocar("⋯")

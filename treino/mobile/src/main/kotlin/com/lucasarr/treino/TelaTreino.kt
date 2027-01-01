@@ -202,7 +202,13 @@ private fun TreinoAberto(d: Dados, sessao: Sessao) {
                     aberto = it.id
                 }
             }
-            Pontos(ordem, atual.id, ::completo) { aberto = it }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Pontos(ordem, atual.id, ::completo, Modifier.weight(1f)) { aberto = it }
+                Text(
+                    "Todos ▾", Modifier.clickable { foco.clearFocus(); todos = true }.padding(horizontal = 16.dp, vertical = 8.dp),
+                    color = Cores.suave, fontSize = 13.sp, fontWeight = FontWeight.Bold,
+                )
+            }
             var arrasto by remember { mutableFloatStateOf(0f) }
             key(atual.id) {
                 Pagina(
@@ -228,7 +234,8 @@ private fun TreinoAberto(d: Dados, sessao: Sessao) {
                 )
             }
             val falta = (1..Regras.previstas(sessao, atual)).firstOrNull { n -> feitas.none { it.exercicioId == atual.id && it.numero == n } }
-            Column(Modifier.fillMaxWidth().padding(horizontal = 14.dp)) {
+            // No descanso o botão sai de cena, para sobrar espaço para as séries.
+            if (!descansando()) Box(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 6.dp)) {
                 when {
                     falta != null && !atual.emSegundos -> BotaoGrande("Concluir série $falta") {
                         foco.clearFocus()
@@ -237,9 +244,6 @@ private fun TreinoAberto(d: Dados, sessao: Sessao) {
                     }
                     falta == null && ordem.all(::completo) -> BotaoGrande("Concluir treino") { concluir = true }
                     falta == null -> BotaoGrande("Próximo exercício") { proximo(atual)?.let { aberto = it } }
-                }
-                TextButton(onClick = { foco.clearFocus(); todos = true }, modifier = Modifier.fillMaxWidth()) {
-                    Text("▴ Ver todos os exercícios", color = Cores.suave)
                 }
             }
         } else {
@@ -284,6 +288,20 @@ private fun TreinoAberto(d: Dados, sessao: Sessao) {
     }
 }
 
+/** Há um descanso correndo agora. */
+@Composable
+private fun descansando(): Boolean {
+    val fim = Descanso.fim
+    var relogio by remember(fim) { mutableLongStateOf(agora()) }
+    LaunchedEffect(fim) {
+        while (relogio < fim) {
+            delay(300)
+            relogio = agora()
+        }
+    }
+    return relogio < fim
+}
+
 /** Tempo, séries e volume numa linha; batimentos quando o relógio manda. */
 @Composable
 private fun Numeros(d: Dados, sessao: Sessao) {
@@ -308,8 +326,8 @@ private fun Numeros(d: Dados, sessao: Sessao) {
 
 /** Um traço por exercício: o atual é comprido, os feitos ficam na cor do app. */
 @Composable
-private fun Pontos(ordem: List<Exercicio>, atual: String, completo: (Exercicio) -> Boolean, ir: (String) -> Unit) {
-    Row(Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterHorizontally)) {
+private fun Pontos(ordem: List<Exercicio>, atual: String, completo: (Exercicio) -> Boolean, modifier: Modifier, ir: (String) -> Unit) {
+    Row(modifier.padding(start = 18.dp, top = 6.dp, bottom = 6.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
         ordem.forEach { ex ->
             val cor = if (ex.id == atual) Cores.destaque else if (completo(ex)) Cores.destaque.copy(alpha = 0.45f) else Cores.botao
             Box(Modifier.width(if (ex.id == atual) 22.dp else 8.dp).height(14.dp).clickable { ir(ex.id) }, contentAlignment = Alignment.Center) {
@@ -358,10 +376,10 @@ private fun Pagina(
 
     Column(modifier.verticalScroll(rememberScrollState()).padding(horizontal = 14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         if (guia != null) Box(
-            Modifier.fillMaxWidth().height(190.dp).background(Cores.cartao, RoundedCornerShape(22.dp)).border(1.dp, Cores.borda, RoundedCornerShape(22.dp)),
+            Modifier.fillMaxWidth().height(156.dp).background(Cores.cartao, RoundedCornerShape(22.dp)).border(1.dp, Cores.borda, RoundedCornerShape(22.dp)),
             contentAlignment = Alignment.Center,
         ) {
-            Box(Modifier.size(182.dp).clickable { comoFazer = true }) { Animacao(guia.desenho, quadrado = true) }
+            Box(Modifier.size(150.dp).clickable { comoFazer = true }) { Animacao(guia.desenho, quadrado = true) }
             Etiqueta("Como fazer", Modifier.align(Alignment.TopEnd).padding(10.dp)) { comoFazer = true }
             if (historico.isNotEmpty()) Etiqueta("Evolução", Modifier.align(Alignment.TopStart).padding(10.dp)) { evolucao = true }
         }
