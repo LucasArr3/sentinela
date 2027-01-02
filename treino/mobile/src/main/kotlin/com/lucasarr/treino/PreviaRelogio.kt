@@ -58,6 +58,7 @@ fun TelaDescansoRelogio(voltar: () -> Unit) {
         HorizontalDivider(color = Cores.borda)
 
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            CorDoRelogio()
             Secao("Estilos")
             EstiloDescanso.entries.chunked(3).forEach { trio ->
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
@@ -109,5 +110,35 @@ private fun Miniatura(estilo: EstiloDescanso, a: Ajustes, novo: Boolean, lado: D
             .border(2.dp, if (escolhido) Cores.destaque else Cores.botao, CircleShape),
     ) {
         drawIntoCanvas { DesenhoDescanso.pintar(it.nativeCanvas, size.minDimension, tela, a, figura) }
+    }
+}
+
+/** O anel e o relógio do descanso, e as telas de cardio, podem ter uma cor só deles. */
+@Composable
+fun CorDoRelogio() {
+    val a = Repositorio.dados.ajustes
+    var nova by remember { mutableStateOf(false) }
+    // O azul que o relógio usava vem primeiro.
+    val prontas = listOf("Azul" to 0xFF1E78FF) + CorTema.entries.filter { it != CorTema.AZUL && it != CorTema.AZUL_FORTE }.map { it.nome to it.destaque }
+    val propria = a.corRelogio != null && prontas.none { it.second == a.corRelogio }
+    fun escolher(cor: Long?) = Acoes.ajustar { it.copy(corRelogio = cor) }
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Suave("Cor do descanso e do cardio no relógio")
+        Seletor(listOf(true to "Igual ao app", false to "Outra"), a.corRelogio == null) { igual ->
+            if (igual) escolher(null) else if (a.corRelogio == null) escolher(prontas.first().second)
+        }
+        if (a.corRelogio != null) (prontas.map { it as Pair<String, Long>? } + null).chunked(4).forEach { fileira ->
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                fileira.forEach { item ->
+                    if (item == null) Bolinha(if (propria) Color(a.corRelogio!!) else Cores.botao, "Outra cor no relógio", propria, "+") { nova = true }
+                    else Bolinha(Color(item.second), "${item.first} no relógio", a.corRelogio == item.second) { escolher(item.second) }
+                }
+                repeat(4 - fileira.size) { Spacer(Modifier.size(44.dp)) }
+            }
+        }
+    }
+    if (nova) EscolherCor(a.corDoDescanso, { nova = false }) { cor ->
+        escolher(cor)
+        nova = false
     }
 }

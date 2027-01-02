@@ -28,3 +28,11 @@ class AquecimentoTest {
         assertEquals(0.0, Regras.cargaDeAquecimento(0.0))
     }
 }
+
+class CorDoRelogioTest {
+    @Test fun semEscolhaSegueOApp() {
+        val a = Ajustes(cor = CorTema.VERDE)
+        assertEquals(a.corPrincipal, a.corDoDescanso)
+        assertEquals(0xFF1E78FF, a.copy(corRelogio = 0xFF1E78FF).corDoDescanso)
+    }
+}

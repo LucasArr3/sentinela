@@ -246,6 +246,8 @@ data class Ajustes(
     /** Ouvir a execução ao chegar em cada exercício: "nao", "resumido" ou "completo". */
     val zonasColoridas: Boolean = false,
     val modoDeTela: ModoDeTela = ModoDeTela.ESCURO,
+    /** Vazio = o relógio usa a mesma cor do app. */
+    val corRelogio: Long? = null,
     /** Pesos das barras e anilhas que existem na academia da pessoa. */
     val barras: Map<String, Double> = TiposDeBarra.padrao,
     val anilhas: List<Double> = Anilhas.disponiveis,
@@ -254,7 +256,8 @@ data class Ajustes(
 ) {
     val corPrincipal: Long get() = corLivre ?: cor.destaque
     /** O descanso segue a cor do app. */
-    val corDoDescanso: Long get() = corPrincipal
+    /** Cor do descanso e do cardio no relógio: a escolhida só para ele, ou a do app. */
+    val corDoDescanso: Long get() = corRelogio ?: corPrincipal
     fun pesoDaBarra(tipo: String): Double = barras[tipo] ?: TiposDeBarra.padrao[tipo] ?: 0.0
 }
 

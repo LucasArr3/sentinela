@@ -191,7 +191,7 @@ fun TelaPerfil() {
                 "Aparência" -> Cartao {
                     Suave("Modo da tela (o relógio fica sempre escuro)")
                         Seletor(ModoDeTela.entries.map { it to it.nome }, ajustes.modoDeTela) { m -> Acoes.ajustar { it.copy(modoDeTela = m) } }
-                        Suave("Cor (vale também no relógio)")
+                        Suave("Cor do app (o relógio pode ter outra, em Perfil → Relógio)")
                     CorTema.entries.chunked(4).forEach { fileira ->
                         Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), horizontalArrangement = Arrangement.SpaceBetween) {
                             fileira.forEach { c ->
@@ -207,6 +207,8 @@ fun TelaPerfil() {
                 }
                 "Relógio" -> Cartao {
                     Linha("Tela de descanso", "${ajustes.estiloDescanso.nome} ›") { visual = true }
+                    Divisor()
+                    CorDoRelogio()
                     Divisor()
                     Suave("Hora no relógio")
                     Seletor(HoraNoRelogio.entries.map { it to it.nome }, ajustes.horaNoRelogio) { h ->
