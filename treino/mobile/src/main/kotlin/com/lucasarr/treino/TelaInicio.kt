@@ -248,13 +248,13 @@ fun ListaDeTreinos(d: Dados) {
                     )
                 }
                 if (expandido) {
-                    if (t.exercicios.isNotEmpty()) {
-                        Suave("Toque num exercício para ver como fazer.")
-                        TabelaExercicios(t.exercicios) { ver = it }
-                    }
                     if (t.exercicios.isNotEmpty()) BotaoGrande("Iniciar") {
                         Acoes.iniciar(t.letra)
                         Sync.abrirNoOutro(context)
+                    }
+                    if (t.exercicios.isNotEmpty()) {
+                        Suave("Toque num exercício para ver como fazer.")
+                        TabelaExercicios(t.exercicios) { ver = it }
                     }
                     Row(Modifier.fillMaxWidth()) {
                         TextButton(onClick = { mobilidade = t.letra }, modifier = Modifier.weight(1f)) { Text("Mobilidade", color = Cores.suave) }
