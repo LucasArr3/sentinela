@@ -15,7 +15,7 @@ Lista única do que falta, em ordem. Atualizada a cada rodada de mudanças.
 - [ ] Início do relógio com favoritos, somar anilhas e dica pelo sono
 - [ ] Remo no relógio: livre e em séries (vibração com a tela apagada)
 - [ ] Testar no aparelho: lista antes do exercício, aquecimento, mobilidade e atividades no início
-- [ ] Testar no aparelho: visual de vidro, agenda dos próximos dias e cor do relógio (o relógio precisa ser atualizado)
+- [ ] Testar no aparelho: três estilos (Neon, Limpo, Energia), próximos dias com plantão e cor do relógio (o relógio precisa ser atualizado)
 - [ ] Mobilidade: desenhos dos movimentos e versão no relógio
 - [ ] Testar no aparelho: aquecimento com metade do peso, mobilidade guiada e tela única ao concluir
 - [ ] Testar no aparelho: tela de treino nova, barra com anilhas, modo claro, cardios sem GPS no celular
