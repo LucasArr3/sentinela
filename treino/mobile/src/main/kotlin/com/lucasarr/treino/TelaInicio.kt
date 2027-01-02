@@ -82,12 +82,12 @@ fun TelaInicio(irParaTreino: () -> Unit, irParaProgresso: () -> Unit, verRelogio
     val recordes = Panorama.recordes(d, hoje(), ::diaDe)
 
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Row(Modifier.padding(top = 16.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-            Avatar(48)
-            Column(Modifier.padding(start = 12.dp)) {
-                Text(if (d.ajustes.nome.isBlank()) "Olá" else "Olá, ${d.ajustes.nome}", fontSize = 21.sp, fontWeight = FontWeight.Bold, maxLines = 1)
-                Suave(hojeEmTexto(d))
+        Row(Modifier.padding(top = 18.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f).padding(end = 12.dp)) {
+                Text(hojeEmTexto(d).replaceFirstChar { it.uppercase() }, color = Cores.suave, fontSize = 13.sp)
+                Text(if (d.ajustes.nome.isBlank()) "Olá, bom treino" else "Olá, ${d.ajustes.nome}", fontSize = 24.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1)
             }
+            Avatar(42)
         }
         androidx.compose.runtime.LaunchedEffect(Unit) { Atualizacao.verificar(context) }
         Atualizacao.nova?.let {
@@ -96,29 +96,31 @@ fun TelaInicio(irParaTreino: () -> Unit, irParaProgresso: () -> Unit, verRelogio
                 BotaoMenor(if (Atualizacao.baixando) "Baixando… ${Atualizacao.progresso}%" else "Atualizar agora", Modifier.fillMaxWidth()) { Atualizacao.instalar(context) }
             }
         }
-        Cartao(destacado = true) {
+        Column(Modifier.fillMaxWidth().heroi().padding(20.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             val dePlantao = d.ajustes.plantaoDia?.let { Escala.ehPlantao(hoje(), it) } == true
-            Suave(if (aberta != null) "Treino em andamento" else if (dePlantao) "Plantão hoje: fica para amanhã" else "Próximo treino")
-            Text(treino.titulo, fontSize = 28.sp, lineHeight = 32.sp, fontWeight = FontWeight.ExtraBold)
-            Suave("Treino $letra • ${treino.exercicios.size} exercícios • cerca de ${Grupos.minutos(treino)} min")
-            if (aberta == null && treino.exercicios.isEmpty()) BotaoGrande("Adicionar exercícios") { irParaTreino() }
-            else BotaoGrande(if (aberta != null) "Continuar" else "Iniciar") {
+            val quando = if (aberta != null) "em andamento" else if (dePlantao) "plantão hoje" else if (agendaDe(d).first().letra == letra) "hoje" else "próximo"
+            Text("TREINO $letra • ${quando.uppercase()}", color = Cores.heroRotulo, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.2.sp)
+            Text(treino.titulo, color = Cores.heroTexto, fontSize = 28.sp, lineHeight = 32.sp, fontWeight = FontWeight.ExtraBold)
+            Text("${treino.exercicios.size} exercícios • ${Grupos.minutos(treino)} min", color = Cores.heroSuave, fontSize = 13.sp)
+            Spacer(Modifier.height(10.dp))
+            if (aberta == null && treino.exercicios.isEmpty()) BotaoGrande("Adicionar exercícios", noHeroi = true) { irParaTreino() }
+            else BotaoGrande(if (aberta != null) "Continuar" else "Iniciar", noHeroi = true) {
                 if (aberta == null) {
                     Acoes.iniciar(letra)
                     Sync.abrirNoOutro(context)
                 }
                 irParaTreino()
             }
-            Panorama.dicaDoSono(Saude.sonoMinutos)?.let { Text(it, fontSize = 14.sp, color = Cores.alerta) }
-            AvisoSemanas(d)
+            Panorama.dicaDoSono(Saude.sonoMinutos)?.let { Text(it, fontSize = 13.sp, color = Cores.heroSuave) }
+            AvisoSemanas(d, Cores.heroSuave)
         }
         Sync.cardioRemoto?.let {
             Cartao(Modifier.clickable(onClick = verRelogio)) {
                 Text("${Atividades.rotulo(it.tipo)} em andamento no relógio ›", fontWeight = FontWeight.Bold)
             }
         }
-        Bloco("Próximos dias") { FaixaDaAgenda(d) { irParaTreino() } }
-        Bloco("Atividades") { AtalhosAtividades(irParaTreino) }
+        Box(Modifier.padding(top = 6.dp)) { FaixaDaAgenda(d) { irParaTreino() } }
+        AtalhosAtividades(irParaTreino)
         Bloco("Esta semana") {
             Cartao(Modifier.clickable(onClick = irParaProgresso)) {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
@@ -127,7 +129,7 @@ fun TelaInicio(irParaTreino: () -> Unit, irParaProgresso: () -> Unit, verRelogio
                 }
                 LinearProgressIndicator(
                     progress = { (naSemana.toFloat() / meta).coerceIn(0f, 1f) },
-                    modifier = Modifier.fillMaxWidth().height(8.dp), color = Cores.destaque, trackColor = Cores.botao,
+                    modifier = Modifier.fillMaxWidth().height(8.dp), color = Cores.primaria, trackColor = Cores.botao,
                 )
                 // Três números sempre presentes e do mesmo tamanho; sem nada ainda, uma frase.
                 if (atividades == 0) Suave("Nada registrado nesta semana ainda. Bora começar?")
@@ -216,44 +218,50 @@ fun ListaDeTreinos(d: Dados) {
     }
     val feitos = concluidos(d)
     val naSemana = Regras.feitosNaSemana(d.sessoes, hoje(), ::diaDe)
+    val agenda = agendaDe(d)
     LazyColumn(Modifier.fillMaxSize().padding(horizontal = 14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         item {
             Spacer(Modifier.height(12.dp))
             Titulo("Treinos")
         }
-        if (d.fichas.isNotEmpty()) item {
-            FaixaDaAgenda(d) { aberto = it }
-            Suave("Se faltar um dia, o treino passa para o próximo. P é plantão.", Modifier.padding(top = 6.dp))
-        }
         items(d.fichas, key = { it.letra }) { t ->
             val expandido = aberto == t.letra
             val ultimo = feitos.firstOrNull { it.letra == t.letra }
             val concluido = naSemana[t.letra]
-            CartaoTreino(destacado = t.letra == proxima) {
-                Row(Modifier.fillMaxWidth().clickable { aberto = if (expandido) null else t.letra }, verticalAlignment = Alignment.CenterVertically) {
-                    SeloDoTreino(t.letra, destacado = t.letra == proxima, feito = concluido != null)
-                    Column(Modifier.weight(1f).padding(start = 14.dp, end = 8.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                        Text(t.titulo, fontSize = 17.sp, lineHeight = 21.sp, fontWeight = FontWeight.Bold, maxLines = 2)
-                        Text("${t.exercicios.size} exercícios • ${Grupos.minutos(t)} min", color = Cores.suave, fontSize = 13.sp, maxLines = 1)
-                        // Só diz alguma coisa quando há o que dizer.
-                        when {
-                            concluido != null -> Text("Concluído em ${dataCurta(diaDe(concluido))}", color = Cores.destaque, fontSize = 12.sp, fontWeight = FontWeight.Bold)
-                            t.letra == proxima -> Text("Próximo treino", color = Cores.destaque, fontSize = 12.sp, fontWeight = FontWeight.Bold)
-                            ultimo != null -> Text("Último: ${dataCurta(diaDe(ultimo.inicio))}", color = Cores.suave, fontSize = 12.sp)
-                        }
+            val daVez = t.letra == proxima
+            val quando = agenda.firstOrNull { it.letra == t.letra && !it.feito }?.dia
+            val corTexto = if (daVez) Cores.heroTexto else Cores.texto
+            val corSuave = if (daVez) Cores.heroSuave else Cores.suave
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Row(
+                    Modifier.fillMaxWidth().then(if (daVez) Modifier.heroi(22.dp) else Modifier.vidro(RoundedCornerShape(22.dp)))
+                        .clickable { aberto = if (expandido) null else t.letra }.padding(14.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    SeloDoTreino(t.letra, destacado = daVez, feito = concluido != null)
+                    Column(Modifier.weight(1f).padding(start = 12.dp, end = 8.dp)) {
+                        Text(t.titulo, color = corTexto, fontSize = 15.sp, lineHeight = 19.sp, fontWeight = FontWeight.Bold, maxLines = 2)
+                        Text("${t.exercicios.size} exercícios • ${Grupos.minutos(t)} min", color = corSuave, fontSize = 12.sp, maxLines = 1)
                     }
+                    Text(
+                        when {
+                            concluido != null -> "Feito ${dataCurta(diaDe(concluido))}"
+                            quando != null -> nomeDoDia(quando)
+                            else -> ultimo?.let { dataCurta(diaDe(it.inicio)) }.orEmpty()
+                        },
+                        color = corSuave, fontSize = 11.sp, fontWeight = FontWeight.Bold, maxLines = 1,
+                    )
                     Icon(
                         painterResource(com.lucasarr.treino.comum.R.drawable.ic_seta), if (expandido) "Recolher" else "Mostrar exercícios",
-                        Modifier.size(24.dp).rotate(if (expandido) 180f else 0f), tint = Cores.suave,
+                        Modifier.padding(start = 6.dp).size(20.dp).rotate(if (expandido) 180f else 0f), tint = corSuave,
                     )
                 }
-                if (expandido) {
-                    if (t.exercicios.isNotEmpty()) BotaoGrande("Iniciar") {
-                        Acoes.iniciar(t.letra)
-                        Sync.abrirNoOutro(context)
-                    }
+                if (expandido) Cartao {
                     if (t.exercicios.isNotEmpty()) {
-                        Suave("Toque num exercício para ver como fazer.")
+                        BotaoGrande("Iniciar") {
+                            Acoes.iniciar(t.letra)
+                            Sync.abrirNoOutro(context)
+                        }
                         TabelaExercicios(t.exercicios) { ver = it }
                     }
                     Row(Modifier.fillMaxWidth()) {
@@ -272,31 +280,28 @@ fun ListaDeTreinos(d: Dados) {
     mobilidade?.let { letra -> d.treinos.firstOrNull { it.letra == letra }?.let { FolhaMobilidade(it, { mobilidade = null }) } }
 }
 
-/** Cartão com um leve brilho de vidro; o próximo treino ganha a cor do app. */
-@Composable
-private fun CartaoTreino(destacado: Boolean, conteudo: @Composable ColumnScope.() -> Unit) {
-    val forma = RoundedCornerShape(22.dp)
-    val brilho = if (destacado) Cores.destaque.copy(alpha = 0.16f) else Cores.texto.copy(alpha = 0.04f)
-    val borda = if (destacado) Cores.destaque.copy(alpha = 0.7f) else Cores.borda
-    Column(
-        Modifier.fillMaxWidth().background(Cores.cartao, forma)
-            .background(Brush.verticalGradient(listOf(brilho, Color.Transparent), endY = 260f), forma)
-            .border(1.dp, borda, forma).padding(14.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp), content = conteudo,
-    )
+private fun nomeDoDia(dia: Long): String = when (dia - hoje()) {
+    0L -> "Hoje"
+    1L -> "Amanhã"
+    else -> listOf("Domingo", "Segunda", "Terça", "Quarta", "Quinta", "Sexta", "Sábado")[Math.floorMod(dia + 4, 7L).toInt()]
 }
 
 /** A letra do treino; concluído na semana vira um visto dentro de um anel. */
 @Composable
 private fun SeloDoTreino(letra: String, destacado: Boolean, feito: Boolean) {
-    val fundo = if (destacado && !feito) Cores.destaque else Cores.botao
+    val fundo = when {
+        feito -> Color.Transparent
+        !destacado -> Cores.botao
+        Cores.energia -> Color.White.copy(alpha = 0.25f)
+        else -> Cores.primaria
+    }
+    val traco = if (destacado && (Cores.energia || Cores.neon && Cores.claro)) Cores.heroTexto else Cores.destaque
     Box(
-        Modifier.size(48.dp).background(fundo, CircleShape)
-            .then(if (feito) Modifier.border(2.dp, Cores.destaque, CircleShape) else Modifier),
+        Modifier.size(44.dp).background(fundo, CircleShape).then(if (feito) Modifier.border(2.dp, traco, CircleShape) else Modifier),
         contentAlignment = Alignment.Center,
     ) {
-        if (feito) Icon(painterResource(com.lucasarr.treino.comum.R.drawable.ic_feito), "Concluído", Modifier.size(26.dp), tint = Cores.destaque)
-        else Text(letra, fontSize = 19.sp, fontWeight = FontWeight.ExtraBold, color = if (destacado) Cores.sobre else Cores.texto)
+        if (feito) Icon(painterResource(com.lucasarr.treino.comum.R.drawable.ic_feito), "Concluído", Modifier.size(24.dp), tint = traco)
+        else Text(letra, fontSize = 18.sp, fontWeight = FontWeight.ExtraBold, color = if (!destacado) Cores.texto else if (Cores.energia) Cores.heroTexto else Cores.sobrePrimaria)
     }
 }
 

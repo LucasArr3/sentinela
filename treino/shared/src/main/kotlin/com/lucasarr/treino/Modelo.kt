@@ -127,6 +127,9 @@ data class Peso(
 @Serializable
 enum class ModeloTela { FOCO, PLANILHA }
 
+/** O jeito do app no celular; a cor é escolhida à parte. */
+enum class EstiloVisual(val nome: String) { NEON("Neon"), LIMPO("Limpo"), ENERGIA("Energia") }
+
 /** Cores que o usuário pode escolher: a principal e a do descanso. */
 @Serializable
 enum class CorTema(val nome: String, val destaque: Long) {
@@ -247,6 +250,7 @@ data class Ajustes(
     val zonasColoridas: Boolean = false,
     val modoDeTela: ModoDeTela = ModoDeTela.ESCURO,
     /** Vazio = o relógio usa a mesma cor do app. */
+    val estilo: EstiloVisual = EstiloVisual.NEON,
     val corRelogio: Long? = null,
     /** Pesos das barras e anilhas que existem na academia da pessoa. */
     val barras: Map<String, Double> = TiposDeBarra.padrao,

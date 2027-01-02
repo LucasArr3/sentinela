@@ -92,14 +92,14 @@ fun TelaTreino() {
 }
 
 @Composable
-fun AvisoSemanas(d: Dados) {
+fun AvisoSemanas(d: Dados, cor: androidx.compose.ui.graphics.Color = Cores.alerta) {
     val primeiro = d.sessoes.filter { !it.apagada && it.fim != null }.minOfOrNull { it.inicio }
     val inicio = d.ajustes.inicioPrograma ?: primeiro?.let(::diaDe)
     val semana = Regras.semana(hoje(), inicio)
     if (semana > 4) return
     Text(
         "Semana $semana de 4 • deixe 2 repetições sobrando",
-        Modifier.fillMaxWidth(), color = Cores.alerta, fontSize = 13.sp, textAlign = TextAlign.Center,
+        Modifier.fillMaxWidth(), color = cor, fontSize = 12.sp, textAlign = TextAlign.Center,
     )
 }
 

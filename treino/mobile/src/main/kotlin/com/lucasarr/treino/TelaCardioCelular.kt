@@ -74,28 +74,26 @@ fun AtalhosAtividades(musculacao: () -> Unit) {
     @Composable
     fun Atalho(nome: String, icone: Int?, sinal: String, modifier: Modifier, aoTocar: () -> Unit) {
         Column(
-            modifier.clip(RoundedCornerShape(20.dp)).clickable(onClick = aoTocar).vidro(RoundedCornerShape(20.dp)).padding(vertical = 12.dp),
+            modifier.clip(RoundedCornerShape(18.dp)).clickable(onClick = aoTocar),
             horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(5.dp),
         ) {
-            if (icone == null) Box(Modifier.size(34.dp), contentAlignment = Alignment.Center) {
-                Text(sinal, fontSize = 22.sp, fontWeight = FontWeight.ExtraBold, color = Cores.destaque)
-            } else Icon(painterResource(icone), null, Modifier.size(34.dp), tint = Cores.destaque)
-            Text(nome, fontSize = 12.sp, maxLines = 1)
-        }
-    }
-    val itens: List<@Composable (Modifier) -> Unit> = buildList {
-        add { m -> Atalho("Musculação", peso, "", m, musculacao) }
-        favoritos.forEach { t -> add { m -> Atalho(Atividades.rotulo(t), iconeDe(t), "", m) { CardioCelular.preparando = t } } }
-        add { m -> Atalho("Anotar", null, "+", m) { anotar = true } }
-        add { m -> Atalho("Mais", null, "•••", m) { mais = true } }
-    }
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        itens.chunked(3).forEach { linha ->
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                linha.forEach { it(Modifier.weight(1f)) }
-                repeat(3 - linha.size) { Spacer(Modifier.weight(1f)) }
+            Box(Modifier.fillMaxWidth().height(60.dp).vidro(RoundedCornerShape(if (Cores.limpo) 30.dp else 18.dp)), contentAlignment = Alignment.Center) {
+                if (icone != null) Icon(painterResource(icone), null, Modifier.size(30.dp), tint = if (Cores.limpo) Cores.texto else Cores.destaque)
+                else Text(sinal, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold, color = Cores.destaque)
             }
+            Text(nome, fontSize = 11.sp, maxLines = 1)
         }
+    }
+    Row(Modifier.fillMaxWidth().padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text("Atividades", Modifier.weight(1f), fontSize = 13.sp, fontWeight = FontWeight.Bold, color = Cores.suave)
+        Text("Anotar", Modifier.clickable { anotar = true }.padding(horizontal = 12.dp, vertical = 6.dp), fontSize = 13.sp, fontWeight = FontWeight.Bold, color = Cores.destaque)
+        Text("Mais", Modifier.clickable { mais = true }.padding(start = 12.dp, top = 6.dp, bottom = 6.dp), fontSize = 13.sp, fontWeight = FontWeight.Bold, color = Cores.destaque)
+    }
+    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        Atalho("Musculação", peso, "", Modifier.weight(1f), musculacao)
+        favoritos.forEach { t -> Atalho(Atividades.rotulo(t), iconeDe(t), "", Modifier.weight(1f)) { CardioCelular.preparando = t } }
+        repeat(3 - favoritos.size) { Spacer(Modifier.weight(1f)) }
     }
     if (anotar) Folha({ anotar = false }, "Anotar atividade", voltar = "Fechar") {
         Suave("Para um cardio feito sem o app.")

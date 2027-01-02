@@ -209,6 +209,14 @@ class TelasTest {
             desc("Início").click()
             foto("08-inicio-depois")
             // As mesmas telas no modo claro.
+            for (estilo in listOf(EstiloVisual.LIMPO, EstiloVisual.ENERGIA)) {
+                for (modo in listOf(ModoDeTela.ESCURO, ModoDeTela.CLARO)) {
+                    instrumento.runOnMainSync { Acoes.ajustar { it.copy(estilo = estilo, modoDeTela = modo) } }
+                    Thread.sleep(1500)
+                    foto("17-${estilo.name.lowercase()}-${modo.name.lowercase()}")
+                }
+            }
+            instrumento.runOnMainSync { Acoes.ajustar { it.copy(estilo = EstiloVisual.NEON) } }
             instrumento.runOnMainSync { Acoes.ajustar { it.copy(modoDeTela = ModoDeTela.CLARO) } }
             foto("16-claro-inicio")
             desc("Treino").click()

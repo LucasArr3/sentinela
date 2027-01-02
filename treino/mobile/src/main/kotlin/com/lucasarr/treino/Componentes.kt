@@ -1,5 +1,12 @@
 package com.lucasarr.treino
 
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.foundation.border
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
@@ -70,22 +77,65 @@ object Cores {
         ModoDeTela.AUTOMATICO -> sistemaClaro
     }
 
-    val fundo get() = Color(if (claro) 0xFFF3F4F7 else 0xFF0B0D11)
-    val cartao get() = Color(if (claro) 0xFFFFFFFF else 0xFF14171E)
-    val botao get() = Color(if (claro) 0xFFE8EAF0 else 0xFF232833)
-    val texto get() = if (claro) Color(0xFF14161B) else Color.White
-    val suave get() = Color(if (claro) 0xFF5B6371 else 0xFF8B93A1)
-    /** O contorno fino que dá o efeito de vidro aos cartões. */
-    val borda get() = if (claro) Color.Black.copy(alpha = 0.07f) else Color.White.copy(alpha = 0.08f)
+    val estilo get() = Repositorio.dados.ajustes.estilo
+    val neon get() = estilo == EstiloVisual.NEON
+    val limpo get() = estilo == EstiloVisual.LIMPO
+    val energia get() = estilo == EstiloVisual.ENERGIA
 
-    /** No claro a cor do app escurece, para continuar legível sobre o branco. */
-    val destaque: Color get() {
-        val cor = Color(Repositorio.dados.ajustes.corPrincipal)
-        return if (claro) lerp(cor, Color.Black, 0.45f) else cor
+    private fun tom(neonE: Long, neonC: Long, limpoE: Long, limpoC: Long, energiaE: Long, energiaC: Long) = Color(
+        when (estilo) {
+            EstiloVisual.NEON -> if (claro) neonC else neonE
+            EstiloVisual.LIMPO -> if (claro) limpoC else limpoE
+            EstiloVisual.ENERGIA -> if (claro) energiaC else energiaE
+        },
+    )
+
+    val fundo get() = tom(0xFF06070A, 0xFFF6F7FB, 0xFF0B0B0C, 0xFFFFFFFF, 0xFF0C0E1A, 0xFFF7F7FC)
+    val cartao get() = tom(0xFF0F1218, 0xFFFFFFFF, 0xFF161618, 0xFFF5F5F7, 0xFF161A2C, 0xFFFFFFFF)
+    val botao get() = tom(0xFF1E232E, 0xFFE9EBF2, 0xFF26262A, 0xFFE8E8ED, 0xFF262B44, 0xFFECECF5)
+    val texto get() = if (claro) Color(0xFF0B0E14) else Color(0xFFF6F7F9)
+    val suave get() = tom(0xFF868F9F, 0xFF666D7A, 0xFF8E8E96, 0xFF75757B, 0xFF9095B2, 0xFF6C708A)
+    val borda get() = when {
+        limpo -> Color.Transparent
+        claro -> Color(0xFFE6E8EF)
+        else -> Color.White.copy(alpha = 0.08f)
     }
 
-    /** Cor do texto que vai por cima do destaque. */
-    val sobre get() = if (claro || Tons.textoBranco(Repositorio.dados.ajustes.corPrincipal)) Color.White else Color(0xFF0B0D11)
+    /** A cor escolhida, pura. */
+    val corDoApp get() = Color(Repositorio.dados.ajustes.corPrincipal)
+    private fun sobreCor(cor: Color) = if (cor.luminance() > 0.35f) Color(0xFF0B0D11) else Color.White
+
+    /** Textos e detalhes. No claro, cor muito viva não dá leitura sobre o branco: vira quase preto. */
+    val destaque: Color get() = if (claro && corDoApp.luminance() > 0.35f) Color(0xFF0B0E14) else corDoApp
+
+    /** Cor do que vai por cima do destaque. */
+    val sobre get() = if (claro && corDoApp.luminance() > 0.35f) corDoApp else sobreCor(destaque)
+
+    /** O preenchimento do botão principal. */
+    val primaria get() = if (limpo) texto else corDoApp
+    val sobrePrimaria get() = if (limpo) fundo else sobreCor(corDoApp)
+
+    /** A segunda cor do degradê do estilo Energia: a mesma cor, um pouco girada. */
+    val corDoApp2: Color get() {
+        val hsv = FloatArray(3)
+        android.graphics.Color.colorToHSV(corDoApp.toArgb(), hsv)
+        return Color(android.graphics.Color.HSVToColor(floatArrayOf((hsv[0] + 60f) % 360f, hsv[1], hsv[2])))
+    }
+
+    // O cartão principal (o treino da vez).
+    val heroTexto get() = when {
+        energia -> sobreCor(corDoApp)
+        neon && claro -> Color.White
+        else -> texto
+    }
+    val heroSuave get() = when {
+        energia -> heroTexto.copy(alpha = 0.75f)
+        neon && claro -> Color(0xFFA7AFBF)
+        else -> suave
+    }
+    val heroRotulo get() = if (neon) corDoApp else heroSuave
+    val heroBotao get() = if (energia) Color.White else primaria
+    val heroSobreBotao get() = if (energia) Color(0xFF14102E) else sobrePrimaria
     val planilha get() = destaque
     val alerta get() = Color(if (claro) 0xFF8A5A00 else 0xFFFFD66B)
     val alertaFundo get() = Color(if (claro) 0xFFFFF1C9 else 0xFF2A2410)
@@ -187,13 +237,39 @@ fun Voltar(aoTocar: () -> Unit) {
 /** Número inteiro com ponto nos milhares. */
 fun milhar(valor: Double): String = java.text.NumberFormat.getIntegerInstance(java.util.Locale("pt", "BR")).format(valor.toLong())
 
-/** O acabamento de vidro: um brilho que desce do alto e uma borda fina. */
+/** O acabamento dos cartões, de acordo com o estilo. */
 fun Modifier.vidro(forma: Shape, destacado: Boolean = false): Modifier {
-    val brilho = if (destacado) Cores.destaque.copy(alpha = 0.18f) else Cores.texto.copy(alpha = 0.05f)
-    val borda = if (destacado) Cores.destaque.copy(alpha = 0.7f) else Cores.borda
+    val borda = if (destacado) Cores.destaque else Cores.borda
     return clip(forma).background(Cores.cartao)
-        .background(Brush.verticalGradient(listOf(brilho, Color.Transparent), endY = 260f))
+        .background(if (destacado) Cores.destaque.copy(alpha = 0.08f) else Color.Transparent)
         .border(1.dp, borda, forma)
+}
+
+/** Luz em volta, só no Neon escuro. */
+fun Modifier.brilho(canto: Dp, forca: Float = 1f): Modifier =
+    if (!Cores.neon || Cores.claro) this else drawBehind {
+        val cor = Cores.corDoApp
+        val passo = 2.dp.toPx()
+        for (i in 1..6) {
+            val fora = passo * i - passo / 2
+            drawRoundRect(
+                cor.copy(alpha = 0.16f * forca * (1f - i / 7f)), Offset(-fora, -fora), Size(size.width + 2 * fora, size.height + 2 * fora),
+                CornerRadius(canto.toPx() + fora), style = Stroke(passo),
+            )
+        }
+    }
+
+/** O cartão do treino da vez: luz no Neon, cheio no Limpo, degradê no Energia. */
+fun Modifier.heroi(canto: Dp = 26.dp): Modifier {
+    val forma = RoundedCornerShape(canto)
+    return brilho(canto).clip(forma).then(
+        when {
+            Cores.energia -> Modifier.background(Brush.linearGradient(listOf(Cores.corDoApp, Cores.corDoApp2)))
+            Cores.limpo -> Modifier.background(Cores.cartao)
+            Cores.claro -> Modifier.background(Color(0xFF0B0E14))
+            else -> Modifier.background(Cores.cartao).background(Cores.corDoApp.copy(alpha = 0.06f)).border(1.5.dp, Cores.corDoApp, forma)
+        },
+    )
 }
 
 @Composable
@@ -230,18 +306,25 @@ fun <T> Seletor(opcoes: List<Pair<T, String>>, escolhido: T, aoEscolher: (T) -> 
 }
 
 @Composable
-fun BotaoGrande(texto: String, modifier: Modifier = Modifier, cor: Color = Cores.destaque, aoTocar: () -> Unit) {
+fun BotaoGrande(texto: String, modifier: Modifier = Modifier, cor: Color = Cores.destaque, noHeroi: Boolean = false, aoTocar: () -> Unit) {
+    val principal = cor == Cores.destaque
+    val canto = if (Cores.limpo) 28.dp else 16.dp
+    val fundo = when {
+        noHeroi -> SolidColor(Cores.heroBotao)
+        principal && Cores.energia -> Brush.horizontalGradient(listOf(Cores.corDoApp, Cores.corDoApp2))
+        principal -> SolidColor(Cores.primaria)
+        else -> SolidColor(cor)
+    }
     Button(
         onClick = aoTocar,
-        // O botão principal tem um degradê leve, que dá o ar de luz.
-        modifier = modifier.fillMaxWidth().height(64.dp).clip(RoundedCornerShape(18.dp))
-            .background(Brush.horizontalGradient(listOf(cor, lerp(cor, Color.White, if (cor == Cores.destaque) 0.22f else 0f)))),
-        shape = RoundedCornerShape(18.dp),
+        modifier = modifier.fillMaxWidth().height(54.dp).then(if (principal) Modifier.brilho(canto, 1.4f) else Modifier)
+            .clip(RoundedCornerShape(canto)).background(fundo),
+        shape = RoundedCornerShape(canto),
         colors = ButtonDefaults.buttonColors(
             containerColor = Color.Transparent,
-            contentColor = if (cor == Cores.destaque) Cores.sobre else Cores.texto,
+            contentColor = if (noHeroi) Cores.heroSobreBotao else if (principal) Cores.sobrePrimaria else Cores.texto,
         ),
-    ) { Text(texto, fontSize = 19.sp, fontWeight = FontWeight.ExtraBold) }
+    ) { Text(texto, fontSize = 17.sp, fontWeight = FontWeight.ExtraBold) }
 }
 
 /** Para botões lado a lado: mesma altura, mesmo formato e ícone desenhado (não emoji). */

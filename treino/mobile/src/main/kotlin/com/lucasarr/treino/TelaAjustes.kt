@@ -115,7 +115,7 @@ fun TelaPerfil() {
                 Divisor()
                 Entrar("Treino", "Meta de ${ajustes.metaSemanal} por semana") { secao = "Treino" }
                 Divisor()
-                Entrar("Aparência", "Cor do app") { secao = "Aparência" }
+                Entrar("Aparência", "Estilo e cor") { secao = "Aparência" }
                 Divisor()
                 Entrar("Relógio", "Descanso e cardio") { secao = "Relógio" }
                 Divisor()
@@ -189,6 +189,8 @@ fun TelaPerfil() {
                     }
                 }
                 "Aparência" -> Cartao {
+                    Suave("Estilo do app")
+                    Seletor(EstiloVisual.entries.map { it to it.nome }, ajustes.estilo) { e -> Acoes.ajustar { it.copy(estilo = e) } }
                     Suave("Modo da tela (o relógio fica sempre escuro)")
                         Seletor(ModoDeTela.entries.map { it to it.nome }, ajustes.modoDeTela) { m -> Acoes.ajustar { it.copy(modoDeTela = m) } }
                         Suave("Cor do app (o relógio pode ter outra, em Perfil → Relógio)")

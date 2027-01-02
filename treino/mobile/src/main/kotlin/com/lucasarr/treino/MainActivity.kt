@@ -1,5 +1,8 @@
 package com.lucasarr.treino
 
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.draw.drawBehind
@@ -202,24 +205,36 @@ private fun App() {
     Scaffold(
         bottomBar = {
             // Barra fina: só ícones, com o nome apenas na aba aberta.
-            Row(Modifier.fillMaxWidth().background(Cores.fundo).navigationBarsPadding().height(52.dp)) {
-                nomes.forEachIndexed { i, nome ->
-                    val cor = if (aba == i) Cores.destaque else Cores.suave
-                    Column(
-                        Modifier.weight(1f).clickable { aba = i }.padding(top = 6.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                    ) {
-                        Icon(icones[i], nome, Modifier.size(24.dp), tint = cor)
-                        if (aba == i) Text(nome, color = cor, fontSize = 11.sp)
+            Row(Modifier.fillMaxWidth().background(Cores.fundo).navigationBarsPadding().height(60.dp)) {
+                nomes.indices.forEach { i ->
+                    val ligado = aba == i
+                    Box(Modifier.weight(1f).fillMaxHeight().clickable { aba = i }, contentAlignment = Alignment.Center) {
+                        val pilula = Modifier.size(52.dp, 34.dp).clip(RoundedCornerShape(17.dp))
+                        Box(
+                            when {
+                                ligado && Cores.limpo -> pilula.background(Cores.cartao)
+                                ligado && Cores.energia -> pilula.background(Brush.linearGradient(listOf(Cores.corDoApp, Cores.corDoApp2)))
+                                else -> pilula
+                            },
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            val cor = when {
+                                !ligado -> Cores.suave
+                                Cores.energia -> Cores.heroTexto
+                                Cores.limpo -> Cores.texto
+                                else -> Cores.destaque
+                            }
+                            Icon(icones[i], nomes[i], Modifier.size(24.dp), tint = cor)
+                        }
                     }
                 }
             }
         },
     ) { margem ->
-        val brilho = Cores.destaque.copy(alpha = if (Cores.claro) 0.10f else 0.13f)
+        val luz = Cores.corDoApp.copy(alpha = if (Cores.neon && !Cores.claro) 0.12f else 0f)
         Box(
             Modifier.fillMaxSize().drawBehind {
-                drawRect(Brush.radialGradient(listOf(brilho, Color.Transparent), center = Offset(size.width * 0.15f, 0f), radius = size.width * 1.1f))
+                drawRect(Brush.radialGradient(listOf(luz, Color.Transparent), center = Offset(size.width * 0.8f, 0f), radius = size.width))
             }.padding(margem).consumeWindowInsets(margem).imePadding(),
         ) {
             when (aba) {
