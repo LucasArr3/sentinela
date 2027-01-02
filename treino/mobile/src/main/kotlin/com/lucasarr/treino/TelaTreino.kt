@@ -314,7 +314,7 @@ private fun TreinoAberto(d: Dados, sessao: Sessao) {
         when {
             feitas.isEmpty() -> Confirmar("Nenhuma série feita. O treino não será guardado.", "Encerrar sem guardar", { concluir = false }) { finalizar() }
             faltam > 0 -> Confirmar(
-                if (faltam == 1) "Falta 1 série. Concluir mesmo assim?" else "Faltam $faltam séries. Concluir mesmo assim?",
+                (if (faltam == 1) "Falta 1 série." else "Faltam $faltam séries.") + " O que você fez fica salvo. Concluir agora?",
                 "Concluir treino", { concluir = false },
             ) { finalizar() }
             else -> LaunchedEffect(Unit) {
