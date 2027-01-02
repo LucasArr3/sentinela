@@ -29,7 +29,15 @@ class TelasTest {
     }
 
     private fun tocar(texto: String) {
-        val alvo = aparelho.wait(Until.findObject(By.text(texto)), 15_000)
+        var alvo = aparelho.wait(Until.findObject(By.text(texto)), 5_000)
+        // Pode estar logo abaixo da dobra: sobe um pouco a lista.
+        var voltas = 0
+        while (alvo == null && voltas++ < 3) {
+            val x = aparelho.displayWidth / 2
+            aparelho.swipe(x, aparelho.displayHeight * 60 / 100, x, aparelho.displayHeight * 40 / 100, 50)
+            alvo = aparelho.wait(Until.findObject(By.text(texto)), 3_000)
+        }
+        if (alvo == null) alvo = aparelho.wait(Until.findObject(By.text(texto)), 10_000)
         assertNotNull("Não achei: $texto", alvo)
         alvo.click()
         Thread.sleep(700)

@@ -1,5 +1,6 @@
 package com.lucasarr.treino
 
+import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.border
 import androidx.compose.material3.FilterChip
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -73,8 +74,7 @@ fun AtalhosAtividades(musculacao: () -> Unit) {
     @Composable
     fun Atalho(nome: String, icone: Int?, sinal: String, modifier: Modifier, aoTocar: () -> Unit) {
         Column(
-            modifier.background(Cores.cartao, RoundedCornerShape(18.dp)).border(1.dp, Cores.borda, RoundedCornerShape(18.dp))
-                .clickable(onClick = aoTocar).padding(vertical = 12.dp),
+            modifier.clip(RoundedCornerShape(20.dp)).clickable(onClick = aoTocar).vidro(RoundedCornerShape(20.dp)).padding(vertical = 12.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             if (icone == null) Box(Modifier.size(34.dp), contentAlignment = Alignment.Center) {

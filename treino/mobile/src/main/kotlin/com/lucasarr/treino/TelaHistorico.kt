@@ -282,7 +282,7 @@ private fun Resumos(d: Dados) {
 @Composable
 private fun Total(rotulo: String, valor: String, modifier: Modifier) {
     Column(
-        modifier.background(Cores.cartao, RoundedCornerShape(16.dp)).padding(vertical = 12.dp),
+        modifier.vidro(RoundedCornerShape(18.dp)).padding(vertical = 12.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Text(valor, fontSize = 22.sp, fontWeight = FontWeight.ExtraBold)

@@ -413,7 +413,7 @@ private fun Pagina(
 
     Column(modifier.verticalScroll(rememberScrollState()).padding(horizontal = 14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         if (guia != null) Box(
-            Modifier.fillMaxWidth().height(122.dp).background(Cores.cartao, RoundedCornerShape(22.dp)).border(1.dp, Cores.borda, RoundedCornerShape(22.dp)),
+            Modifier.fillMaxWidth().height(122.dp).vidro(RoundedCornerShape(22.dp)),
             contentAlignment = Alignment.Center,
         ) {
             Box(Modifier.size(116.dp).clickable { comoFazer = true }) { Animacao(guia.desenho, quadrado = true) }
@@ -514,7 +514,7 @@ private fun Pagina(
 @Composable
 private fun Dado(rotulo: String, valor: String, modifier: Modifier) {
     Column(
-        modifier.background(Cores.cartao, RoundedCornerShape(14.dp)).border(1.dp, Cores.borda, RoundedCornerShape(14.dp)).padding(vertical = 4.dp),
+        modifier.vidro(RoundedCornerShape(16.dp)).padding(vertical = 4.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Text(valor, fontSize = 17.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1)
@@ -573,8 +573,7 @@ private fun Todos(
                 val total = Regras.previstas(sessao, ex)
                 Row(
                     (if (movendo) Modifier.zIndex(1f).graphicsLayer { translationY = arrasto.deslocamento } else Modifier.animateItem())
-                        .fillMaxWidth().background(Cores.cartao, RoundedCornerShape(18.dp))
-                        .border(1.dp, if ((ex.id == atual && feitas.isNotEmpty()) || movendo) Cores.destaque else Cores.borda, RoundedCornerShape(18.dp))
+                        .fillMaxWidth().vidro(RoundedCornerShape(20.dp), (ex.id == atual && feitas.isNotEmpty()) || movendo)
                         .then(segurar).clickable { ir(ex.id) }.padding(10.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {

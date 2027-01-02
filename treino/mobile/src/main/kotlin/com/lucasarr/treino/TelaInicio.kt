@@ -96,10 +96,10 @@ fun TelaInicio(irParaTreino: () -> Unit, irParaProgresso: () -> Unit, verRelogio
                 BotaoMenor(if (Atualizacao.baixando) "Baixando… ${Atualizacao.progresso}%" else "Atualizar agora", Modifier.fillMaxWidth()) { Atualizacao.instalar(context) }
             }
         }
-        Cartao(Modifier.border(2.dp, Cores.destaque, RoundedCornerShape(18.dp))) {
+        Cartao(destacado = true) {
             val dePlantao = d.ajustes.plantaoDia?.let { Escala.ehPlantao(hoje(), it) } == true
             Suave(if (aberta != null) "Treino em andamento" else if (dePlantao) "Plantão hoje: fica para amanhã" else "Próximo treino")
-            Text(treino.titulo, fontSize = 24.sp, fontWeight = FontWeight.ExtraBold)
+            Text(treino.titulo, fontSize = 28.sp, lineHeight = 32.sp, fontWeight = FontWeight.ExtraBold)
             Suave("Treino $letra • ${treino.exercicios.size} exercícios • cerca de ${Grupos.minutos(treino)} min")
             if (aberta == null && treino.exercicios.isEmpty()) BotaoGrande("Adicionar exercícios") { irParaTreino() }
             else BotaoGrande(if (aberta != null) "Continuar" else "Iniciar") {
@@ -117,6 +117,7 @@ fun TelaInicio(irParaTreino: () -> Unit, irParaProgresso: () -> Unit, verRelogio
                 Text("${Atividades.rotulo(it.tipo)} em andamento no relógio ›", fontWeight = FontWeight.Bold)
             }
         }
+        Bloco("Próximos dias") { FaixaDaAgenda(d) { irParaTreino() } }
         Bloco("Atividades") { AtalhosAtividades(irParaTreino) }
         Bloco("Esta semana") {
             Cartao(Modifier.clickable(onClick = irParaProgresso)) {
@@ -219,6 +220,10 @@ fun ListaDeTreinos(d: Dados) {
         item {
             Spacer(Modifier.height(12.dp))
             Titulo("Treinos")
+        }
+        if (d.fichas.isNotEmpty()) item {
+            FaixaDaAgenda(d) { aberto = it }
+            Suave("Se faltar um dia, o treino passa para o próximo. P é plantão.", Modifier.padding(top = 6.dp))
         }
         items(d.fichas, key = { it.letra }) { t ->
             val expandido = aberto == t.letra

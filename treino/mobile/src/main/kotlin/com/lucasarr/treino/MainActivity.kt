@@ -1,5 +1,8 @@
 package com.lucasarr.treino
 
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.foundation.layout.size
 import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -213,7 +216,12 @@ private fun App() {
             }
         },
     ) { margem ->
-        Box(Modifier.fillMaxSize().padding(margem).consumeWindowInsets(margem).imePadding()) {
+        val brilho = Cores.destaque.copy(alpha = if (Cores.claro) 0.10f else 0.13f)
+        Box(
+            Modifier.fillMaxSize().drawBehind {
+                drawRect(Brush.radialGradient(listOf(brilho, Color.Transparent), center = Offset(size.width * 0.15f, 0f), radius = size.width * 1.1f))
+            }.padding(margem).consumeWindowInsets(margem).imePadding(),
+        ) {
             when (aba) {
                 0 -> TelaInicio({ aba = 1 }, { aba = 2; parte = 1 }, { minimizado = false })
                 1 -> TelaTreino()

@@ -1,5 +1,9 @@
 package com.lucasarr.treino
 
+import androidx.compose.foundation.border
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.window.DialogWindowProvider
 import androidx.core.view.WindowCompat
 import androidx.compose.foundation.BorderStroke
@@ -183,16 +187,22 @@ fun Voltar(aoTocar: () -> Unit) {
 /** Número inteiro com ponto nos milhares. */
 fun milhar(valor: Double): String = java.text.NumberFormat.getIntegerInstance(java.util.Locale("pt", "BR")).format(valor.toLong())
 
+/** O acabamento de vidro: um brilho que desce do alto e uma borda fina. */
+fun Modifier.vidro(forma: Shape, destacado: Boolean = false): Modifier {
+    val brilho = if (destacado) Cores.destaque.copy(alpha = 0.18f) else Cores.texto.copy(alpha = 0.05f)
+    val borda = if (destacado) Cores.destaque.copy(alpha = 0.7f) else Cores.borda
+    return clip(forma).background(Cores.cartao)
+        .background(Brush.verticalGradient(listOf(brilho, Color.Transparent), endY = 260f))
+        .border(1.dp, borda, forma)
+}
+
 @Composable
-fun Cartao(modifier: Modifier = Modifier, conteudo: @Composable ColumnScope.() -> Unit) {
-    Card(
-        modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(18.dp),
-        colors = CardDefaults.cardColors(containerColor = Cores.cartao, contentColor = Cores.texto),
-        border = BorderStroke(1.dp, Cores.borda),
-    ) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp), content = conteudo)
-    }
+fun Cartao(modifier: Modifier = Modifier, destacado: Boolean = false, conteudo: @Composable ColumnScope.() -> Unit) {
+    val forma = RoundedCornerShape(22.dp)
+    Column(
+        Modifier.fillMaxWidth().clip(forma).then(modifier).vidro(forma, destacado).padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp), content = conteudo,
+    )
 }
 
 @Composable
@@ -223,10 +233,12 @@ fun <T> Seletor(opcoes: List<Pair<T, String>>, escolhido: T, aoEscolher: (T) -> 
 fun BotaoGrande(texto: String, modifier: Modifier = Modifier, cor: Color = Cores.destaque, aoTocar: () -> Unit) {
     Button(
         onClick = aoTocar,
-        modifier = modifier.fillMaxWidth().height(64.dp),
-        shape = RoundedCornerShape(16.dp),
+        // O botão principal tem um degradê leve, que dá o ar de luz.
+        modifier = modifier.fillMaxWidth().height(64.dp).clip(RoundedCornerShape(18.dp))
+            .background(Brush.horizontalGradient(listOf(cor, lerp(cor, Color.White, if (cor == Cores.destaque) 0.22f else 0f)))),
+        shape = RoundedCornerShape(18.dp),
         colors = ButtonDefaults.buttonColors(
-            containerColor = cor,
+            containerColor = Color.Transparent,
             contentColor = if (cor == Cores.destaque) Cores.sobre else Cores.texto,
         ),
     ) { Text(texto, fontSize = 19.sp, fontWeight = FontWeight.ExtraBold) }
