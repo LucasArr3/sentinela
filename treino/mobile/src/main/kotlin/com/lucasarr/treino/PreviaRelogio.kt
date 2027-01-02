@@ -1,5 +1,6 @@
 package com.lucasarr.treino
 
+import androidx.compose.material3.HorizontalDivider
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -53,6 +54,8 @@ fun TelaDescansoRelogio(voltar: () -> Unit) {
             Text(a.estiloDescanso.nome, Modifier.padding(vertical = 6.dp), color = Cores.destaque, fontWeight = FontWeight.Bold)
         }
         Seletor(listOf(false to "Entre as séries", true to "Exercício novo"), novo) { novo = it }
+        Spacer(Modifier.height(8.dp))
+        HorizontalDivider(color = Cores.borda)
 
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Secao("Estilos")

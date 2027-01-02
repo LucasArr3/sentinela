@@ -21,3 +21,10 @@ class MobilidadeTest {
 
     @Test fun fichaDeExemploTemMobilidade() = Ficha.inicial.forEach { assertTrue(Mobilidade.para(it).size > 1, it.letra) }
 }
+
+class AquecimentoTest {
+    @Test fun metadeDoPesoEmQuilosInteiros() {
+        assertEquals(11.0, Regras.cargaDeAquecimento(22.0))
+        assertEquals(0.0, Regras.cargaDeAquecimento(0.0))
+    }
+}

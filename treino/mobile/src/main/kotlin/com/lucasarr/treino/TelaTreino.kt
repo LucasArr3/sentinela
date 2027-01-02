@@ -177,10 +177,7 @@ private fun TreinoAberto(d: Dados, sessao: Sessao) {
 
     Column(Modifier.fillMaxSize()) {
         Row(Modifier.fillMaxWidth().padding(start = 18.dp, end = 8.dp, top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) {
-                Text(treino.titulo, fontSize = 21.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Numeros(d, sessao)
-            }
+            Text(treino.titulo, Modifier.weight(1f), fontSize = 21.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Button(onClick = { concluir = true }, shape = RoundedCornerShape(14.dp)) { Text("Concluir", fontWeight = FontWeight.ExtraBold) }
             Box {
                 var opcoes by remember { mutableStateOf(false) }
@@ -192,6 +189,7 @@ private fun TreinoAberto(d: Dados, sessao: Sessao) {
                 }
             }
         }
+        Box(Modifier.padding(horizontal = 18.dp)) { Numeros(d, sessao) }
         if (todos && atual != null) {
             Todos(d, sessao, treino, atual.id, adiados, Modifier.weight(1f), {
                 aberto = it
@@ -277,10 +275,7 @@ private fun TreinoAberto(d: Dados, sessao: Sessao) {
         }
         BarraDescanso(d, sessao, atual?.id)
     }
-    if (mobilidade) FolhaMobilidade(treino, { mobilidade = false }) {
-        mobilizado = true
-        mobilidade = false
-    }
+    if (mobilidade) FolhaMobilidade(treino, { mobilidade = false }) { mobilizado = true }
     if (adicionar) {
         SeletorExercicios("Adicionar exercício", treino.exercicios.map { it.id }.toSet(), { adicionar = false }) { g ->
             Acoes.salvarTreino(treino.letra, treino.exercicios + Acoes.novoExercicio(g))
@@ -307,12 +302,26 @@ private fun TreinoAberto(d: Dados, sessao: Sessao) {
             Acoes.apagarSessao(sessao.id)
         }
     }
-    if (concluir) ResumoDoTreino(d, sessao, { concluir = false }) {
+    fun finalizar() {
         Descanso.cancelar(context)
         Voz.parar()
         val temSeries = Regras.seriesDaSessao(Repositorio.dados, sessao.id).isNotEmpty()
         Acoes.encerrar(sessao)
         if (temSeries) Postagem.oferecer = sessao.id
+    }
+    if (concluir) {
+        val faltam = treino.exercicios.sumOf { ex -> (Regras.previstas(sessao, ex) - feitas.count { it.exercicioId == ex.id }).coerceAtLeast(0) }
+        when {
+            feitas.isEmpty() -> Confirmar("Nenhuma série feita. O treino não será guardado.", "Encerrar sem guardar", { concluir = false }) { finalizar() }
+            faltam > 0 -> Confirmar(
+                if (faltam == 1) "Falta 1 série. Concluir mesmo assim?" else "Faltam $faltam séries. Concluir mesmo assim?",
+                "Concluir treino", { concluir = false },
+            ) { finalizar() }
+            else -> LaunchedEffect(Unit) {
+                concluir = false
+                finalizar()
+            }
+        }
     }
 }
 
@@ -404,10 +413,10 @@ private fun Pagina(
 
     Column(modifier.verticalScroll(rememberScrollState()).padding(horizontal = 14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         if (guia != null) Box(
-            Modifier.fillMaxWidth().height(156.dp).background(Cores.cartao, RoundedCornerShape(22.dp)).border(1.dp, Cores.borda, RoundedCornerShape(22.dp)),
+            Modifier.fillMaxWidth().height(122.dp).background(Cores.cartao, RoundedCornerShape(22.dp)).border(1.dp, Cores.borda, RoundedCornerShape(22.dp)),
             contentAlignment = Alignment.Center,
         ) {
-            Box(Modifier.size(150.dp).clickable { comoFazer = true }) { Animacao(guia.desenho, quadrado = true) }
+            Box(Modifier.size(116.dp).clickable { comoFazer = true }) { Animacao(guia.desenho, quadrado = true) }
             Etiqueta("Como fazer", Modifier.align(Alignment.TopEnd).padding(10.dp)) { comoFazer = true }
             if (historico.isNotEmpty()) Etiqueta("Evolução", Modifier.align(Alignment.TopStart).padding(10.dp)) { evolucao = true }
         }
@@ -505,7 +514,7 @@ private fun Pagina(
 @Composable
 private fun Dado(rotulo: String, valor: String, modifier: Modifier) {
     Column(
-        modifier.background(Cores.cartao, RoundedCornerShape(14.dp)).border(1.dp, Cores.borda, RoundedCornerShape(14.dp)).padding(vertical = 8.dp),
+        modifier.background(Cores.cartao, RoundedCornerShape(14.dp)).border(1.dp, Cores.borda, RoundedCornerShape(14.dp)).padding(vertical = 4.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Text(valor, fontSize = 17.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1)
@@ -642,9 +651,6 @@ private fun Miniatura(id: String) {
 private fun ModeloPlanilha(d: Dados, sessao: Sessao, ex: Exercicio, feitas: List<Serie>, aoConcluir: (Int, Double, Int) -> Unit) {
     val foco = LocalFocusManager.current
     val linhas = maxOf(Regras.previstas(sessao, ex), feitas.maxOfOrNull { it.numero } ?: 0)
-    if (!ex.emSegundos && d.treinos.firstOrNull { it.letra == sessao.letra }?.exercicios?.firstOrNull()?.id == ex.id) {
-        Suave("Aq = aquecimento leve, opcional.")
-    }
     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         // "Nº" cabe na coluna mesmo com a letra grande do celular.
         Suave("Nº", Modifier.width(34.dp))
@@ -669,7 +675,7 @@ private fun ModeloPlanilha(d: Dados, sessao: Sessao, ex: Exercicio, feitas: List
             horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(if (n < 0) "Aq" else "$n", Modifier.width(34.dp), textAlign = TextAlign.Center, fontWeight = FontWeight.Bold, color = if (n < 0) Cores.alerta else Cores.texto)
-            Suave(anterior?.let { "${numero(it.cargaKg)} × ${it.reps}" } ?: "—", Modifier.weight(1f))
+            Suave(if (n < 0) "opcional" else anterior?.let { "${numero(it.cargaKg)} × ${it.reps}" } ?: "—", Modifier.weight(1f))
             Celula(numero(carga), if (n < 0) "kg aquecimento ${-n}" else "kg série $n", true) { Rascunho.carga(sessao.id, ex, n, linhas, it) }
             Celula("$reps", "repetições série $n", false) { Rascunho.reps(sessao.id, ex, n, linhas, it.toInt()) }
             Box(

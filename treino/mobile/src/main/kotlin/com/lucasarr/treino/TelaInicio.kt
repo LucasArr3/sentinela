@@ -189,7 +189,7 @@ fun Secao(nome: String) = Suave(nome, Modifier.padding(top = 24.dp, bottom = 8.d
 @Composable
 fun Linha(nome: String, valor: String, aoTocar: () -> Unit) {
     Row(Modifier.fillMaxWidth().clickable(onClick = aoTocar).padding(vertical = 14.dp), horizontalArrangement = Arrangement.SpaceBetween) {
-        Text(nome, Modifier.weight(1f))
+        Text(nome, Modifier.weight(1f).padding(end = 12.dp))
         Suave(valor)
     }
     HorizontalDivider(color = Cores.cartao)

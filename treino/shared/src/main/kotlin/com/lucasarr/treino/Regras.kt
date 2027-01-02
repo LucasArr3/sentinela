@@ -37,6 +37,9 @@ object Regras {
     fun aquecimentos(d: Dados, sessaoId: String, exercicioId: String): List<Serie> =
         d.series.filter { it.sessaoId == sessaoId && it.exercicioId == exercicioId && !it.apagada && it.numero < 0 }
 
+    /** Metade da carga da primeira série, em quilos inteiros. */
+    fun cargaDeAquecimento(carga: Double): Double = Math.round(carga / 2).toDouble()
+
     fun previstas(sessao: Sessao, ex: Exercicio): Int = ex.series + (sessao.extras[ex.id] ?: 0)
 
     fun completo(d: Dados, sessao: Sessao, ex: Exercicio): Boolean =

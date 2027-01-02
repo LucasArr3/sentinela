@@ -106,6 +106,8 @@ fun Tema(conteudo: @Composable () -> Unit) {
     }
     val esquema = if (claro) lightColorScheme() else darkColorScheme()
     MaterialTheme(
+        // Campos de escrever e menus com os mesmos cantos do resto do app.
+        shapes = androidx.compose.material3.Shapes(extraSmall = androidx.compose.foundation.shape.RoundedCornerShape(14.dp)),
         colorScheme = esquema.copy(
             primary = Cores.destaque,
             onPrimary = Cores.sobre,

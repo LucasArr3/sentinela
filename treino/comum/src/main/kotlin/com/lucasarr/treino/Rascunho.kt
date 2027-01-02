@@ -19,7 +19,8 @@ object Rascunho {
         else Regras.seriesDaSessao(d, sessaoId).filter { it.exercicioId == ex.id }
         val feita = daSessao.firstOrNull { it.numero == n }
         if (feita != null) return feita.cargaKg to feita.reps
-        val sugerido = if (n < 0) 0.0 to ex.repsMin else Regras.sugestao(d, sessaoId, ex, n)
+        // O aquecimento começa com metade do peso da primeira série.
+        val sugerido = if (n < 0) Regras.cargaDeAquecimento(ler(d, sessaoId, ex, 1).first) to ex.repsMin else Regras.sugestao(d, sessaoId, ex, n)
         val k = chave(sessaoId, ex, n)
         return (cargas[k] ?: sugerido.first) to (repeticoes[k] ?: sugerido.second)
     }

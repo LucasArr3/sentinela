@@ -5,9 +5,9 @@ package com.lucasarr.treino
  * É opcional e não entra no volume nem nos recordes.
  */
 object Mobilidade {
-    data class Movimento(val nome: String, val dose: String, val como: String)
+    data class Movimento(val nome: String, val dose: String, val como: String, val segundos: Int = 40)
 
-    private val geral = Movimento("Bicicleta ou caminhada leve", "3 min", "Ritmo em que dá para conversar.")
+    private val geral = Movimento("Bicicleta ou caminhada leve", "3 min", "Ritmo em que dá para conversar.", 180)
 
     private val pernas = listOf(
         Movimento("Balanço de perna", "10 por perna", "Segure num apoio e balance para a frente e para trás, sem forçar."),

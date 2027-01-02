@@ -348,6 +348,10 @@ fun TelaRegistrar(id: String, fechar: () -> Unit) {
         }
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Box(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) { Numeros(feito.numeros) }
+            // Só na primeira vez, logo depois do treino.
+            if (nota == null) d.sessoes.firstOrNull { it.id == id }?.let {
+                Box(Modifier.padding(horizontal = 16.dp)) { ResumoDoTreino(d, it) }
+            }
             HorizontalPager(paginas, contentPadding = PaddingValues(horizontal = 48.dp), pageSpacing = 12.dp) { i ->
                 Box(
                     Modifier.fillMaxWidth().aspectRatio(0.8f).clip(RoundedCornerShape(16.dp)).background(Cores.cartao),

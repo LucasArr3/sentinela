@@ -225,7 +225,23 @@ fun TelaPreparo(inicial: String) {
         }
         Spacer(Modifier.height(10.dp))
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Atividades.TODAS.chunked(4).forEach { linha -> Seletor(linha.map { it to Atividades.rotulo(it) }, tipo) { tipo = it } }
+            Atividades.TODAS.chunked(4).forEach { linha ->
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    linha.forEach { t ->
+                        val sim = t == tipo
+                        Column(
+                            Modifier.weight(1f).background(Cores.cartao, RoundedCornerShape(16.dp))
+                                .border(if (sim) 2.dp else 1.dp, if (sim) Cores.destaque else Cores.borda, RoundedCornerShape(16.dp))
+                                .clickable { tipo = t }.padding(vertical = 8.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                        ) {
+                            Icon(painterResource(iconeDe(t)), null, Modifier.size(28.dp), tint = if (sim) Cores.destaque else Cores.suave)
+                            Text(Atividades.rotulo(t), fontSize = 11.sp, maxLines = 1, color = if (sim) Cores.texto else Cores.suave)
+                        }
+                    }
+                    repeat(4 - linha.size) { Spacer(Modifier.weight(1f)) }
+                }
+            }
         }
         Text(
             when {
